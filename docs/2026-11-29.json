@@ -1,0 +1,50 @@
+{
+  "date": "2026-11-29",
+  "categories": {
+    "papers": [
+      {
+        "title": "Resolving the Incompatibility Between TCP Pacing and TSO. An On-NIC Proof of Concept Using Netronome Agilio SmartNICs",
+        "url": "https://hdl.handle.net/11250/5543127",
+        "summary": "TCP 流量增长使 pacing 的突发控制与 TSO 的 CPU 分段卸载难以兼得：启用 TSO 会降低 pacing 精度，禁用则把分段开销还给主机。方案把 TSO pacing 放到 Netronome Agilio SmartNIC，在不修改主机 TCP 栈的前提下，仅对 NIC 驱动和固件做轻量改动，使 TSO 与 pacing 能够协同工作。摘要未给出 NIC 内部队列、定时器或调度算法，也未提供吞吐率、CPU 占用率和 burstiness 的具体数值，因而无法量化收益及通用性。评估表明该机制相较标准方案能显著降低流量突发性，落地时需验证不同 NIC 分段格式、驱动版本、固件队列深度及虚拟化环境；其价值在于旁路卸载 TCP 发送路径，而非改造 Linux TCP 核心。",
+        "summary_en": "The Internet is experiencing continued growth in users and services, leading to higher workloads and increasing demand for network capacity. Since a large fraction of this traffic is carried by TCP, improving TCP performance remains central to improving overall network performance. TCP pacing is a widely used technique that spaces traffic more evenly over time to reduce bursts and prevent overloading bottlenecks, with proven benefits for network performance. Another widely used mechanism is TCP Segmentation Offload (TSO), which reduces CPU overhead by offloading packet segmentation to the Netw...",
+        "source": "OpenAlex",
+        "tags": [
+          "TCP pacing",
+          "TSO",
+          "SmartNIC",
+          "NIC卸载"
+        ],
+        "readingTime": 5,
+        "relevance": "medium",
+        "innovationScore": 6
+      },
+      {
+        "title": "Detecting Empty Abstractions and Pruning Dead Paths in the Linux eBPF Verifier with Abstract Step Functions",
+        "url": "http://arxiv.org/abs/2611.23584v1",
+        "summary": "Linux eBPF 验证器以抽象解释跟踪寄存器：区间域与表示位模式的 tnum 三态域在条件分支细化后可能形成空交集，而原实现没有 ⊥ 表示，仍继续归约并触发域不变量违规、误拒绝和状态爆炸。方案提出 abstract step functions，以不扫描单个取值的 O(1) 运算判断区间及非凸域是否相交；其中 tnum_step 是形式化验证的常量时间算子，可跳到下一个满足三态位掩码的整数。多域 emptiness check 在分支细化时立即剪除不可达分支，从根源消除 dead-path 违规。相较原验证器，Linux selftests 与 Cilium 生产套件仅增加 1.48% 开销；tnum_step 已进入主线。摘要未报告各域组合的独立耗时或复杂程序的可扩展性，但低开销使其可直接服务于 XDP、tc 等网络 eBPF 程序的验证路径。",
+        "summary_en": "The Linux kernel's eBPF verifier uses abstract interpretation to ensure the safety of user-provided programs before execution. It tracks each register with multiple interval domains and a bitwise domain (tristate numbers). Refining the abstract state at conditional branches can produce mutually contradictory constraints across domains, indicating an unreachable path. However, the verifier lacks an empty-set ($\\bot$) representation and cannot detect when these domains have an empty intersection, causing it to analyze dead paths. Passing such contradictory states into domain reduction or downstr...",
+        "source": "arXiv",
+        "tags": [
+          "eBPF验证器",
+          "抽象解释",
+          "tnum_step",
+          "静态分析"
+        ],
+        "readingTime": 6,
+        "relevance": "high",
+        "innovationScore": 4
+      }
+    ],
+    "news": []
+  },
+  "tagStats": {
+    "TCP pacing": 1,
+    "TSO": 1,
+    "SmartNIC": 1,
+    "NIC卸载": 1,
+    "eBPF验证器": 1,
+    "抽象解释": 1,
+    "tnum_step": 1,
+    "静态分析": 1
+  }
+}
