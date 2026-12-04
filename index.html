@@ -584,6 +584,15 @@
             align-self: flex-start;
         }
 
+        .patch-summary-shell.no-ai {
+            border-style: dashed;
+        }
+
+        .patch-summary-shell.no-ai .patch-summary-label {
+            color: var(--color-text-3);
+            border-color: var(--color-border-2);
+        }
+
         .patch-meta {
             display: flex;
             flex-wrap: wrap;
@@ -3843,8 +3852,20 @@
             });
         }
 
-        // Build a single patch card. Extracted from renderPatchList so the
-        // highlights and by-tag sections can reuse the same layout.
+        // Build a single patch card. Used by the full list, the highlights
+        // and the by-tag sections.
+        const LEGACY_FALLBACK_RE = /主要围绕“|主要围绕相关实现做调整|主要调整 Linux 内核网络相关实现/;
+        const PATCH_SUMMARY_LABELS = {
+            ai: '<i class="fa-solid fa-bolt" aria-hidden="true"></i> 重点摘要',
+            excerpt: '<i class="fa-regular fa-file-lines" aria-hidden="true"></i> AI 摘要暂缺 · 原文摘录',
+            legacy: '<i class="fa-regular fa-file-lines" aria-hidden="true"></i> AI 摘要暂缺',
+        };
+
+        function patchSummaryKind(p) {
+            if (p.summarySource === 'ai' || p.summarySource === 'excerpt') return p.summarySource;
+            return LEGACY_FALLBACK_RE.test(p.summary || '') ? 'legacy' : 'ai';
+        }
+
         function buildPatchCard(p, opts = {}) {
             const { highlight = false, collapsed = false } = opts;
             const card = document.createElement('article');
@@ -3862,11 +3883,12 @@
             card.appendChild(titleDiv);
 
             if (p.summary) {
+                const kind = patchSummaryKind(p);
                 const sumWrap = buildExpandableText(p.summary, { lines: 4, className: 'patch-summary', alwaysExpand: true });
-                sumWrap.className = 'patch-summary-shell';
+                sumWrap.className = `patch-summary-shell${kind === 'ai' ? '' : ' no-ai'}`;
                 const label = document.createElement('div');
                 label.className = 'patch-summary-label';
-                label.innerHTML = '<i class="fa-solid fa-bolt" aria-hidden="true"></i> 重点摘要';
+                label.innerHTML = PATCH_SUMMARY_LABELS[kind];
                 sumWrap.prepend(label);
                 card.appendChild(sumWrap);
             }
@@ -3939,82 +3961,7 @@
             }
             emptyEl.style.display = 'none';
             items.forEach((p, idx) => {
-                const card = document.createElement('article');
-                card.className = `patch-card ${p.isRfc ? 'rfc' : ''} ${p.state === 'accepted' ? 'merged' : ''}`;
-                if (idx >= PATCH_INITIAL_VISIBLE) card.classList.add('collapsed');
-
-                const titleDiv = document.createElement('div');
-                titleDiv.className = 'patch-title';
-                const a = document.createElement('a');
-                a.href = p.url || p.patchworkUrl || '#';
-                a.target = '_blank';
-                a.rel = 'noopener noreferrer';
-                a.textContent = p.title || '(无标题)';
-                titleDiv.appendChild(a);
-                card.appendChild(titleDiv);
-
-                if (p.summary) {
-                    const sumWrap = buildExpandableText(p.summary, { lines: 4, className: 'patch-summary', alwaysExpand: true });
-                    sumWrap.className = 'patch-summary-shell';
-                    const label = document.createElement('div');
-                    label.className = 'patch-summary-label';
-                    label.innerHTML = '<i class="fa-solid fa-bolt" aria-hidden="true"></i> 重点摘要';
-                    sumWrap.prepend(label);
-                    card.appendChild(sumWrap);
-                }
-
-                const meta = document.createElement('div');
-                meta.className = 'patch-meta';
-
-                if (p.isRfc) {
-                    const t = document.createElement('span');
-                    t.className = 'patch-tag rfc';
-                    t.textContent = 'RFC';
-                    meta.appendChild(t);
-                }
-                if (p.state === 'accepted') {
-                    const t = document.createElement('span');
-                    t.className = 'patch-tag merged';
-                    t.textContent = '已合并';
-                    meta.appendChild(t);
-                }
-                if (p.version) {
-                    const t = document.createElement('span');
-                    t.className = 'patch-tag';
-                    t.textContent = p.version;
-                    meta.appendChild(t);
-                }
-                if (Array.isArray(p.tags)) {
-                    for (const tag of p.tags.slice(0, 3)) {
-                        const t = document.createElement('span');
-                        t.className = 'patch-tag';
-                        t.textContent = tag;
-                        meta.appendChild(t);
-                    }
-                }
-                if (p.submitter) {
-                    const sub = document.createElement('span');
-                    sub.className = 'meta-pill';
-                    sub.innerHTML = `<i class="fa-regular fa-user" aria-hidden="true"></i> ${escapeHtml(p.submitter)}`;
-                    meta.appendChild(sub);
-                }
-                if (p.date) {
-                    const dt = document.createElement('span');
-                    dt.className = 'meta-pill';
-                    const dd = String(p.date).slice(5, 16).replace('T', ' ');
-                    dt.innerHTML = `<i class="fa-regular fa-clock" aria-hidden="true"></i> ${dd}`;
-                    meta.appendChild(dt);
-                }
-                if (p.commitRef) {
-                    const cm = document.createElement('span');
-                    cm.className = 'meta-pill';
-                    cm.title = p.commitRef;
-                    cm.innerHTML = `<i class="fa-solid fa-hashtag" aria-hidden="true"></i> ${escapeHtml(String(p.commitRef).slice(0, 8))}`;
-                    meta.appendChild(cm);
-                }
-
-                card.appendChild(meta);
-                listEl.appendChild(card);
+                listEl.appendChild(buildPatchCard(p, { collapsed: idx >= PATCH_INITIAL_VISIBLE }));
             });
         }
 

@@ -1,0 +1,78 @@
+name: Fetch Patches
+
+on:
+  schedule:
+    - cron: '0 4-22/2 * * *'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: '只重建这一天（YYYY-MM-DD，北京时间）；留空则按常规增量流程运行'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-patches
+  cancel-in-progress: false
+
+env:
+  TZ: Asia/Shanghai
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Fetch and summarize patches
+        timeout-minutes: 35
+        env:
+          MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
+          LORE_DISABLE_GATE: '1'
+          LORE_DATE: ${{ inputs.date }}
+        run: python config/fetch_papers.py --lore-only
+
+      - name: Check for changes
+        if: always()
+        id: check_changes
+        run: |
+          git add -A -- 'docs/*.patches.json' 'docs/.patch-summaries/*.json'
+          if git diff --staged --quiet; then
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit and push
+        if: always() && steps.check_changes.outputs.has_changes == 'true'
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git commit -m "Update patches $(date '+%Y-%m-%d %H:%M')"
+          for attempt in 1 2 3; do
+            if git push; then
+              echo "push succeeded on attempt $attempt"
+              exit 0
+            fi
+            echo "push attempt $attempt rejected (remote moved); fetching + rebasing..."
+            git fetch origin main
+            if ! git rebase origin/main; then
+              echo "rebase failed; aborting to leave repo in clean state"
+              git rebase --abort
+              exit 1
+            fi
+            sleep 5
+          done
+          echo "push failed after 3 attempts"
+          exit 1

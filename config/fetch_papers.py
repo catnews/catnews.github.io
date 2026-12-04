@@ -20,9 +20,17 @@ from concurrent.futures import ThreadPoolExecutor
 # HTTP 429 sets `_MINIMAX_THROTTLE_UNTIL` to a future epoch timestamp;
 # every worker honors this before issuing a new request to avoid
 # compounding rate-limit failures when running concurrently (e.g. the
-# netdev patch summarization thread pool).
+# netdev patch summarization thread pool). Waiting for the throttle never
+# consumes a request attempt.
 _MINIMAX_LOCK = threading.Lock()
 _MINIMAX_THROTTLE_UNTIL = 0.0
+_MINIMAX_NEXT_START = 0.0
+# Minimum gap between two request starts across all workers, so workers
+# released by a shared throttle do not fire at the API simultaneously.
+MINIMAX_MIN_INTERVAL = 1.0
+# Flat counters for every MiniMax call made by this process: "calls", "ok",
+# "error:<category>", "finish:<reason>", throttle waits and token usage.
+MINIMAX_STATS = {}
 
 ARXIV_API = "https://export.arxiv.org/api/query"
 SEMANTIC_SCHOLAR_API = "https://api.semanticscholar.org/graph/v1/paper/search"
@@ -639,23 +647,64 @@ def _http_get(url, *, as_json=True, timeout=30, retries=3, base_delay=15,
     _HTTP_STATUS.failed = True
     return None
 
-def call_minimax(prompt, system_prompt, max_retries=2, max_tokens=500):
+def _minimax_stat(key, amount=1):
+    with _MINIMAX_LOCK:
+        MINIMAX_STATS[key] = MINIMAX_STATS.get(key, 0) + amount
+
+
+def minimax_stats_snapshot():
+    with _MINIMAX_LOCK:
+        return dict(MINIMAX_STATS)
+
+
+def _is_timeout_error(exc):
+    reason = getattr(exc, "reason", None)
+    return isinstance(exc, TimeoutError) or isinstance(reason, TimeoutError)
+
+
+def _wait_minimax_turn():
+    """Block until the shared 429 throttle lifts, then pace the request
+    start. Neither wait counts as a request attempt."""
+    global _MINIMAX_NEXT_START
+    while True:
+        with _MINIMAX_LOCK:
+            now = time.time()
+            throttle_wait = _MINIMAX_THROTTLE_UNTIL - now
+            if throttle_wait <= 0:
+                pace_wait = max(0.0, _MINIMAX_NEXT_START - now)
+                _MINIMAX_NEXT_START = now + pace_wait + MINIMAX_MIN_INTERVAL
+                break
+        cap = min(throttle_wait, 90.0)
+        print(f"  MiniMax shared throttle, waiting {cap:.1f}s (rate-limit backoff)")
+        _minimax_stat("throttle_waits")
+        time.sleep(cap)
+    if pace_wait > 0:
+        time.sleep(pace_wait)
+
+
+def _record_minimax_usage(usage):
+    if not isinstance(usage, dict):
+        return
+    for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+        value = usage.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            _minimax_stat(key, int(value))
+
+
+def call_minimax(prompt, system_prompt, max_retries=2, max_tokens=500,
+                 timeout=90, temperature=0.7):
     global _MINIMAX_THROTTLE_UNTIL
     api_key = os.environ.get("MINIMAX_API_KEY", "")
     if not api_key:
         print("Warning: MINIMAX_API_KEY not set")
+        _minimax_stat("error:no-key")
         return None
 
-    for attempt in range(max_retries):
-        # Honor the process-wide throttle set by any worker that hit 429.
-        with _MINIMAX_LOCK:
-            wait_for = _MINIMAX_THROTTLE_UNTIL - time.time()
-        if wait_for > 0:
-            cap = min(wait_for, 90.0)
-            print(f"  MiniMax shared throttle, waiting {cap:.1f}s (rate-limit backoff)")
-            time.sleep(cap)
-            continue
-
+    attempt = 0
+    while attempt < max_retries:
+        _wait_minimax_turn()
+        attempt += 1
+        _minimax_stat("calls")
         try:
             payload = {
                 "model": MINIMAX_MODEL,
@@ -663,7 +712,7 @@ def call_minimax(prompt, system_prompt, max_retries=2, max_tokens=500):
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": prompt}
                 ],
-                "temperature": 0.7,
+                "temperature": temperature,
                 "max_tokens": max_tokens
             }
 
@@ -677,40 +726,72 @@ def call_minimax(prompt, system_prompt, max_retries=2, max_tokens=500):
                 }
             )
 
-            with urllib.request.urlopen(req, timeout=90) as response:
+            with urllib.request.urlopen(req, timeout=timeout) as response:
                 result = json.loads(response.read().decode("utf-8"))
-                base_resp = result.get("base_resp") or {}
-                if base_resp.get("status_code", 0):
-                    print(f"MiniMax API error: {base_resp.get('status_code')} {base_resp.get('status_msg', '')}")
-                    return None
-                return result.get("choices", [{}])[0].get("message", {}).get("content", "")
+            if not isinstance(result, dict):
+                _minimax_stat("error:bad-json")
+                return None
+            base_resp = result.get("base_resp") or {}
+            status_code = base_resp.get("status_code", 0)
+            if status_code:
+                print(f"MiniMax API error: {status_code} {base_resp.get('status_msg', '')}")
+                _minimax_stat(f"error:api-{status_code}")
+                return None
+            _record_minimax_usage(result.get("usage"))
+            choice = (result.get("choices") or [{}])[0] or {}
+            finish_reason = choice.get("finish_reason")
+            if finish_reason:
+                _minimax_stat(f"finish:{finish_reason}")
+            content = (choice.get("message") or {}).get("content")
+            if isinstance(content, list):
+                content = "".join(
+                    part.get("text", "") for part in content if isinstance(part, dict)
+                )
+            if not isinstance(content, str) or not content.strip():
+                print("MiniMax API error: empty content in response")
+                _minimax_stat("error:empty-content")
+                return None
+            _minimax_stat("ok")
+            return content
 
         except urllib.error.HTTPError as e:
             if e.code == 429:
                 # Exponential backoff shared across all workers:
-                # 15s, 30s, 60s, 120s, 120s (capped).
-                wait_time = min(15 * (2 ** attempt), 120)
-                print(f"  Rate limited (429), shared throttle {wait_time}s (attempt {attempt + 1}/{max_retries})")
+                # 15s, 30s, 60s, 120s (capped), or Retry-After if provided.
+                retry_after = _parse_retry_after(e.headers)
+                wait_time = min(retry_after, 120) if retry_after > 0 else min(15 * (2 ** (attempt - 1)), 120)
+                print(f"  Rate limited (429), shared throttle {wait_time}s (attempt {attempt}/{max_retries})")
+                _minimax_stat("error:http-429")
                 with _MINIMAX_LOCK:
                     _MINIMAX_THROTTLE_UNTIL = max(
                         _MINIMAX_THROTTLE_UNTIL,
                         time.time() + wait_time,
                     )
-                if attempt + 1 < max_retries:
-                    time.sleep(wait_time)
             elif 400 <= e.code < 500:
                 print(f"MiniMax API HTTP error: {e.code} {e.reason} (not retryable)")
+                _minimax_stat("error:http-4xx")
                 return None
             else:
                 print(f"MiniMax API HTTP error: {e.code} {e.reason}")
-                if attempt < max_retries - 1:
-                    time.sleep(5 + 3 * attempt)
+                _minimax_stat("error:http-5xx")
+                if attempt < max_retries:
+                    time.sleep(5 + 3 * (attempt - 1))
                 else:
                     return None
+        except (urllib.error.URLError, TimeoutError, ConnectionError, socket.timeout) as e:
+            category = "timeout" if _is_timeout_error(e) else "network"
+            print(f"MiniMax API error ({category}): {e}")
+            _minimax_stat(f"error:{category}")
+            if attempt < max_retries:
+                time.sleep(8 + 4 * (attempt - 1))
+            else:
+                return None
         except Exception as e:
-            print(f"MiniMax API error: {e}")
-            if attempt < max_retries - 1:
-                time.sleep(8 + 4 * attempt)
+            category = "bad-json" if isinstance(e, ValueError) else "exception"
+            print(f"MiniMax API error ({category}): {e}")
+            _minimax_stat(f"error:{category}")
+            if attempt < max_retries:
+                time.sleep(8 + 4 * (attempt - 1))
             else:
                 return None
 
@@ -2604,21 +2685,35 @@ def main():
         run_lore(docs_dir, beijing_now)
 
 
-def run_lore(docs_dir, beijing_now):
-    try:
-        import fetch_lore_patches
-        yesterday_str = (beijing_now - timedelta(days=1)).strftime("%Y-%m-%d")
-        fetch_lore_patches.run(
-            docs_dir, yesterday_str, call_minimax_fn=call_minimax,
-            gate_fn=passes_domain_gate_reasoned,
-            excluded_fn=is_hard_excluded_reasoned, max_workers=4,
-        )
-    except Exception as e:
-        print(f"[lore] skipped: {e}", flush=True)
+def _lore_target_date():
+    """Optional day (YYYY-MM-DD, Beijing) to rebuild instead of the usual
+    incremental run; given as `--date` or the LORE_DATE env var."""
+    for idx, arg in enumerate(sys.argv):
+        if arg == "--date" and idx + 1 < len(sys.argv):
+            return sys.argv[idx + 1].strip()
+    return os.environ.get("LORE_DATE", "").strip()
+
+
+def run_lore(docs_dir, beijing_now, strict=False):
+    """Run the incremental netdev patch pipeline.
+
+    strict=False reports failures and returns (used after the paper run).
+    strict=True lets them propagate, so the standalone patch workflow
+    fails visibly instead of silently skipping the day.
+    """
+    import fetch_lore_patches
+    return fetch_lore_patches.run(
+        docs_dir, call_minimax_fn=call_minimax,
+        gate_fn=passes_domain_gate_reasoned,
+        excluded_fn=is_hard_excluded_reasoned,
+        now=beijing_now, strict=strict,
+        target_date=_lore_target_date() or None,
+        stats_fn=minimax_stats_snapshot,
+    )
 
 if __name__ == "__main__":
     if "--lore-only" in sys.argv:
         run_lore(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs"),
-                 datetime.now(timezone.utc) + timedelta(hours=8))
+                 datetime.now(timezone.utc) + timedelta(hours=8), strict=True)
     else:
         main()

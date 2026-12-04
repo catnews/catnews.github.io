@@ -10,13 +10,18 @@ CatNews 是一个基于 GitHub Pages 的每日论文精选网站，专注于 Lin
 
 ```
 catnews.github.io/
-├── docs/                    # 存放每日论文数据 (JSON格式)
-│   └── YYYY-MM-DD.json      # 按日期命名的数据文件
+├── docs/                    # 存放每日数据 (JSON格式)
+│   ├── YYYY-MM-DD.json      # 按日期命名的论文与资讯数据文件
+│   ├── YYYY-MM-DD.patches.json   # 按日期命名的 netdev 补丁数据文件
+│   └── .patch-summaries/    # 补丁 AI 摘要缓存（按 patch id）与运行日志
 ├── config/                  # 存放 agent 配置和脚本
 │   ├── AGENTS.md            # Agent 配置指南（本文件）
-│   └── fetch_papers.py      # 论文检索脚本（Python）
+│   ├── fetch_papers.py      # 论文检索脚本（Python），也是补丁流程的入口
+│   ├── fetch_lore_patches.py # netdev 补丁抓取与增量摘要
+│   └── tests/               # 补丁流程与 MiniMax 客户端的单元测试
 ├── .github/workflows/       # GitHub Actions 自动化
-│   └── fetch-papers.yml     # 每日自动运行 workflow
+│   ├── fetch-papers.yml     # 每日自动抓取论文与资讯
+│   └── fetch-patches.yml    # 每 2 小时增量抓取 netdev 补丁
 ├── index.html               # 网站主页
 ├── LICENSE
 └── README.md
@@ -119,10 +124,23 @@ catnews.github.io/
 
 ## GitHub Actions 配置
 
-Workflow 每日北京时间 10:00 自动运行：
-- Cron: `0 2 * * *` (UTC 02:00 = 北京时间 10:00)
+两个 workflow 相互独立：
+
+- `fetch-papers.yml`：每天 UTC `18:00`（北京时间次日 `02:00`）抓取论文与资讯，支持 `workflow_dispatch`。
+- `fetch-patches.yml`：北京时间 `12:00` 至次日 `06:00` 每 2 小时运行一次（cron `0 4-22/2 * * *`），增量抓取 netdev 补丁；手动触发时可指定只处理某一天。
+
+通用注意事项：
 - 时区设置: `TZ: Asia/Shanghai`
 - 支持手动触发: `workflow_dispatch`
+
+## netdev 补丁流程
+
+`config/fetch_lore_patches.py` 从 patchwork.kernel.org（project `netdevbpf`）抓取补丁并生成中文摘要，设计为每天多次、每次只做一部分工作：
+
+- 已生成的 AI 摘要按 patch id 缓存在 `docs/.patch-summaries/`，后续直接复用。
+- 每次运行最多向 LLM 发送 200 条补丁，未完成的留给下一次运行。
+- 数据中每条补丁带 `summarySource` 字段：`ai` 表示 AI 摘要，`excerpt` 表示 AI 摘要尚未生成，`summary` 是提交说明的原文摘录。
+- 修改补丁抓取或摘要逻辑后运行 `python -m unittest discover -s config/tests`。
 
 ## 历史数据去重
 

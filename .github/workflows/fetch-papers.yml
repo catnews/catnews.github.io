@@ -4,11 +4,6 @@ on:
   schedule:
     - cron: '0 18 * * *'
   workflow_dispatch:
-    inputs:
-      disable_gate:
-        description: '放开 domain gate (cron 默认已放开；手动触发时勾选才放开，不勾则过滤)'
-        type: boolean
-        default: false
 
 permissions:
   contents: write
@@ -20,35 +15,24 @@ env:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    # 原 90 分钟在去 language:en + 修复 Phase 6.5 retry 后会超时：
-    # 沙箱 query 召回从 0 → 100+ 候选，retry 真正重试 + LLM 限流重试
-    # 累计耗时长，提到 150 分钟留足余量。
-    timeout-minutes: 150
+    # LLM 限流重试累计耗时长，留足余量。
+    timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-        
+         
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          
+           
       - name: Fetch papers
         run: python config/fetch_papers.py --skip-lore
         env:
           MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
-          LORE_DISABLE_GATE: ${{ github.event_name == 'schedule' && '1' || (inputs.disable_gate == true && '1' || '0') }}
 
-      - name: Fetch patches
-        timeout-minutes: 45
-        continue-on-error: true
-        run: python config/fetch_papers.py --lore-only
-        env:
-          MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
-          LORE_DISABLE_GATE: ${{ github.event_name == 'schedule' && '1' || (inputs.disable_gate == true && '1' || '0') }}
-        
       - name: Check for changes
         id: check_changes
         run: |

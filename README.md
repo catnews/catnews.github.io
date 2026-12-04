@@ -13,11 +13,15 @@ CatNews 是一个基于 GitHub Pages 的学术内容精选站点，聚焦 Linux 
 ```text
 catnews.github.io/
 ├── docs/                      # 每日数据输出目录（YYYY-MM-DD.json）
+│   └── .patch-summaries/      # netdev 补丁的 AI 摘要缓存与运行日志
 ├── config/
 │   ├── AGENTS.md              # 任务与领域规则说明
-│   └── fetch_papers.py        # 内容抓取、筛选、摘要与输出脚本
+│   ├── fetch_papers.py        # 论文与资讯抓取、筛选、摘要脚本，也是补丁流程的入口
+│   ├── fetch_lore_patches.py  # netdev 补丁抓取与增量摘要
+│   └── tests/                 # 补丁流程与 MiniMax 客户端的单元测试
 ├── .github/workflows/
-│   └── fetch-papers.yml       # 定时执行抓取并自动提交结果
+│   ├── fetch-papers.yml       # 每日抓取论文与资讯并自动提交结果
+│   └── fetch-patches.yml      # 分批抓取 netdev 补丁并自动提交结果
 ├── index.html                 # 前端静态页面
 └── README.md
 ```
@@ -30,6 +34,7 @@ catnews.github.io/
 4. 写入 `docs/YYYY-MM-DD.json` 并更新 `docs/.hashes.json`。
 5. 同时输出 `docs/YYYY-MM-DD.metrics.json` 用于记录筛选质量指标。
 6. `index.html` 按日期加载 JSON 并展示论文与标签统计。
+7. `fetch_lore_patches.py` 从 patchwork.kernel.org 抓取 netdevbpf 补丁，调用 LLM 生成中文摘要，写入 `docs/YYYY-MM-DD.patches.json`。
 
 ## 数据来源（论文/期刊）
 
@@ -99,12 +104,25 @@ catnews.github.io/
 
 ## 自动化任务
 
-GitHub Actions 文件：`.github/workflows/fetch-papers.yml`
+论文和补丁由两个独立的 workflow 抓取，一个失败不会影响另一个。
+
+### 论文与资讯：`.github/workflows/fetch-papers.yml`
 
 - 每天 UTC `18:00`（北京时间次日 `02:00`）自动运行
 - 支持手动触发 `workflow_dispatch`
-- 若 `docs` 目录有更新则自动提交
-- 论文和补丁分步骤执行；补丁步骤最多运行 45 分钟，避免影响论文结果提交。
+
+### netdev 补丁：`.github/workflows/fetch-patches.yml`
+
+- 北京时间 `12:00` 至次日 `06:00`，每 2 小时运行一次（cron `0 4-22/2 * * *`，UTC `04:00`–`22:00`）
+- 支持手动触发，可指定日期（`YYYY-MM-DD`，北京时间）只重建某一天
+- 采用增量方式，每次运行只做有限的一部分工作，剩下的留给下一次：
+  - 已生成过的 AI 摘要按 patch id 保存在 `docs/.patch-summaries/`，之后直接复用，不重复调用 LLM
+  - 每次运行最多向 LLM 发送 200 条补丁，LLM 阶段最长 20 分钟
+  - 当天的补丁会提前分批生成摘要，跨天后写入日文件
+  - 最近 3 天内缺失或仍缺 AI 摘要的日文件会被自动补齐
+- 没有生成 AI 摘要的补丁会显示提交说明的原文摘录，并在页面上标注“AI 摘要暂缺”；下一次运行会继续重试
+- 每次运行的统计（复用、新生成、失败、结转数量，以及 LLM 的失败原因和 token 用量）记录在 `docs/.patch-summaries/runs.json`
+- 运行结束时无论成功与否，已完成的 AI 摘要都会被提交；MiniMax 预检失败、patchwork 没有返回数据或整次运行没有生成任何摘要时，任务会标记为失败
 
 ## 本地开发说明
 
@@ -114,11 +132,30 @@ GitHub Actions 文件：`.github/workflows/fetch-papers.yml`
 MINIMAX_API_KEY=your_key python config/fetch_papers.py
 ```
 
-使用 `--skip-lore` 只抓取论文和资讯，使用 `--lore-only` 只抓取补丁。
+只抓取论文和资讯使用 `--skip-lore`，只抓取补丁使用 `--lore-only`。补丁流程可以用 `--date YYYY-MM-DD` 指定只处理某一天。
+
+补丁流程的可调参数（环境变量）：
+
+| 变量 | 默认值 | 含义 |
+|------|--------|------|
+| `LORE_MAX_PATCHES` | `200` | 每次运行最多向 LLM 发送的补丁数 |
+| `LORE_TIME_BUDGET` | `1200` | 每次 LLM 阶段的时间预算（秒） |
+| `LORE_BATCH_SIZE` | `6` | 每次 LLM 调用包含的补丁数 |
+| `LORE_MAX_WORKERS` | `2` | 并发 LLM 调用数 |
+| `LORE_DISABLE_GATE` | 未设置 | 设为 `1` 时跳过领域门槛，保留 netdevbpf 的全部补丁（定时任务使用此设置） |
+
 各论文数据源并行运行，同一数据源内仍保留请求间隔，每个数据源在开始下一次查询前检查 5 分钟预算；补丁摘要批量请求失败时保留兜底结果，返回内容缺项时仍会逐条补试。
 论文抓取前先检查 MiniMax 是否可用；批量分析缺失或摘要不合格时最多逐篇补试 8 次。只有具备可用中文 AI 摘要的论文才会发布；如果所有分析都失败，任务报错且不会覆盖已有数据。MiniMax 单次请求最多尝试两次。
 
-### 2) 本地查看页面
+### 2) 运行测试
+
+```bash
+python -m unittest discover -s config/tests
+```
+
+测试使用桩函数代替 patchwork 和 MiniMax，不需要网络和 API key。
+
+### 3) 本地查看页面
 
 可使用任意静态文件服务器在仓库根目录启动，例如：
 
