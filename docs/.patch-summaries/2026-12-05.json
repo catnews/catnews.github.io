@@ -1026,5 +1026,183 @@
     "r": "high",
     "m": 2,
     "d": "2026-12-05"
+  },
+  "15055396": {
+    "s": "改动位于 BPF 文件系统 kfunc 自测路径，新增 bpf_get_inode_xattr() 及 inode_xattr 用例，覆盖 inode_mkdir、inode_link、inode_set_acl、inode_remove_acl、inode_file_setattr 和 inode_copy_up 等可睡眠 VFS 钩子。验证器需将 xattr setter 替换为 _locked 版本以避免死锁，并拒绝不允许的设置与删除操作。虽使用 eBPF，但处理的是 inode/dentry xattr，不涉及网络数据包、协议栈或网络设备。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-05"
+  },
+  "15055391": {
+    "s": "fs/bpf_fs_kfuncs.c 将 bpf_lsm_path_chmod 与 bpf_lsm_path_chown 的 BTF_ID 注册到 d_inode_locked_hooks，并受 CONFIG_SECURITY_PATH 控制。这两个可睡眠钩子由 chmod_common()、chown_common() 在 inode 加锁后调用；补全集合可避免 path->dentry 成为可信指针时，BPF verifier 误选 xattr setter。改动属于文件系统 LSM 与 eBPF，不涉及网络协议栈、Netfilter、XDP 或网络驱动。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-05"
+  },
+  "15055522": {
+    "s": "在 bng_re RoCE 驱动中新增 bng_re_ah 对象及 create_ah、create_user_ah、destroy_ah、query_ah 回调，注册到 ib_device_ops，并补充 SP 命令处理与 UAPI ABI，使地址句柄支持创建、查询和异步销毁。设备卸载时先销毁 dest_ah_wq 以排空延迟销毁任务，再释放 MPC 状态和 XID 表，避免资源释放顺序引发悬空引用或竞态。",
+    "t": [
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-05"
+  },
+  "15055390": {
+    "s": "iproute2 的 ip/xfrm 工具扩展 XFRM_MODE_IPTFS 模式解析与状态输出，并新增 xfrm_iptfs_opts_parse/print 处理 IP-TFS 的入站 drop-time、reorder-window 及出站 dont-frag、init-delay、max-queue-size、pkt-size（兼容 packet-size）等属性；数值通过 get_time() 以微秒发送，未指定项保留内核默认值。添加或更新后读取 SA 属性，若内核缺少 IP-TFS 支持则以退出码 2 报错，模式不匹配、属性缺失或读取失败时保留已安装 SA 并给出警告，避免静默配置错误。",
+    "t": [
+      "Netfilter",
+      "路由",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-05"
+  },
+  "15055368": {
+    "s": "该补丁修改 Linux 内核通用 tracepoint 子系统的 kernel/tracepoint.c，属于基础设施维护而非网络子系统功能。改动对象为 tp_rcu_get_state()、tp_rcu_cond_sync() 和 tracepoint_update_call()：通过提前返回并移除 faultable tracepoint 的静态调用切换，避免不必要地获取 RCU/SRCU 快照及等待宽限期，同时保留非 faultable tracepoint 的原有调用路径。影响主要体现在 tracepoint 并发切换与 CFI/架构相关调用机制的正确性及同步开销优化，不涉及 TCP/IP、eBPF、XDP、Netfilter、路由、网桥或网络驱动。",
+    "t": [
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-05"
+  },
+  "15055404": {
+    "s": "在通用 DWMAC 设备树 schema 的 compatible 列表中新增 syna,sl2610-dwmac，并创建 sna,sl2610-dwmac.yaml 绑定，描述 SL2610 以太网控制器共享外部 MDC/MDIO 接口、通过系统控制器寄存器配置 PHY 接口模式及 MDC/MDIO 信号路由，示例将 PHY 接入 MAC1 的 MDIO 总线。改动仅完善驱动与固件接口描述，正文未提供测试数据或性能指标。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-05"
+  },
+  "15055261": {
+    "s": "新增 drivers/net/ethernet/broadcom/bcmbca_sysport.c，为 BCM47622/BCM6755 的 SYSTEMPORT 以太网控制器实现独立 DMA 驱动，复用 UniMAC、RBUF、TBUF 组件但采用 DDR 描述符环、RX 前置 32 字节状态块及硬件写回的 TX completion；针对软复位后环索引残留和 TOPCTRL flush 不清 TX doorbell 的问题调整初始化与启停顺序，避免 ifdown/ifup 后发送挂起。当前仅支持单 RX 队列和单 TX ring，不支持 Broadcom tag，并在 ASUS RT-AX56U WAN 口完成验证。",
+    "t": [
+      "驱动",
+      "虚拟化",
+      "性能"
+    ],
+    "r": "low",
+    "m": 5,
+    "d": "2026-12-05"
+  },
+  "15055260": {
+    "s": "新增设备树模式 brcm,bcm47622-systemport，描述 BCM47622 系列 SoC 的 SYSTEMPORT 以太网控制器。该模式要求单一 reg 资源区段，并明确 RX 与 TX completion 两类中断及对应 interrupt-names，同时继承以太网控制器通用属性。由于其 DMA 引擎与 brcm,systemport 不兼容，compatible 被固定为新值，避免错误绑定旧驱动；补丁正文未提供驱动实现或性能测试数据。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-05"
+  },
+  "15055250": {
+    "s": "在 Marvell Octeontx2 AF 网卡驱动 rvu_nix.c 的 nix_setup_txvlan() 错误处理路径中，entry2pfvf_map 分配失败时 kfree(vlan->rsrc.bmap) 之后未清零指针。错误经 rvu_nix_block_init()、rvu_nix_init() 上传到 rvu_setup_hw_resources() 后跳转 nix_err，最终 rvu_nix_block_freemem() 再次调用 kfree(vlan->rsrc.bmap)，造成重复释放。修复方式是在 free_mem 标签处 kfree 后立即将 vlan->rsrc.bmap 置为 NULL，使后续释放路径只释放 NULL，消除 double free 与潜在的内存破坏/崩溃。改动仅 1 行插入。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-05"
+  },
+  "15055163": {
+    "s": "net/core/xdp.c 中 xdp_build_skb_from_zc() 原按 XSk 帧大小为 skb head 分配空间，shared info 位于 head 末尾；单缓冲池无 tailroom 时数据可写满整帧并覆盖 320 字节 shared info（x86_64）。2K chunk、默认 MTU 下 1514 字节帧需 256+1514+320=2090 字节而实际只有 2048，发送方可控制前 48 字节。新增 xdp_zc_alloc_head() 按数据长度而非帧大小分配 head，超过 PAGE_SIZE 改用 kmalloc，分片拷贝去掉 LARGEST_ALIGN(len) 取整以避免跨页越界读写。",
+    "t": [
+      "XDP",
+      "eBPF",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-05"
+  },
+  "15055161": {
+    "s": "libeth 的 XSK_TX 路径原在 bulk flush 时才从 XSk frame 的 shared info 读取已完成缓冲计数；零拷贝缓冲的 shared info 位于 UMEM 内，用户态可随时改写，下一个 multi-buffer frame 会覆盖它，使 idpf 的 in-flight XDP_TX 计数出错、可能把 XDP_TX 缓冲误作 XSk xmit frame 完成。修改 include/net/libeth/tx.h、xdp.h、xsk.h：让每个 XSk 缓冲独立占用一个 SQE，包计数记在 head 上，部分发送的 frame 只统计已发送字节。",
+    "t": [
+      "XDP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-05"
+  },
+  "15055159": {
+    "s": "drivers/net/netdevsim/dev.c 的 nsim_dev_reload_down() 在 debugfs dont_allow_reload 置位时直接返回 -EOPNOTSUPP，不注销 hwstats netdevice_nb、fib_nb、nexthop_nb 等 per-netns notifier，而 devlink_pernet_pre_exit() 已把 devlink 迁至 init_net；随后 nsim_dev_hwstats_exit() 注销返回 -ENOENT，hwsdev_list_lock 被销毁而 netdevice_nb 仍挂在退出中 netns 的 netdev_chain 上，cleanup_net() 再调用 nsim_dev_netdevice_event() 触发 DEBUG_LOCKS_WARN_ON 与 use-after-free（syzbot 报告）。加入 check_net(devlink_net(devlink)) 判断，netns 销毁期间不再拒绝 reload_down。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-05"
+  },
+  "15055074": {
+    "s": "BPF JIT spraying 缓解在复用 cBPF JIT 内存时用 on_each_cpu() 向所有在线 CPU 广播 IBPB 刷新间接分支预测器，使隔离 CPU 上的延迟敏感负载被无故打扰。新增 DECLARE_PER_CPU(bool, bpf_prog_ran) 与静态内联 bpf_prog_mark_ran()，在 __bpf_prog_run() 及 trampoline 退出路径中于程序执行完成后置位该标志，arch 代码据此只对真正跑过 BPF 的 CPU 刷新预测器；机制由 static key bpf_pred_flush_enabled 控制。",
+    "t": [
+      "eBPF",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-05"
+  },
+  "15054644": {
+    "s": "include/linux/netdevice.h 的 ndo_fdb_del_bulk 原型新增 u32 portid 参数；net/core/rtnetlink.c 的 rtnl_fdb_del() 把请求方 NETLINK_CB(skb).portid 传入，net/bridge/br_fdb.c 与 br_private.h 的 br_fdb_delete_bulk()、drivers/net/vxlan/vxlan_core.c 的 vxlan_fdb_delete_bulk() 依次透传至 br_fdb_flush()/vxlan_flush()，使批量删除 FDB 产生的 RTM_NEWNEIGH/RTM_DELNEIGH 通知在 nlmsg_pid 中带上请求方 port ID，与邻居、路由、nexthop 通知行为对齐。",
+    "t": [
+      "网桥",
+      "路由",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-05"
+  },
+  "15054643": {
+    "s": "net/core/rtnetlink.c 的 rtnl_fdb_add() 与 rtnl_fdb_del() 构造 struct ndo_fdb_parms 时此前未初始化 portid 字段，导致 bridge 与 VXLAN FDB 添加、替换、删除触发的 RTM_NEWNEIGH/RTM_DELNEIGH 通知 nlmsg_pid 恒为 0，应用无法区分自身操作与他人操作。现取 NETLINK_CB(skb).portid 填入 ndo_fdb_parms.portid，由桥接与 VXLAN 驱动透传至通知；学习、老化、switchdev 事件等非 netlink 请求来源的通知仍为零。",
+    "t": [
+      "网桥",
+      "路由",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-05"
+  },
+  "15054638": {
+    "s": "将默认 FDB 操作接口 ndo_dflt_fdb_add() 与 ndo_dflt_fdb_del() 的参数由 ndm、tb、dev、addr、vid、flags 等离散参数替换为 struct ndo_fdb_parms，并同步修改 rtnl_fdb_add/del()、rtnetlink.c 及 igb、ixgbe、qlcnic 调用点。调用方不再逐项拆包，降低接口参数漂移和维护风险，保持 FDB 增删语义及功能不变。",
+    "t": [
+      "驱动",
+      "网桥"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-05"
+  },
+  "15054637": {
+    "s": "新增 struct ndo_fdb_parms，将 ndo_fdb_add/del/get 的 net_device、MAC 地址、VLAN ID 及 add 专用 flags 集中为参数指针；ndmsg、nlattr、notified、extack 仍独立传递，get 的端口 ID 与序号也不并入。rtnl_fdb_del 仅在非批量删除路径初始化该结构，i40e 等驱动的 FDB 回调同步改用 parms 字段，为后续扩展参数、减少各驱动重复修改预留接口，不改变现有功能。",
+    "t": [
+      "网桥",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-05"
   }
 }
