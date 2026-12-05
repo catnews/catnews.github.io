@@ -1,0 +1,815 @@
+{
+  "15057677": {
+    "s": "在 MAINTAINERS 中新增 CORTINA SYSTEMS CS7542 MDIO 控制器维护条目，将驱动文件 drivers/net/mdio/mdio-cs75xx.c 及对应设备树绑定文档纳入 Fil Dunsky 的维护范围，并关联 netdev 邮件列表。改动仅涉及维护元数据，不修改 MDIO 访问、寄存器操作、网络收发或中断路径，不会直接影响性能与协议栈正确性。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 1,
+    "d": "2026-12-06"
+  },
+  "15057679": {
+    "s": "Devicetree 绑定模式 cortina,cs7542-mdio 定义 Clause 22 MDIO 管理总线，复用 mdio.yaml 描述 reg、clocks、#address-cells 和 #size-cells。其 16 位 MDC 分频器由固件预配置，因此排除 clock-frequency 属性，同时允许 suppress-preamble，并以 unevaluatedProperties=false 拒绝未声明属性。该模式为 CS7542 MDIO/PHY 驱动提供设备描述和校验基础，不改变报文数据路径；正文未提供测试数据或性能基准。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15057584": {
+    "s": "在 drivers/net/pse-pd/pse_core.c 的 PSE PI 电源管理路径中新增 delivering 与 enabled 两类 LED trigger，并加入 PSE_LED_TRIGGERS 配置。核心在供电状态或管理状态变化时更新触发器；对无法及时上报事件的驱动，按 1000 ms 周期轮询 PI 供电状态，PD692x0 单次读取约需 30 ms，因此仅在 LED 使用该触发器时轮询，以兼顾指示实时性与 I2C 总线负载。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15057539": {
+    "s": "将 task_struct 中的 group_leader 指针移入 signal_struct，改为组内线程共享 signal->group_leader，组长最后一个引用释放时该指针指向 init_task。BPF 程序不再能直接读取 task->group_leader，必须改读 task->signal->group_leader，kernel/bpf/verifier.c 相应增加字段访问约束，bpftool skeleton、task_iter kfunc 及 selftest 同步调整，避免 release_task() 后组长指针悬垂造成 BPF 读取已释放任务。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15057538": {
+    "s": "为后续迁移 group_leader 铺垫：在 include/linux/sched/signal.h 新增 task_group_leader() 读取助手，若在未持有 RCU 读锁或 tasklist_lock 的情况下读取其它进程的组长则触发警告。cgroup、cpuset、Yama 及 current_is_single_threaded() 改用 thread_group_leader()/same_thread_group() 比较，x86 FPU 权限继承、DRM amdgpu/amdkfd/panfrost 等驱动改经该助手取组长；补丁正文未提供性能数据。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15057537": {
+    "s": "amdkfd 的 kfd_create_process() 在被调试进程执行 KFD_IOC_DBG_TRAP_ENABLE 期间退出时，因重复读取 thread->mm（被 exit_mm() 置 NULL）造成 NULL 解引用，且 create_process() 在无 RCU/pid_alive() 校验下对组长 get_task_struct() 引发 use-after-free。改法是 create_process() 新增 mm_struct 参数由调用方预先持引用，组长则在 RCU 读侧确认 pid_alive() 后取引用；仅涉及 GPU 调试路径。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15057536": {
+    "s": "BPF 任务迭代器 bpf_iter_task_new() 未校验起点任务是否仍在线程链表，起点任务被 release_task() 后其 thread_node.next 指向已释放线程，bpf_iter_task_next() 遍历时触发 use-after-free。修复在 BPF_TASK_ITER_PROC_THREADS 分支加入 pid_alive(task__nullable) 检查，失败返回 -ESRCH 拒绝启动遍历。补丁正文未提供 benchmark 数值。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15057535": {
+    "s": "copy_process() 中 dup_task_struct() 复制 real_parent 后，新任务尚未加入进程树，forget_original_parent() 找不到它，BPF 程序在 task_alloc LSM 钩子或 sched_ext ops.init_task() 中解引用 real_parent->pid 触发 use-after-free；fork 失败路径经 ops.exit_task() 与 free_task() 钩子同样受影响。修复在 dup_task_struct() 中先置 tsk->thread_pid = NULL 使 pid_alive() 失败，并用 RCU_INIT_POINTER 将 real_parent/parent 指向 fork 发起者 orig，fork_idle() 线程最终指向 init_task。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15057534": {
+    "s": "release_task() 从不更新 real_parent、parent 与 group_leader，持有已释放任务引用的 BPF 程序沿这些指针上溯（如读取 group_leader->pid）会命中已释放对象。新增 reset_parent_and_leader() 辅助函数，在 release_task() 持有 tasklist_lock 的临界区内将 real_parent、parent 置为 &init_task，group_leader 置为任务自身，避免无锁父链遍历越出被释放任务。补丁正文未给出性能数值。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15057531": {
+    "s": "修改 lib/buildid.c 的 parse_build_id()：将 name_sz、desc_sz 从 u32 改为 u64，使 ALIGN() 不再在 32 位边界回绕，并让 check_add_overflow() 能提前拒绝畸形 ELF note。该改动属于通用 ELF/build-id 解析加固，不涉及网络子系统。",
+    "t": [
+      "eBPF"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-06"
+  },
+  "15057473": {
+    "s": "bcmgenet 新增 ENET_MAX_MTU 宏并配置 dev->max_mtu，使 MTU 不再固定为 ETH_DATA_LEN；上限由单描述符页大小、RBUF 阈值及 VLAN 头共同推导，4K 页下为 3564 字节。调整 MTU 时保持 PHY 运行并持有锁，量化区间内复用现有 DMA 环；仅 v5 开放更大 MTU，旧型号仍使用默认值。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15057472": {
+    "s": "bcmgenet 将 RX/TX DMA 环的分配与安装解耦，通过独立的 bcmgenet_dma_set 和 page_pool 先构建完整的新环，成功后再替换运行中的环；内存压力导致分配失败时保留原有数据路径，避免在线 MTU 调整后接口因初始化失败而没有可用 datapath。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15057471": {
+    "s": "bcmgenet 将超过 packet-ready 阈值的 sk_buff 拆为两个 TX 描述符并共用同一 DMA 映射，同时修正完成回调的 unmap 逻辑。v5 实测超过 2560、3584、3840 字节阈值 28、32、46 字节时 Tx DMA 可能无法停机；拆分可避免初始化失败，但增加一个描述符，并使队列提前停止和唤醒。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15057470": {
+    "s": "bcmgenet 移除固定 2048 字节的 RX_BUF_LENGTH，按 net_device MTU 计算并写入 RBUF、TBUF 的 packet-ready 阈值和接收缓冲长度，同时推导 UMAC_MAX_FRAME_LEN 与 flow period，并以 ETH_DATA_LEN 为下限。阈值以 16 字节为单位且须匹配 256 字节 burst，最大可用值为 0xf0；仅 v5 写入相关寄存器。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15057469": {
+    "s": "bcmgenet 将 ENET_MAX_MTU_SIZE 重命名为 ENET_MAX_FRAME_LEN，并同步修改 init_umac() 对 UMAC_MAX_FRAME_LEN 的写入及 init_tx_ring() 中 flow_period_val 的计算，明确该常量表示硬件帧长而非 MTU。改动仅涉及标识符和调用点，不改变寄存器值、描述符布局或运行时行为。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15057476": {
+    "s": "bcmgenet_desc_rx() 依据 DMA_SOP 区分首描述符与续描述符，并通过 min_len 令首描述符计入 status_64 和 2 字节对齐填充，续描述符仅计入 status_64，避免跨 packet-ready 阈值分片的后续描述符被误判过短而丢弃整个帧。当前默认 MTU 不会触发该路径。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15057453": {
+    "s": "net/ipv4/tcp_ipv4.c 的 tcp_add_backlog() 在 tcp_cleanup_skb(skb) 清除 skb_dst 后，新增对 sk->sk_state 的 TCPF_LISTEN/TCPF_CLOSE 检查；监听套接字已关闭或处于监听态时，释放 BH 锁并以 SKB_DROP_REASON_TCP_CLOSE 丢弃 skb，避免关闭与重新 listen() 竞态下 SYN 滞留 backlog，导致 conn_request() 检查广播/组播时因缺少 skb_dst 而空指针解引用。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15057451": {
+    "s": "在 mlxbf_gige_probe 中，platform_get_irq() 获取 error_irq、rx_irq 和 llu_plu_irq 后逐一检查负值，任一查找失败即保存 err 并跳转 out 终止探测。这样可防止将无效中断号传给 request_irq()，避免查找错误被误当成有效 IRQ，提升 Mellanox BlueField 千兆以太网驱动初始化的正确性与错误传播能力。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15057333": {
+    "s": "新增 BPF arena 外部页导入接口 bpf_arena_map_ext_pages() 与撤销接口 bpf_arena_unmap_ext_pages()，通过 struct page 数组和 release 回调管理驱动提供的宿主机共享页。映射语义对齐 memfd 页，页所有权仍归调用方；无论显式撤销、BPF 程序释放还是 arena 销毁，均只调用一次 release。撤销操作等待释放完成后调用方方可回收页面，被撤销页则像已释放的 arena 页一样触发缺页，避免虚拟机分离时的释放竞态和资源滞留。",
+    "t": [
+      "eBPF",
+      "虚拟化"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15057325": {
+    "s": "arch/loongarch/Kconfig 将 CONFIG_ARCH_STRICT_ALIGN 默认改为 n，使现代 LoongArch 启用硬件非对齐访问；同时始终保留软件模拟回退，并借助 CPU_FEATURE_UAL 与 ALTERNATIVE 在 memcpy/memset/copy_user 热路径动态选择实现。改动可减少逐字节访问和填充开销、改善代码尺寸与性能，但未修改 sk_buff、TCP/IP、eBPF/XDP 等网络对象，网络与 BPF 仅间接受益。",
+    "t": [
+      "性能",
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15057296": {
+    "s": "stmmac 的 dwxgmac2_flex_pps_config() 在关闭通道时，向 MAC_PPS_CONTROL 写入柔性 PPS 停止命令前补设 XGMAC_PPSENx。原流程先清除 PPSEN0，使数值 0x5 被 MAC 解释为固定模式频率 PPSCTRL0，输出仍以约每秒 15 个脉冲运行；新增使能位后，停止命令按柔性 PPS 语义执行，使引脚停止输出。修复已在 Terasic DE25-Nano（Agilex 5、XGMAC 3.10）上验证，提升 PPS 禁用及寄存器配置的正确性。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15057278": {
+    "s": "新增 BPF selftest：tailcall_raw_tp_ctx 的调用程序以 max_ctx_offset=0 尾调用目标程序，后者读取 96 字节上下文，并仅在 BPF_PROG_TEST_RUN 提供的 8 字节之外均为零时返回 42。测试覆盖 bpf_prog_test_run_raw_tp() 的上下文补零路径；若无填充会越界读取并通常返回 1，验证尾调用场景的内存安全与正确性。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15057262": {
+    "s": "drivers/net/phy/phy_device.c 将 mdio_bus_phy_pm_ops 从已弃用的 SIMPLE_DEV_PM_OPS()/pm_ptr() 迁移到 DEFINE_SIMPLE_DEV_PM_OPS()/pm_sleep_ptr()，并移除 mdio_bus_phy_suspend()、mdio_bus_phy_resume() 的 __maybe_unused。CONFIG_PM_SLEEP=n 时编译器可裁剪休眠、恢复函数及 PM 操作结构，CONFIG_PM_SLEEP=y 时行为不变；两种配置均已完成编译测试，可减少无效代码并避免使用弃用宏。",
+    "t": [
+      "驱动",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15057256": {
+    "s": "改动位于 zl3073x DPLL 时钟驱动，不涉及 TCP/IP、路由、Netfilter 或网络设备驱动。代码以 zldev->state_valid 跟踪缓存设备状态，在硬件复位及进入 flash 模式时清除该标志，仅在状态无效时重新读取配置并建立 phase offset 测量块，从而让 DRIVER_REINIT 保留无法从硬件读回的 NCO 频率偏移，避免重置后的陈旧状态被注册。",
+    "t": [
+      "驱动",
+      "性能"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-06"
+  },
+  "15057147": {
+    "s": "cbs_sched_data 中的 sendslope、idleslope 由 s64 替换为 atomic64_t，cbs_change() 原子更新配置，cbs_dequeue_soft() 与 cbs_dump() 改用 atomic64_read() 读取速率，避免32位内核并发访问64位值时发生撕裂，尤其防止负 sendslope 被错误解析，提升 CBS 限速队列配置和出队时序的正确性；正文未提供性能测试数据。",
+    "t": [
+      "包处理",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15057982": {
+    "s": "__tcf_em_tree_match()为tcf_ematch_tree增加按2*nmatches+CONFIG_NET_EMATCH_STACK计算的匹配预算，共享AND容器反复展开耗尽后限速告警并返回0，使分类工作量与配置规模成比例，阻断用户命名空间内恶意过滤器造成的指数级CPU占用。K=3、L=31用例由基线22/85秒卡顿、100秒超时降至0.000016秒完成。",
+    "t": [
+      "包处理",
+      "性能",
+      "容器网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15057178": {
+    "s": "tcf_action_init_1()在ACT_P_BOUND路径读取tc_action的goto_chain，校验tcf_chain->block是否属于当前tp->chain->block；若跨块则通过tcf_idr_release()撤销绑定并返回-EINVAL及extack，避免向classful qdisc注入外部块的伪造class指针，消除htb_enqueue()崩溃和删除时UAF写。DRR/HTB用例均被tc拒绝，43项测试通过。",
+    "t": [
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15057016": {
+    "s": "__sys_recvmmsg()在数据报已出队并复制后，不再用可选timeout/timeout32的put_timespec64()或put_old_timespec32()复制失败覆盖成功计数，保持已接收datagrams数量，避免用户态误判recvmmsg结果。只读timeout映射接收两个数据报时返回2，其余可写、PROT_NONE、空队列、NULL及pselect对照均通过。",
+    "t": [
+      "Socket",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15057017": {
+    "s": "mptcp_getsockopt_info()在读取MPTCP_INFO的optlen后新增len<0检查，以-EINVAL提前拒绝负长度，避免有符号len经min_t()转成unsigned后选中完整MPTCP_INFO结构并破坏零长度语义。非负长度控制保持通过；x86_64 QEMU TCG验证负长度返回-EINVAL且不修改optlen和输出缓冲区。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15057014": {
+    "s": "motorcomm DSA驱动新增注册yt921x_dsa_cls_flower_stats回调，并以YT921X_FLOWSTAT_NUM=64和flowstats_map管理有限硬件流计数器；可满足的cls_flower规则分配计数器，skip_sw且统计不可实现时拒绝，非skip_sw规则则无计数安装并用extack告警。字节与包模式互斥，当前选择包计数模式。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15057004": {
+    "s": "新增tcp_bound_dev_listener.sh自测并扩展nettest的--bind-after-listen选项，验证SO_REUSEPORT共享端口时，绑定VRF、VRF从设备或入站设备的TCP监听器在IPv4/IPv6及两种创建顺序下优先接收连接；覆盖tcp_l3mdev_accept=1、默认VRF及listen后再SO_BINDTODEVICE场景，验证L3设备绑定语义。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "路由"
+    ],
+    "r": "medium",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15056923": {
+    "s": "修复 net/sched/sch_choke.c 中 CHOKe 调度器内部丢包造成的 sk_buff 泄漏：choke_drop_by_idx() 减少 q->qlen 却未同步 choke_len(q)，使环尾追上环头并误判队列为空。新增 choke_compress() 按 FIFO 压缩有效 skb，并将 q->tab 扩为至少 2*limit+1，利用额外槽位避免入队覆盖仍存活的 sk_buff；choke_change() 调整扩容逻辑并保留原有 skb 保留上限，避免队列停滞、内存泄漏及错误丢包。",
+    "t": [
+      "Linux内核网络",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15056779": {
+    "s": "该变更仅在 MAINTAINERS 中登记 RUNFD 的维护者、邮件列表及 include/linux/runfd.h、include/uapi/linux/runfd.h、kernel/runfd.c 等文件，正文未涉及 TCP/IP、eBPF/XDP、Netfilter、网络驱动、路由或 socket 数据结构与处理逻辑，因此不属于 Linux 内核网络子系统。",
+    "t": [
+      "Linux内核网络",
+      "容器网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-06"
+  },
+  "15056778": {
+    "s": "补丁正文未提供 runfd 的实现、网络数据路径或相关接口信息；现有内容仅在 ioctl-number.rst 中为 uapi/linux/runfd.h 登记 0xB9、序列号 0x00-0x0F，无法据此判断其与网络子系统的关系。",
+    "t": [
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-06"
+  },
+  "15056776": {
+    "s": "在 CONFIG_RUNFD 下，kernel/bpf/bpf_lsm.c 为 bpf_lsm_runfd_alloc、... 注册 BTF_ID，并将其分别纳入 sleepable_lsm_hooks 与 untrusted_lsm_hooks，使 BPF LSM 可挂钩 runfd 的分配、共享、克隆、终止及释放流程；改动仅涉及进程/运行文件描述符安全策略，不涉及 TCP/IP、Netfilter、XDP、路由、网桥或网络驱动。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-06"
+  },
+  "15056773": {
+    "s": "改动位于 security/landlock/ns.c：将 runfd_share 与 runfd_clone 接入 Landlock 命名空间访问检查，使 LANDLOCK_PERMISSION_NAMESPACE_USE 能拦截通过预打开的 run 文件描述符共享命名空间，以及借 clone3(CLONE_INTO_RUN) 进入与调用者当前不同的命名空间。正文仅将 net_namespace 等纳入检查范围，未修改 TCP/IP、网络栈、路由或网络驱动路径。",
+    "t": [
+      "Linux内核网络",
+      "容器网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056771": {
+    "s": "改动位于 IPC/POSIX 消息队列文件系统：通过新增 mqueue_set_run() 处理 fs_context 的 set_run 操作，在 run 锁下取得目标 IPC 命名空间，更新 ctx->ipc_ns 与 fc->user_ns，并设置 FS_RUN_MOUNT。该变更不涉及 TCP/IP、套接字、网络驱动、Netfilter、路由、网桥、eBPF/XDP 等网络子系统。",
+    "t": [
+      "Socket",
+      "容器网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056770": {
+    "s": "改动位于文件系统挂载 API：在 fs_context 中新增 run_bound 字段及 ->set_run() 操作，通过 FSCONFIG_SET_RUN 将新上下文绑定至目标 user/network namespace 并刷新凭据；tmpfs、ramfs、devpts 启用 FS_RUN_MOUNT，devpts 的 pty_reserve 仍限于宿主挂载。内容属于文件系统与命名空间管理，不涉及网络协议栈、eBPF、XDP、Netfilter、路由、网桥或网络驱动。",
+    "t": [],
+    "r": "low",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15056769": {
+    "s": "该补丁涉及 clone3/fork、命名空间、凭据及运行状态管理，新增 CLONE_INTO_RUN、runfd 和相关进程状态流转，属于进程与命名空间管理机制，不涉及 TCP/IP、Socket、eBPF、XDP、Netfilter、路由、网桥、网络驱动或网络性能优化。",
+    "t": [
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-06"
+  },
+  "15056768": {
+    "s": "改动集中于进程信号与 PID 命名空间管理：runfd_send_signal() 在 tasklist_lock 下遍历 run 的 PID namespace IDR，向各线程组及并发 fork 的成员投递信号；不涉及 TCP/IP、eBPF、XDP、Netfilter、路由、网桥或网络驱动，与 Linux 内核网络子系统无关。",
+    "t": [],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-06"
+  },
+  "15056767": {
+    "s": "改动位于进程退出与等待机制：通过 runfd_waitid()、kernel_waitid() 及 waitid_info 处理 run 文件描述符的退出状态等待，并填充 siginfo_t。该功能不涉及 TCP/IP、eBPF、XDP、Netfilter、网络驱动、路由、网桥或虚拟化网络。",
+    "t": [],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15056762": {
+    "s": "为 struct pid_namespace 增加 CONFIG_RUNFD 下的 struct run 指针，在 runfd_copy() 的 copy_process() 完成 PID 挂接并释放 tasklist_lock 后建立绑定，并在 zap_pid_ns_processes() 杀净且回收命名空间成员后调用 runfd_exit()，记录 init 线程组 PID、退出状态和 UID，避免串行化普通 fork/exit 路径；不涉及网络协议栈。",
+    "t": [
+      "容器网络",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056766": {
+    "s": "新增 CONFIG_RUNFD 的 struct run 生命周期状态、引用计数、uAPI 标志与匿名 inode 文件操作。最终释放时解除命名空间引用，关闭描述符时按 RUNFD_AUTOKILL 向 run init 线程组发送 SIGKILL，并在 RUNFD_DEAD 后由 poll() 返回 EPOLLHUP，为隔离式进程生命周期提供可轮询控制对象；不涉及网络数据路径。",
+    "t": [
+      "容器网络",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15056761": {
+    "s": "将 kernel/nsproxy.c 中原本 static 的 create_new_namespaces() 改为外部可见，并在 include/linux/nsproxy.h 声明参数与返回值，使 runfd() 可基于当前任务分配未挂接的 nsproxy 命名空间集合，而无需先修改 task_struct。该接口调整不改变 TCP/IP、Netfilter 或其他网络路径行为。",
+    "t": [
+      "容器网络",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15056760": {
+    "s": "把 userns_install() 中更新 struct cred 所属 user_namespace 并重新绑定 ucounts 的逻辑提取为 install_user_ns_cred()，供 fork 路径将新建凭据安装到目标用户命名空间；同时提供 !CONFIG_USER_NS 时返回 -EINVAL 的内联桩，保持无该配置时的编译与行为一致，未涉及网络命名空间或套接字处理。",
+    "t": [
+      "容器网络",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15056758": {
+    "s": "扩展 AppArmor 的 aa_move_mount() 接口以接收挂载标志，将 MOVE_MOUNT_CLONE 按 MS_BIND|MS_REC 递归绑定进行策略检查，并保留来源路径语义；对分离或外部命名空间来源返回 -EINVAL，同时新增 PATH_TARGET_MNTNS，使目标挂载命名空间内路径按其根解析，提升跨命名空间挂载的安全正确性，但未修改网络协议或包处理。",
+    "t": [
+      "容器网络",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056759": {
+    "s": "在 fs/namespace.c 增加 MNT_TREE_CLONE 和克隆挂载分支，使 move_mount() 可将调用者命名空间中的子树递归回环克隆到目标 mnt_ns；权限改由 target_mnt_ns->user_ns 中的 CAP_SYS_ADMIN 校验，跨用户命名空间时设置 CL_SLAVE、CL_COPY_UNBINDABLE、CL_LOCK_SOURCE，并在 attach_recursive_mnt() 内以 MNT_LOCKED 锁定子树。该 VFS 改动不处理网络命名空间或流量。",
+    "t": [
+      "容器网络",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15056755": {
+    "s": "改动属于 VFS 挂载命名空间（fs/namespace.c、fs/pnode.c）而非网络子系统。核心是让 move_mount() 支持把匿名挂载树附着到目标 mount namespace 的 nsfs 文件描述符：拆分 mnt_ns_loop() 为 mnt_ns_loop_target() 以针对目标命名空间做环检测，引入 MNT_LOCKED 标记与 attach_recursive_mnt() 内在跨越 user namespace 边界时加锁挂载树，相对路径以 LOOKUP_IN_ROOT 在目标命名空间根下解析并拒绝根挂载别名，同时把 CAP_SYS_ADMIN 权限检查改为在目标命名空间所属 user namespace 内进行。不涉及 TCP/IP、eBPF、XDP、Netfilter 或网络驱动。",
+    "t": [],
+    "r": "low",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15056756": {
+    "s": "修改 fs/namespace.c 的 mnt_already_visible() 与 mount_too_revealing() 权限及挂载可见性判定：仅允许具备 init_user_ns 中 CAP_SYS_ADMIN 的调用者绕过检查，并在外部挂载命名空间中锁定已有挂载及子覆盖挂载的只读/atime 标志。该改动属于 VFS 挂载命名空间安全，不涉及 TCP/IP、eBPF、XDP、Netfilter 或网络驱动。",
+    "t": [],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056754": {
+    "s": "在 fs/namespace.c 新增 mnt_ns_get_root()，通过 vfs_path_lookup() 从 mnt_namespace 的根挂载向下查找“/”，并识别仍为初始 nullfs 根挂载的情况，此时返回 -ENOENT；同时在 mnt_namespace.h 导出接口及 struct path 声明。该改动属于 VFS 挂载命名空间处理，不涉及网络协议栈、网卡驱动或数据路径。",
+    "t": [],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15056752": {
+    "s": "改动位于 kernel/user_namespace.c，将 uid_gid_map 写入流程中的根映射判断、非特权自映射许可、区间校验插入及新映射提交/释放逻辑抽取为 idmap_maps_root()、validate_and_insert_extent()、commit_new_idmap() 等辅助函数；正文称无功能变化，未涉及 TCP/IP、eBPF、XDP、Netfilter 或网络驱动。",
+    "t": [
+      "容器网络",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15056703": {
+    "s": "修改 net/bridge/br_switchdev.c 中 nbp_switchdev_add() 的网桥端口 offload 计数流程：先设置 p->ppid 并调用 nbp_switchdev_hwdom_set()，仅在该调用成功后写入 p->offload_count=1；若返回 -EBUSY 则清除无效计数。由此避免端口在未获得 hwdom 时保留 offload 状态，防止后续卸载触发 nbp_switchdev_del() 的 WARN_ON，避免重复 offload 错误递增计数及其他交换机因 hwdom 冲突被拒绝，提升桥接 offload 状态一致性。",
+    "t": [
+      "网桥",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056642": {
+    "s": "drivers/net/macsec.c 的 macsec_notify() 新增 NETDEV_PRE_TYPE_CHANGE 处理并返回 NOTIFY_BAD，在 MACsec 设备仍附着时拒绝下层设备类型变更，从而维持下层设备始终为以太网设备的约束。否则地址类型变长后，macsec_set_mac_address() 将 6 字节 old_addr 传给 dev_uc_del()，可能按更长 addr_len 越界读取栈内存。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056460": {
+    "s": "新增 TLS 硬件卸载自测用例：把已建立的卸载连接迁移到同一 NIC 上的 macvlan，接口保持 up 且套接字仍处于卸载状态，通过 read_tx_bytes() 校验回退数据的密文由 NIC 原样发送，并确认恢复后的 echo 确实经过 macvlan 且内容与原数据一致；同时加入 CONFIG_MACVLAN=m，覆盖避免 NIC 二次加密回退输出的正确性。",
+    "t": [
+      "Socket",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15056456": {
+    "s": "net/tls/tls_device_fallback.c 移除 tls_sw_fallback() 中针对预卸载 sk_buff 的 start marker 旁路，并删除 fill_sg_in() 内 tls_record_is_start_marker() 的特殊分支，使 TCP 不再跨 start marker 合并相关数据。start marker 仍参与 TLS 记录查找与 ACK 清理计数，从而清除不可达代码路径，保持原有功能与行为不变。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15056457": {
+    "s": "net/tls 的 tls_sw_fallback() 仅处理已标记解密的 skb，未标记数据原样返回；complete_skb() 生成输出时清除 nskb->decrypted，避免 TLS 设备停机后 bond 与 slave 二次执行软件回退时重复加密密文并暴露明文。在两台 mlx5 主机、TLS 1.2 AES-GCM-128 下，idle 与 in-flight bond bounce 测试修复前均出现回显不匹配，修复后通过。",
+    "t": [
+      "TCP/IP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056432": {
+    "s": "在 drivers/net/phy/bcm-phy-lib.c 中新增 struct __bcm_phy_regs 和 _bcm_phy_load_values()，通过 __bcm_phy_write_exp() 向 BCM54210E 扩展 E* 寄存器写入厂商 ECD 参数，设置页号、使能掩码并触发 strobe，随后清除暂存寄存器。共享启动辅助函数仅匹配 BCM54210E，BCM54140 保留原启动时序；该流程已在树莓派 4B 所用 PHY 上验证，保障线缆测试正确初始化。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056431": {
+    "s": "drivers/net/phy/bcm-phy-lib.c 重构 bcm_phy_cable_test_report_pair()：先校验 fault，仅在 bcm_phy_distance_valid() 成立时读取 BCM54XX_EXP_ECD_PAIR_A_LENGTH_RESULTS；长度寄存器返回 BCM54XX_ECD_LENGTH_RESULTS_FAILED（饱和值 0x47ae）时，将结果码改为 ETHTOOL_A_CABLE_RESULT_CODE_UNSPEC，并通过 ethnl_cable_test_result() 上报、跳过距离输出，避免把测量失败误报为 18350 cm 故障距离。include/linux/brcmphy.h 同步新增失败结果常量定义。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056406": {
+    "s": "重构 net/core/devmem.c 的 net_devmem_dev_unregister()：先清空相关 binding->vdev 并清除 NET_DEVMEM_BINDING_LIVE，若存在 binding->dev==dev 则执行一次 synchronize_net()，等待 net_devmem_get_binding() 的 RCU 读者退出，再统一解绑 RX/TX dmabuf 并将 binding->dev 置空。由此消除注销时查询与解映射竞态，并避免延迟关闭的 RX 队列在物理设备注销后残留映射。",
+    "t": [
+      "包处理",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056373": {
+    "s": "在 ixgbevf_negotiate_api() 的版本回退循环后新增 netdev_warn()：当 api[idx] 仍为 ixgbe_mbox_api_unknown 时，报告与 PF 的邮箱 API 协商失败，并输出最后一次尝试的 err。仅在候选版本全部耗尽时告警；协商、回退及恢复行为不变，旨在提升通信故障的诊断可见性，不影响数据路径性能或正确性。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-06"
+  },
+  "15056370": {
+    "s": "ixgbe_ptp_reset() 在持有 adapter->tmreg_lock 时，将传给 timecounter_init() 的时间戳由 ktime_to_ns(ktime_get_real()) 改为 ktime_get_real_ns()，同步初始化 adapter->hw_tc 与 adapter->hw_cc。两种写法时间语义等价，但新路径省去 ktime_t 中间变量及显式纳秒转换，代码更直接，并减少一次转换操作；正文未给出性能测试数据。",
+    "t": [
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-06"
+  },
+  "15056290": {
+    "s": "drivers/net/dsa/realtek 的 realtek_ops 新增 Family D 的 qos_iprio_to_hw 与 qos_hw_to_iprio 实现，在端口优先级、PCP/DSCP 到优先级及优先级到队列的寄存器边界转换流量类型与芯片 PCP 编号。修复新插入 802.1Q 标签及未标记帧的 PCP 错配，避免 Background(1) 取代 Best Effort(0)，同时保持各流量类型落入原队列。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056277": {
+    "s": "在realtek_priv中新增受vlan_lock保护的vlan_4k_used位图，rtl8365mb_vlan_4k_port_set按端口过滤状态设置家族D的IVL_EN，状态翻转时由rtl8365mb_d_vlan_4k_refresh_ivl仅刷新已使用的4K VLAN表项。切换后清除各用户端口动态学习的L2条目，避免旧SVL/IVL键残留；同时避免经慢速管理总线遍历4094项，降低访问开销。",
+    "t": [
+      "驱动",
+      "网桥",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15056276": {
+    "s": "在 drivers/net/dsa/realtek 的 rtl8365mb_family_info 中新增 vlan_4k_read/vlan_4k_write 函数指针，将 VLAN 4K 表访问下沉到具体 family；原实现改名为 rtl8365mb_c_vlan_4k_read/write 并经 family_info 调用，使 family D 可提供独立实现并消除共享路径中的 is_d() 分支。改动不改变现有功能，旨在隔离芯片系列差异并简化后续扩展；正文未提供性能测试数据或具体数值。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15056275": {
+    "s": "在 drivers/net/dsa/realtek/rtl8365mb_main.c 中新增 RTL8365MB_D_* 寄存器与模式定义，修正 RTL8367D 的 RGMII/MII 扩展口配置：根据 MAC4 是否占用 EXT1 复用引脚，动态启用或禁用对应的 SerDes1，并显式配置 RG1 DN/DP、扩展 TXC 延迟及 RGMXF/TXDELAY，避免复位或 Bootloader 残留值造成额外时序延迟；同时在 MAC4 冲突时拒绝 port7 的 RGMII 能力并记录错误，防止错误 pinmux 和链路配置。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "路由"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056280": {
+    "s": "ionic_qcq_disable()调整qcq->dim.work的停用顺序：先屏蔽中断、同步IRQ并执行napi_disable()，再调用cancel_work_sync()，避免NAPI轮询重新入队，导致队列释放或PCI重置解映射BAR0后访问中断寄存器。将qcq->dim.state重置为DIM_START_MEASURE，防止链路抖动或重配置重启后DIM状态卡死。已在AMD Pensando NIC的KASAN、lockdep及PCI reset测试中验证。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056279": {
+    "s": "在ionic_set_coalesce()中以lif->queue_lock包住合并参数保存、各队列中断控制寄存器写入及LIF_F_UP检查，使PCI或固件复位释放队列与重启编程同ethtool配置串行化，避免访问已释放队列或已解除BAR0映射，并防止重启读取半更新配置。已在AMD Pensando NIC、KASAN/lockdep下用ethtool -C伴随30次PCI复位验证。",
+    "t": [
+      "驱动",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056278": {
+    "s": "为ionic PHC的hwstamp_regs指针引入phc->lock保护，并由ionic_phc_set_regs()在PCI复位准备和恢复阶段以spin_lock_irqsave()发布或清空映射；PHC操作在更新前复核指针并持锁完成访问，ionic_dev_setup()不再直接赋值。这样可防止FW_RESET检查后BAR0解除映射仍读取计数器；KASAN/lockdep复现中，修复后读取会发现指针已清空。",
+    "t": [
+      "驱动",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056281": {
+    "s": "将idev.dev_info_regs的读取纳入RCU读侧临界区，ionic_clear_pci()先WRITE_ONCE置NULL并调用synchronize_rcu()，再解除BAR0映射；因__iomem限制采用开放编码的RCU访问。看门狗、ionic_adminq_post()及ethtool寄存器转储不会在检查指针后跨越解映射，原子上下文亦无需互斥锁。KASAN/lockdep配合kprobe和TLB刷新可复现旧故障，修复后复位会等待读者退出。",
+    "t": [
+      "驱动",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-06"
+  },
+  "15056282": {
+    "s": "扩展ionic.dev_cmd_lock的职责，使其同时保护idev.dev_cmd_regs指针及devcmd寄存器操作；ionic_clear_pci()清空指针前获取该锁，待在途devcmd退出后再解除BAR0映射，ionic_dev_setup()也在同一锁内发布dev_info_regs和dev_cmd_regs。ethtool与devlink命令由此安全完成指针检查和寄存器复制，避免复位解映射后访问失效寄存器；KASAN/lockdep复现中修复后会等待读者。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056274": {
+    "s": "新增rtl8365mb_d_ext_config_forcemode()，按RTL8367D布局把链路、双工、暂停及速率写入每端口0x12c0+port寄存器，并将速率高两位映射到13:12的FORCE_SPEED2；2500M采用硬件值5且不置FORCE_EN。每次调用向0x12c8+port写0xFFFF启用强制模式，断链时同样写入，使family D的2.5Gbps链路使用专用SerDes配置。补丁正文未提供测试数据。",
+    "t": [
+      "驱动",
+      "网桥",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056273": {
+    "s": "在struct rtl8365mb_family_info中新增ext_config_forcemode函数指针，将原共享的外部接口强制模式寄存器配置保留为family C实现，并让mac_link_up()与mac_link_down()统一经family_info分派。共享路径不再依赖is_d()分支，从而可为family D挂接独立寄存器布局且保持family C行为不变；正文声明无功能变化，仅列出两名测试者，未给出具体测试数据。",
+    "t": [
+      "驱动",
+      "网桥",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15056272": {
+    "s": "在Realtek RTL8365MB DSA驱动中新增enum rtl8365mb_family和struct rtl8365mb_family_info，集中保存芯片族标识与init jam表；rtl8365mb_chip_info改用family_info指针，现有芯片指向C族实例。rtl8365mb_switch_init()移除公共jam循环，改由各family表执行，并新增rtl8365mb_get_family_info()与rtl8365mb_is_d()供VLAN代码复用。预留尚无芯片使用的D族，以支持寄存器布局不同的后续型号；当前无功能变化。",
+    "t": [
+      "驱动",
+      "网桥"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056271": {
+    "s": "更新设备树绑定文件 realtek.yaml，在 realtek,rtl8365mb 兼容型号列表中加入 RTL8367S-VB。该芯片 ID 为 0x6642，可由 rtl8365mb 驱动通过 ID 寄存器识别，无需新增独立 compatible 字符串，使相关设备树能正确匹配并交由 Realtek DSA 驱动管理。",
+    "t": [
+      "网桥",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-06"
+  },
+  "15056266": {
+    "s": "改动位于 mm/memcontrol.c 的 memcg_uncharge_kmem()，将 mod_memcg_state() 替换为 account_kmem_nmi_safe()，使 MEMCG_KMEM 在 NMI 上下文使用原子更新，避免嵌套读改写导致 per-CPU 计数或 rstat 更新丢失。该变更属于内存控制与 slab 分配路径，不涉及网络协议栈或网络驱动。",
+    "t": [
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15056216": {
+    "s": "在 MPTCP 自测函数 connect_one_server() 中，将传给 do_getsockopts() 的期望字节数由末次 read() 返回值 ret 改为循环累计值 total。流式 read() 可能只返回部分数据，导致 MPTCP_INFO 的 mptcpi_write_seq 与已被完整写入推进的 msk->write_seq 校验误触发断言失败；改用累计长度可避免分片读取时的假失败，提高测试稳定性。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15056209": {
+    "s": "在 i40e_devlink.c 中新增运行时 devlink 参数 atr_sample_rate，用于调节 Flow Director ATR 对活跃 TCP 流的采样间隔，使原先由 I40E_DEFAULT_ATR_SAMPLE_RATE 固定的频率可动态配置；默认值为 20，设为 0 可禁用 ATR。增大间隔可减少各 Tx 队列触发的流导向重编程，缓解大量队列及高负载下长连接 TCP 包的频繁重排，并降低驱动开销。",
+    "t": [
+      "驱动",
+      "性能",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-06"
+  },
+  "15056149": {
+    "s": "e1000e 驱动新增 ndo_xdp_xmit，使设备可作为 XDP_REDIRECT 的转发目标。netdev.c 将 xdp_frame 写入 Tx ring，支持跨多个缓冲区的帧，并通过 e1000_buffer 新增的 xdp_frame 指针及 E1000_TX_BUF_XDP_XMIT 类型区分 XDP_XMIT 与 XDP_TX。帧入环时持有共享的 Tx queue 锁，完成后归还；e1000e_down() 停止队列时也获取该锁，避免 Tx ring 被并发清理，从而保证发送正确性并复用常规 DMA 路径提升转发效率。",
+    "t": [
+      "XDP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056147": {
+    "s": "e1000e 删除面向超大帧的 packet-split 接收例程及 e1000_ps_page、rx_ps_pages 等结构，jumbo frame 统一由基于 page 的 RX 路径接收，并移除 rx_header_split ethtool 统计；原先 MTU 可装入最多 3 个 page 且 PAGE_SIZE 不超过 16KB 时仍可拆分的路径被取消，为单一 page_pool RX 路径铺路，减少接收分支与维护复杂度。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  },
+  "15056146": {
+    "s": "e1000e 将 NAPI 生命周期绑定到接口启停：e1000e_up() 调用 napi_enable()，e1000e_down() 以 napi_disable() 取代仅 napi_synchronize()，e1000e_close() 不再重复禁用。NAPI 完全停用后才能安全销毁关联 page_pool 的 direct recycling cache，避免 MTU 变更或接口 down/up 时并发用户访问已销毁缓存。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-06"
+  }
+}
