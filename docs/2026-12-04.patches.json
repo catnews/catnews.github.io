@@ -1,12 +1,12 @@
 {
   "date": "2026-12-04",
-  "fetchedAt": "2026-12-06T20:53:10+0800",
+  "fetchedAt": "2026-12-07T05:37:53+0800",
   "totals": {
     "inReview": 324,
     "merged": 243,
     "rfc": 19,
-    "aiSummaries": 196,
-    "excerpts": 371
+    "aiSummaries": 215,
+    "excerpts": 352
   },
   "inReview": [
     {
@@ -164,7 +164,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Ivan Vecera",
       "date": "2026-12-04T15:52:45",
       "summary": "When the frequency_set(), esync_set(), ref_sync_set() or phase_adjust_set() pin callback fails, the DPLL core sets its own generic message like \"frequency set failed for dpll_id:N\" with NL_SET_ERR_MSG_FMT(). This replaces any message set by the driver, so userspace never sees why the driver rejected the request, e.g. the zl3073x reasons for an invalid output frequency or reference sync pair, or th…",
@@ -1054,7 +1054,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Wadim Mueller",
       "date": "2026-12-04T14:36:52",
       "summary": "新增 drivers/net/ethernet/broadcom/bcmbca_sysport.c，为 BCM47622/BCM6755 的 SYSTEMPORT 以太网控制器实现独立 DMA 驱动，复用 UniMAC、RBUF、TBUF 组件但采用 DDR 描述符环、RX 前置 32 字节状态块及硬件写回的 TX completion；针对软复位后环索引残留和 TOPCTRL flush 不清 TX doorbell 的问题调整初始化与启停顺序，避免 ifdown/ifup 后发送挂起。当前仅支持单 RX 队列和单 TX ring，不支持 Broadcom tag，并在 ASUS RT-AX56U WAN 口完成验证。",
@@ -1079,7 +1079,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Wadim Mueller",
       "date": "2026-12-04T14:36:51",
       "summary": "新增设备树模式 brcm,bcm47622-systemport，描述 BCM47622 系列 SoC 的 SYSTEMPORT 以太网控制器。该模式要求单一 reg 资源区段，并明确 RX 与 TX completion 两类中断及对应 interrupt-names，同时继承以太网控制器通用属性。由于其 DMA 引擎与 brcm,systemport 不兼容，compatible 被固定为新值，避免错误绑定旧驱动；补丁正文未提供驱动实现或性能测试数据。",
@@ -2106,7 +2106,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Maxime Chevallier",
       "date": "2026-12-04T11:06:21",
       "summary": "The Turris Omnia's WAN port has a mux between the MAC and both an SFP cage and a 88E1514 PHY. The mux is a high-speed analog switch (NXP CBTL02042A), whose select line is driven by the cage's mod_def0 signal: it switches to the cage as soon as a module is plugged. We couldn't deal with that so far. The devicetree only describes the PHY, and relies on the bootloader to enable the sfp node and drop…",
@@ -2127,7 +2127,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Maxime Chevallier",
       "date": "2026-12-04T11:06:20",
       "summary": "在 drivers/net/phy/mux/mii_mux_auto.c 新增 CONFIG_PHY_MUX 下的 mii-mux-auto 驱动，把设备树端口注册到 phy_mux 框架，并依据 takes-precedence 属性标记硬件将切换到的端口。该实现不发送软件切换命令，适配 Turris Omnia WAN 中由 SFP mod_def0 决定路径的硬件复用器，使核心能正确识别活动端口。",
@@ -2151,7 +2151,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Maxime Chevallier",
       "date": "2026-12-04T11:06:19",
       "summary": "With a mux, the SFP cage isn't described in the MAC's node but in one of the mux ports. phylink is still the upstream of that cage, so let's look for it there as well. From there, modules are handled the same way as with any other MAC-driven cage. What phylink needs to do on top of that is tell the mux when a module is there, with phy_mux_port_set_available(), so that the mux can select the SFP po…",
@@ -2172,7 +2172,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Maxime Chevallier",
       "date": "2026-12-04T11:06:18",
       "summary": "drivers/net/phy/phylink.c 在 struct phylink 中新增 phy_mux 指针，phylink_fwnode_phy_connect() 遇到 mii-mux-handle 时改为连接 phy_mux，不再直接连接 PHY；通过 parent_ops 的 select/deselect 在接口启停时配置 MAC/PCS、启动或停止端口 PHY，并新增 phylink_detach_mux() 清理连接。该机制支持经多路复用器访问 PHY，同时要求 MAC 驱动在首次选择前不可假定已有 PHY；当前仅覆盖 PHY 端口。",
@@ -2197,7 +2197,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Maxime Chevallier",
       "date": "2026-12-04T11:06:17",
       "summary": "在 drivers/net/phy/phy_mux.c 新增并导出 phy_mux_set_mac_managed_pm()，遍历 struct phy_mux 的 mux->ports XArray，对每个已挂接的 phydev 设置 mac_managed_pm=true，并在 phy_mux.h 声明接口。父 MAC 仅能看到当前选中端口，该接口可将 MAC 自主管理 PHY 挂起与恢复的标志同步至全部 PHY，修正多路复用场景下的电源管理归属，避免子 PHY 错误执行 PM。",
@@ -2221,7 +2221,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Maxime Chevallier",
       "date": "2026-12-04T11:06:16",
       "summary": "在 drivers/net/phy/phylink.c 中，将 PHY 引用清理逻辑从 phylink_disconnect_phy() 拆分为静态 phylink_clear_phydev()，返回 struct phy_device *；函数在 phydev_mutex 保护下清除 struct phylink 的 PHY 引用，并执行 flush_work(&pl->resolve)。原断开路径仍负责 phy_disconnect()，而 PHY mux 可仅解除内部绑定，由 mux 管理 PHY 挂载和卸载。改动不改变现有功能，正文未提供测试或性能数据。",
@@ -2245,7 +2245,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Maxime Chevallier",
       "date": "2026-12-04T11:06:15",
       "summary": "It's quite common to have combo ports where one of the ports is an SFP cage, let's allow adding one on the mux. To keep things realistic, we only allow one SFP cage per combo port. When an SFP cage doesn't have any module inserted, it doesn't really make sense to allow using it as the active port, so we need to keep track of whether there's a module or not. There's a simple way to implement a comb…",
@@ -2266,7 +2266,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Maxime Chevallier",
       "date": "2026-12-04T11:06:14",
       "summary": "As Muxes drive multiple MII ports but only one can be used at a time, we need logic to select which one to use, and notify the parent (i.e. the netdev). Selecting a port tells the MAC to start using what's at the end of the MII line (a PHY, an SFP cage, etc.), so that it can start configuring its MAC, PCS, Serdes and so on accordingly. Deselecting it tells the parent to stop using it. All the port…",
@@ -2287,7 +2287,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Maxime Chevallier",
       "date": "2026-12-04T11:06:13",
       "summary": "为 struct phy_mux 新增 netdev、device_link、parent_ops 与 parent_priv 字段，并提供端口绑定和链路切换回调，使 MUX 可挂接到父 net_device。切换端口时由父侧（通常为 phylink）重建链路并重新配置不同 PHY/SFP 参数，同时覆盖多 PHY 的链路通知，避免 SGMII、1000BaseX 等链路参数残留或状态不同步。",
@@ -2312,7 +2312,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Maxime Chevallier",
       "date": "2026-12-04T11:06:12",
       "summary": "在 phy_attach_direct() 中依据 phy_device.mux_port 跳过 phy_sysfs_create_links()，并为 phy_device 增加 mux_port 指针及前置声明。MUX 后多个 PHY 同时附着同一 netdev 时，避免各自创建 sysfs 链接后互相覆盖；PHY 仍可经 phy_link_topology API 查看拓扑，修复多 PHY 设备节点的冲突。",
@@ -2336,7 +2336,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Maxime Chevallier",
       "date": "2026-12-04T11:06:11",
       "summary": "新增 drivers/net/phy/phy_mux.c 与 PHY_MUX Kconfig，以 struct phy_mux、phy_mux_port 表示 MII 多路复用器及端口，并通过 fwnode 解析设备树；同一时刻仅激活一个 PHY/SFP 端口，框架预留 SoC 复用器、GPIO 控制及无控制复用等实现，当前尚无实际用户。",
@@ -2361,7 +2361,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Maxime Chevallier",
       "date": "2026-12-04T11:06:10",
       "summary": "扩展 Ethernet controller 的 DT schema，新增 mii-mux-handle 指向 MII mux 节点，并提供 mii-mux.yaml 与 mii-mux-auto.yaml 描述 compatible 和端口列表。首版仅覆盖硬件自动选择模式，例如 Turris Omnia 由 SFP mod_def0 联动切换，为后续 phy_mux 驱动绑定提供标准化设备树接口。",
@@ -2813,7 +2813,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Daniel Pawlik",
       "date": "2026-12-04T09:34:08",
       "summary": "Modules without a RollBall I2C-to-MDIO bridge time out on every RollBall command, but the quirks for such modules force MDIO_I2C_ROLLBALL. The PHY probe then retries 25 times at ~21 seconds per attempt, i.e. for over nine minutes, before the module links up without a PHY. Each attempt runs from sfp_timeout() with rtnl_lock held, so for the whole window every rtnl user on the system stalls in ~21 s…",
@@ -5487,7 +5487,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Qican Ma",
       "date": "2026-12-04T02:20:29",
       "summary": "在 net/smc 中调整 __smc_release() 的释放顺序，先在持有 sk->sk_lock.slock 时调用 smc_conn_free(&smc->conn)，再释放 clcsock；借助 conn->freed 与 release_sock() 的同步，smc_cdc_msg_recv() 在 bh_lock_sock() 下跳过已释放连接，避免 SMC-R CDC 接收软中断解引用已分离的 clcsock。发送路径的 smc_tx_is_corked() 也检查 conn->freed 和空指针，并将濒死连接视为 corked，修复并发释放导致的 UAF，提升关闭路径正确性。",
@@ -7397,7 +7397,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Anggara Putra",
       "date": "2026-12-03T16:50:32",
       "summary": "The TCP-AO key derivation input contains the six bytes of the RFC 5926 label. Mark both fixed-width fields as __nonstring so GCC can distinguish them from unterminated C strings. The serialized input and its length stay the same for both address families. OpenAI Codex assisted with the patch, commit message, and local tests using the public KSPP compiler diagnostics. Fixes: 068f5a009556 (\"net/tcp-…",
@@ -7796,13 +7796,15 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-05T03:38:00",
-      "summary": "",
+      "summary": "针对 riscv、powerpc、loongarch、s390 的 eBPF timed may_goto，移除共享的每 CPU 计数与时间戳内存，改由 current->bpf_may_goto_state 保存状态；主程序在入口备份、退出恢复，使嵌套调用彼此隔离。各架构 trampoline 改为向 bpf_may_goto_slowpath 传递状态指针，并同步调整 core、fixups、helpers 及验证器测试，避免调用间状态污染。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15056908,
@@ -7983,13 +7985,14 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-05T01:05:17",
-      "summary": "",
+      "summary": "libbpf 在 bpf_object__create_maps() 中检测 obj->gen_loader，跳过 BPF_MAP_TYPE_ARENA 的 mmap，仅保留 map_extra 中的地址；create_jt_map() 对生成器不支持的跳转表返回 -EOPNOTSUPP，并由 bpf_object_check_gen_loader() 校验。这样避免 bpftool gen skeleton -L 在含变量的 arena 上触发 SIGBUS，也防止依赖生成进程临时 fd 的跳转表内容失效。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15056579,
@@ -8006,13 +8009,14 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-05T01:05:16",
-      "summary": "",
+      "summary": "libbpf 与 bpftool 的 light skeleton 改为按 bpf_object 中程序和 map 的原始位置建立索引，避免未加载项压缩 fd 序列；未加载程序的 prog_fd 保持 0 且不自动挂载，引用未创建 map 的指令继续被 poison。加载器直接检查复用 map并重置 BTF 假 fd，防止误关 fd 0；同时按 struct_ops map 统计可选程序以正确分配指针数组，修复数量不匹配、崩溃及错误挂载。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15056205,
@@ -8029,13 +8033,14 @@
       "state": "accepted",
       "submitter": "Thorsten Blum",
       "date": "2026-12-04T21:30:08",
-      "summary": "",
+      "summary": "kernel/bpf/helpers.c 中的 bpf_bprintf_prepare() 改用 isdigit() 循环解析格式串宽度；前置循环已跳过前导零、符号及空格，因此移除对 '1'～'9' 的额外判断，直接消费连续数字。该调整精简了分支和代码量，保持 BPF printf 格式参数宽度识别语义，并略微降低辅助函数执行开销。补丁正文未提供 benchmark 或具体测试数值。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15055660,
@@ -8100,13 +8105,14 @@
       "state": "accepted",
       "submitter": "Chris Mason",
       "date": "2026-12-03T20:26:17",
-      "summary": "",
+      "summary": "kernel/trace/bpf_trace.c 的 get_modules_for_addrs() 不再对 MODULE_STATE_COMING 模块调用 try_module_get()，而是返回 -EBUSY，并仅允许 MODULE_STATE_LIVE 模块获取引用，避免模块加载初始化失败后 free_module() 与 bpf_kprobe_multi_link_release() 中的 module_put() 交错操作 struct module，导致释放后访问。该修复消除了 kprobe_multi 链接路径的 use-after-free，提升模块失败路径上的生命周期正确性与稳定性。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15052116,
@@ -8265,13 +8271,14 @@
       "state": "accepted",
       "submitter": "Chris Mason",
       "date": "2026-12-03T16:37:06",
-      "summary": "",
+      "summary": "将 bpf_inode_storage_free() 的参数由 struct inode * 改为 void *inode_security，并把 inode 存储销毁延后到 inode_free_security_rcu() 的 RCU 宽限期结束后；以 LSM 的 bpf_storage_blob 作为 owner，不再由存储引用 inode。这样可避免 RCU 路径遍历在 security_inode_free() 后创建元素，随后 bpf_local_storage_map_free() 解引用已释放 inode 而导致的 use-after-free。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15051366,
@@ -8311,13 +8318,15 @@
       "state": "accepted",
       "submitter": "Chris Mason",
       "date": "2026-12-03T16:31:25",
-      "summary": "",
+      "summary": "在 lib/buildid.c 的 freader_fetch() 睡眠路径中，新增对 file_inode(r->file)->i_mode 的检查：仅允许 S_ISREG 或 S_ISBLK 文件进入 __kernel_read()，其他流式对象返回 -EINVAL。该限制避免映射 TCP socket 的 VMA 在查询 build ID 时经 sock_read_iter()/sock_recvmsg() 阻塞或消费对端数据，修正睡眠态 BPF 栈及 build-ID 获取的副作用与正确性问题。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "TCP/IP",
+        "Socket"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15051367,
@@ -8357,13 +8366,14 @@
       "state": "accepted",
       "submitter": "Chris Mason",
       "date": "2026-12-03T16:31:23",
-      "summary": "",
+      "summary": "在 lib/buildid.c 的 freader_fetch() 可睡眠读取路径中，先检查 r->file->f_mode 是否包含 FMODE_READ；若文件未以只读方式打开，则设置 r->err 为 -EINVAL 并返回 NULL，避免调用 __kernel_read() 时触发 WARN_ON_ONCE。该校验也避免 bpf_dynptr_from_file() 为任意文件建立 freader 后发生错误读取，提升 sleepable BPF 文件 dynptr 访问的健壮性。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15050952,
@@ -8450,13 +8460,15 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-03T01:48:49",
-      "summary": "",
+      "summary": "include/linux/bpf.h 中的 struct bpf_map_owner 删除 async_cb 与 has_prologue 两个布尔字段（共2行）；二者实际服务于 struct bpf_prog_aux，误置于映射所有者结构后从未被读写。移除冗余成员可缩小对象布局并避免后续维护误解，不改变 BPF 程序执行、映射语义或运行时行为。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15048823,
@@ -8565,13 +8577,15 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-02T21:27:42",
-      "summary": "",
+      "summary": "libbpf 的 bpf_gen 新增 has_entries，gen_loader.c 调整 bpf_gen__prog_load 及加载流程：先写入函数入口记录，再保留各程序副本；程序已有 fd 时 loader 跳过副本。入口记录由签名覆盖，blob 顶层存放合并镜像。对172个公开项目，x86-64代码由9131554降至5917044字节，但blob由48438960增至56340432字节，节省代码同时增加数据体积。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15048461,
@@ -8890,13 +8904,14 @@
       "state": "accepted",
       "submitter": "Mike Bazov",
       "date": "2026-12-02T13:15:13",
-      "summary": "",
+      "summary": "在 kernel/bpf/arraymap.c 的 prog_fd_array_get_ptr() 中新增校验：若 BPF_PROG_TYPE_STRUCT_OPS 程序的 aux->jits_use_priv_stack 为真，则拒绝其进入 prog array 并返回 -EINVAL。无私有栈的 struct_ops 调用者可通过尾调用绕过 trampoline 的递归检查，使同一 CPU 上两个任务在同一私有栈上重入，造成栈数据竞争和执行错误；该校验封堵此正确性漏洞。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15046607,
@@ -8934,13 +8949,14 @@
       "state": "accepted",
       "submitter": "Pu Lehui",
       "date": "2026-12-02T02:32:37",
-      "summary": "",
+      "summary": "arch/riscv/net/bpf_jit_comp64.c删除RV64专用的arch_bpf_trampoline_skip()，跳板改写交由通用弱实现调用bpf_arch_text_poke()完成；invoke_bpf_prog()在启用RVC时把跳过序列补齐至4字节，以满足原子单指令修改的对齐要求，避免条件编译路径生成错误补丁。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15044464,
@@ -8957,13 +8973,14 @@
       "state": "accepted",
       "submitter": "Pu Lehui",
       "date": "2026-12-02T02:32:36",
-      "summary": "",
+      "summary": "RV64的bpf_arch_text_poke()为每个JIT映像增设尾部PLT，并在入口预生成auipc；更新fentry跳板时，短跳转原子改写为jal，长跳转改写jalr及64位对齐的PLT目标，以patch_text_nosync()取代stop_machine()。1000次attach/detach平均值由211.60降至120.26微秒，P99由772.75降至176.00微秒，消除停机抖动。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15044465,
@@ -8980,13 +8997,14 @@
       "state": "accepted",
       "submitter": "Pu Lehui",
       "date": "2026-12-02T02:32:35",
-      "summary": "",
+      "summary": "RV64 BPF JIT仅在首个bpf_tail_call()点生成寄存器恢复和栈展开尾声，将偏移写入rv_jit_context.tc_epilog_off；后续尾调用加载目标后跳转复用该尾声，同时保留独立jr ra正常出口以维持RAS预测。10和100个尾调用点的镜像从1368、11816字节降至1272、10800字节，分别节省7.02%和8.60%。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15044463,
@@ -9003,13 +9021,14 @@
       "state": "accepted",
       "submitter": "Pu Lehui",
       "date": "2026-12-02T02:32:34",
-      "summary": "",
+      "summary": "RV64 BPF JIT多轮编译曾混用当前轮源偏移与上一轮目标偏移，使约56万条指令的密集前向分支无法在32轮内收敛。rv_offset()现对前向跳转统一使用上一轮偏移、反向跳转使用当前轮偏移，并以rv_offset()替代epilogue_offset()；ctx->offset[]扩为prog->len+1并直接记录指令起点，使no_limits/dump在2轮收敛。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15043733,
@@ -9026,11 +9045,14 @@
       "state": "accepted",
       "submitter": "Mohsin Bashir",
       "date": "2026-12-01T21:24:55",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "mlx5e交换机卸载新增police_act_can_offload_jump()，允许police作为TC规则末动作：ok与末动作pipe送至链尾并终止，jump仅在police为首动作、无pedit或police跳过且目标合法时卸载，其余组合经extack拒绝；同时调整rate police转发目标的加入时机，使既有后续动作规则的ok结果不再执行余下动作。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15043659,
@@ -9047,14 +9069,15 @@
       "state": "accepted",
       "submitter": "Nikolay Aleksandrov",
       "date": "2026-12-01T20:36:18",
-      "summary": "",
+      "summary": "skb_do_redirect()在把sk_buff送往重定向设备前检测skb_sk_is_prefetched()，并调用skb_orphan()解除由bpf_sk_assign附加的RCU借用监听socket，避免重定向排队跨RCU临界区或进入其他netns后访问已释放sock。接收端将重新查socket；补丁给出KASAN在sock_pfree触发slab-use-after-free的复现轨迹。",
       "tags": [
         "eBPF",
-        "包处理"
+        "Socket",
+        "TCP/IP"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15043010,
@@ -9207,13 +9230,15 @@
       "state": "accepted",
       "submitter": "Mike Bazov",
       "date": "2026-12-01T15:32:15",
-      "summary": "",
+      "summary": "移除 bpf_prog::active、BPF_NR_CONTEXTS 及 bpf_prog_get/put_recursion_context()，不再为每个 BPF 程序分配 per-CPU 递归计数内存。递归判定已改由任务级 bpf_run_ctx 链路承担，避免可抢占 BPF 程序在任务切换后污染同一 CPU 上其他任务的递归状态，同时减少每个程序的内存开销。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能",
+        "Linux内核网络"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15042361,
@@ -9230,13 +9255,15 @@
       "state": "accepted",
       "submitter": "Mike Bazov",
       "date": "2026-12-01T15:32:14",
-      "summary": "",
+      "summary": "将 BPF 递归保护从 per-CPU、per-program 计数器改为基于任务 current->bpf_ctx 的 bpf_run_ctx 链：bpf_prog_enter_run_ctx() 检查并链接运行程序，bpf_prog_exit_run_ctx() 解链，异步回调以 BPF_PROG_ASYNC_CB 标记。修复可抢占 trampoline、raw tracepoint 和 syscall tracepoint 程序被抢占后导致其他任务误判递归、事件被丢弃的问题，并保留中断与 NMI 递归检测。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能",
+        "Linux内核网络"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15042360,
