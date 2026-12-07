@@ -1,12 +1,12 @@
 {
   "date": "2026-12-05",
-  "fetchedAt": "2026-12-07T05:37:53+0800",
+  "fetchedAt": "2026-12-07T10:59:17+0800",
   "totals": {
     "inReview": 270,
-    "merged": 230,
+    "merged": 234,
     "rfc": 39,
-    "aiSummaries": 222,
-    "excerpts": 278
+    "aiSummaries": 237,
+    "excerpts": 267
   },
   "inReview": [
     {
@@ -1980,7 +1980,7 @@
       "isRfc": true,
       "isSeries": false,
       "state": "rfc",
-      "submitter": "Chuanhua Han",
+      "submitter": "chuanhua han",
       "date": "2026-12-05T03:39:51",
       "summary": "From: Chuanhua Han <hanchuanhua@xiaomi.com> Commit bee9ef4a40a2 (\"bpf: switch task_vma iterator from mmap_lock to per-VMA locks\") made bpf_iter_task_vma_find_next() open-code a lock_next_vma() without the mmap_lock fallback, since the iterator can be called from contexts that cannot sleep. It finds the next VMA under RCU, leaves RCU, and locks it with lock_vma_under_rcu(), which looks it up again…",
       "tags": [
@@ -2003,7 +2003,7 @@
       "isRfc": true,
       "isSeries": false,
       "state": "rfc",
-      "submitter": "Chuanhua Han",
+      "submitter": "chuanhua han",
       "date": "2026-12-05T03:39:50",
       "summary": "From: Chuanhua Han <hanchuanhua@xiaomi.com> lock_next_vma() iterates VMAs under RCU and read-locks each, falling back to mmap_lock when a VMA cannot be locked or the tree may have changed under the iterator, so that no VMA is missed. Some callers cannot take mmap_lock, or would rather skip a VMA than wait for it: the BPF task_vma iterator can run in contexts that cannot sleep, and open-codes such…",
       "tags": [
@@ -5107,7 +5107,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Chris Down",
       "date": "2026-12-04T20:01:53",
       "summary": "在 netconsole 自测中新增 netcons_console_name.sh，并加入 Makefile 的 TEST_PROGS。脚本创建两个前七字符相同的目标名，验证由 netcons_<target name> 截断至 15 字符形成的控制台名会通过后续索引区分，并检查 /proc/consoles 中二者名称不同。修复前示例 9gqXFYF_alpha 与 9gqXFYF_beta 均显示 netcons_9gqXFYF0；测试可防止目标控制台重名造成注册冲突或输出混淆。",
@@ -5132,7 +5132,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Chris Down",
       "date": "2026-12-04T20:01:51",
       "summary": "Since commit 0d97bae9abbe (\"netconsole: register one console per target\") the console of a target is called netcons_<target name>. Only 15 characters of that fit in the name of a console and a target made through configfs always has index 0, so targets whose names start with the same seven characters get consoles with the same name and index. For example, with targets called target_alpha and targe…",
@@ -6006,7 +6006,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Wanhui Fu",
+      "submitter": "fuwh1120",
       "date": "2026-12-04T16:45:08",
       "summary": "在 ps3_gelic_driver_probe() 中，无线初始化函数 gelic_wl_driver_probe() 失败后，先调用 unregister_netdev(netdev) 注销此前由 gelic_net_setup_netdev() 注册的以太网设备，再进入清理路径，避免 free_netdev() 作用于仍处于注册状态的网络设备并触发 registration-state BUG_ON，修复 PS3 网卡探测失败时的崩溃。",
       "tags": [
@@ -6435,6 +6435,31 @@
   ],
   "merged": [
     {
+      "id": 15058204,
+      "title": "[GIT,PULL] BPF fixes for 7.4-rc6",
+      "url": "https://lore.kernel.org/r/20261206013621.3015100-1-alexei.starovoitov@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261206013621.3015100-1-alexei.starovoitov@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261206013621.3015100-1-alexei.starovoitov@gmail.com/mbox/",
+      "hash": null,
+      "commitRef": "f675d60c148fd68d967d27270c79c75ad665d9c1",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Alexei Starovoitov",
+      "date": "2026-12-06T01:36:21",
+      "summary": "BPF 修正了 bpf_redirect_neigh() 后 skb->csum 未同步，以及 bpf_skb_adjust_room() 解封装后 skb->transport_header 失真的问题，避免校验和错误和协议头偏移异常；syncookie 辅助函数改用经校验的 TCP 头长度。另修复模块加载相关链接的 UAF、inode 存储等待 RCU 宽限期后销毁，并补充 buildid 文件读取边界检查，提升安全性与正确性。",
+      "tags": [
+        "eBPF",
+        "包处理",
+        "TCP/IP"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15057927,
       "title": "[bpf] bpf: Clear rb node owner with release in bpf_rbtree_remove",
       "url": "https://lore.kernel.org/r/20261205184820.667739-1-zhenwenliang@google.com",
@@ -6572,13 +6597,15 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-05T03:37:59",
-      "summary": "",
+      "summary": "arm64 的 eBPF JIT 为 may_goto 状态新增 MAY_GOTO_STATE 映射，将计数保存在未被 JIT 使用的 callee-saved x24，避免每次迭代重新加载和存储造成的依赖等待；相关汇编与寄存器跟踪、验证器测试同步调整。Neoverse V2 上空循环由 2.15 ns/次降至 0.48 ns/次，arena 读写由 2.15 降至 1.21 ns/次；含 tail call 的场景由 4.30 变为 4.40 ns/次，略有回退。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15056907,
@@ -7127,6 +7154,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15051272,
+      "title": "[GIT,PULL] Networking for v7.4-rc6",
+      "url": "https://lore.kernel.org/r/20261203154853.335038-1-pabeni@redhat.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261203154853.335038-1-pabeni@redhat.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261203154853.335038-1-pabeni@redhat.com/mbox/",
+      "hash": null,
+      "commitRef": "007722b8211f7b34fdf21b1e6a9c32497633ea29",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Paolo Abeni",
+      "date": "2026-12-03T15:48:53",
+      "summary": "网络维护合并包含 rxrpc kvec 溢出修复，并纳入 Netfilter、IPv6、TCP、MPTCP、XFRM、SCTP、Bluetooth、CAN、LoWPAN 等子系统修复；涉及 NAPI 定时器删除、IPv6 源地址与路由/VRF、__ip6_append_data 的 dst trailer、ip6_dst_gc，以及 TCP 紧急字节、MPTCP subflow 释放和 XFRM 设备状态拆除等正确性问题。正文未提供具体测试数据或 benchmark 数值。",
+      "tags": [
+        "TCP/IP",
+        "Netfilter",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15050952,
       "title": "[bpf-next,v2,2/2] bpf: Reduce branch predictor flush and move it out of pack_mutex",
       "url": "https://lore.kernel.org/r/b9e8f1d2f3f419bd739f8b54ba22ccbd677e0a9e.1796304466.git.xukuohai@huawei.com",
@@ -7174,6 +7226,31 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15050557,
+      "title": "[io_uring,v2,1/1] io_uring/zcrx: don't sync dma-bufs",
+      "url": "https://lore.kernel.org/r/8e93a756a3b8fea2be7935d34e1b833fd98e40ea.1796301395.git.asml.silence@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/8e93a756a3b8fea2be7935d34e1b833fd98e40ea.1796301395.git.asml.silence@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/8e93a756a3b8fea2be7935d34e1b833fd98e40ea.1796301395.git.asml.silence@gmail.com/mbox/",
+      "hash": "a01c1ecfdfcedf055d249c651f1a94a12c2d5b9e",
+      "commitRef": "7e3dc305a86e40ce1f9cd926ecd06d339468f5cb",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Pavel Begunkov",
+      "date": "2026-12-03T12:38:24",
+      "summary": "io_uring/zcrx 的零拷贝接收路径调整 DMA 同步：zcrx_sync_for_device() 仅在 kern_readable 且 dma_dev_need_sync() 时执行同步；io_pp_zc_init() 对非内核可读队列将 page_pool 的 dma_sync_for_cpu 与 dma_sync 清零，避免用 dma_sync_* 处理 dma-buf。修复 DMA_BUF_IOCTL_SYNC 同步规则被破坏导致的正确性问题，并减少不必要的同步开销。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15050487,
       "title": "[bpf-next,v2] selftests/bpf: Remove unused arch macros in bpf_misc.h",
       "url": "https://lore.kernel.org/r/20261203122108.4932-1-yangtiezhu@loongson.cn",
@@ -7188,13 +7265,14 @@
       "state": "accepted",
       "submitter": "Tiezhu Yang",
       "date": "2026-12-03T12:21:08",
-      "summary": "",
+      "summary": "修改 selftests/bpf 的 progs/bpf_misc.h，清理 FUNC_REG_ARG_CNT 的架构条件分支：移除 __x86_64__、__i386__、__arm__、__aarch64__ 等编译器预定义宏及不可达的 32 位 x86 判断，仅保留构建系统通过 BPF_CFLAGS 传入的 __TARGET_ARCH_* 宏。该调整统一 BPF 目标架构判定并减少冗余分支，仅影响测试程序编译，不改变 bpf_prog 运行逻辑、网络行为或性能。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "medium",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15048848,
@@ -7376,13 +7454,15 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-02T21:27:40",
-      "summary": "",
+      "summary": "在 BPF_PROG_LOAD 属性中新增 struct bpf_prog_entry 数组，使一次加载可创建多个主程序入口并共享一份已 JIT 函数代码。加载生成 N 个可挂载、固定和运行的 bpf_prog 入口，以及一个仅持有共享代码的 owner；入口通过 owner_prog_id 关联，owner 在最后一个入口释放时销毁。任一入口失败则整体不返回 fd，并要求 CAP_BPF；各入口独立执行验证器、token 和 LSM 检查，减少重复代码及 JIT 内存。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15048459,
@@ -7445,13 +7525,14 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-02T21:27:37",
-      "summary": "",
+      "summary": "在 bpf_prog_load 路径中移除“subprog 0 必为主程序”的验证器假设：于 subprog_info 标记并检查主程序；重组 bpf_prog_aux，将挂载点字段与验证器计算的挂载、运行字段分离，前者交换、后者复制；同时拆出 bpf_prog_alloc_attr，并按子程序生成序言、尾声及 arena 栈初始化，为一次加载多个共享函数的 main program 铺路。正文声明无功能变化。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15048414,
@@ -7468,13 +7549,14 @@
       "state": "accepted",
       "submitter": "Thiébaud Weksteen",
       "date": "2026-12-02T21:21:51",
-      "summary": "",
+      "summary": "在 tools/testing/selftests/bpf/Makefile.skel 的 LSKELS 中加入 test_ksyms_strong_typeless.c，并在 ksyms_btf.c 引入 test_ksyms_strong_typeless.lskel.h，新增 ksyms_btf/strong_typeless_lskel 子测试。测试构造引用不存在 strong typeless ksym 的 light skeleton，验证构建阶段能够生成 skeleton，而目标内核加载时返回 -ENOENT，覆盖缺失 ksym 的生成与加载错误处理。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15048413,
@@ -7679,11 +7761,14 @@
       "state": "accepted",
       "submitter": "Tariq Toukan",
       "date": "2026-12-02T12:26:56",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "mlx5_rdma_disable_roce_steering() 释放 allow_rule、fg、ft 后，新增将 dev->priv.roce 中对应指针置空，避免 devlink reload 后再次切换 eswitch 时依据残留 ft 重复释放对象。该修复消除了 CX-7 上 KASAN 报告的 slab-use-after-free（4 字节读取），保障 RoCE steering 生命周期正确性。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15044466,
@@ -8098,11 +8183,14 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-01T14:46:12",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "`j1939_sk_setsockopt_flag()` 在复制用户态整数 `tmp` 并按其非零状态更新 `j1939_sock.state` 后，改为固定返回 0，不再透传 `tmp`。此前传入 -1 会启用 `SO_J1939_BROADCAST` 或 `SO_J1939_PROMISC`，却向 `setsockopt()` 返回负值错误；传入 1 又违反 POSIX 成功返回约定。该修改纠正 J1939 套接字选项接口的返回值语义，避免状态已生效但调用者误判失败。",
+      "tags": [
+        "Socket",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15042150,
@@ -8143,11 +8231,15 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-01T14:46:10",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "j1939_ecu_timer_handler()将priv->lock的阻塞write_lock_bh()改为write_trylock()；竞争失败时重新排期地址声明hrtimer，并累计ecu->ac_timer_retries，定时器启动时清零。回调以1ms间隔重试，连续第5次失败经net_ratelimit()告警，同时注明接收路径读锁也可能引发竞争，从而解除j1939_ac_process()同步hrtimer_cancel()造成的双CPU死锁。",
+      "tags": [
+        "Linux内核网络",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15041780,
@@ -8164,11 +8256,14 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-01T13:03:03",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "gs_usb_receive_bulk_callback() 对越界的 hf->channel 改用 dev_err_ratelimited() 输出通道号及 channel_cnt，并跳转 resubmit_urb 重新提交 URB；同时移除 device_detach 路径及批量 netif_device_detach() 行为。USB 固件偶发发送非法 CAN 通道时，不再静默拆除设备上的全部 CAN 网络接口，提升连接稳定性并避免日志洪泛。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15041779,
@@ -8206,11 +8301,14 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-01T13:03:01",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "gs_make_candev() 现在保存 can_rx_offload_add_manual() 的返回值；CAN RX 卸载注册失败时跳转到 out_free_candev，通过现有 free_candev() 释放资源并返回错误，避免忽略失败后继续初始化造成的资源泄漏和设备状态不一致，提升驱动错误处理的正确性。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15041777,
@@ -8248,11 +8346,15 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-01T13:02:59",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "drivers/net/can/usb/gs_usb.c 引入 gs_usb_timer，分别保存活动及快照的 cyclecounter/timecounter，并用 seqlock 保护快照更新；通过 gs_usb_parent_flags 汇总通道硬件时间戳能力，使 gs_usb_timestamp_init/stop 不再依赖首通道或末通道。由此避免后续通道触发 NULL 指针解引用，以及父对象释放后延迟工作访问 timecounter 导致的 use-after-free，并兼顾 USB 控制传输与 URB 中断上下文的并发要求。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15041775,
@@ -8336,11 +8438,14 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-01T13:02:55",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "gs_usb_probe()将CAN通道创建拆为两阶段：gs_make_candev()先完成netdev、parent及hf_size_rx等初始化，随后逐个调用register_candev()；注销移至gs_usb_disconnect()及错误路径，保持创建与销毁对称。接收回调遇到!netif_device_present()时改为重新提交USB URB，避免通道注册间隙丢帧，并缩小用户态启动竞态窗口。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15041648,
@@ -11343,6 +11448,29 @@
       "date": "2026-11-30T17:37:22",
       "summary": "",
       "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15038374,
+      "title": "[GIT,PULL] vhost,virtio: fixes, tests",
+      "url": "https://lore.kernel.org/r/20261130105008-mutt-send-email-mst@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130105008-mutt-send-email-mst@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130105008-mutt-send-email-mst@kernel.org/mbox/",
+      "hash": null,
+      "commitRef": "d06ce6f1eb5eeffd4ebcfde345dc34a98131d106",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Michael S. Tsirkin",
+      "date": "2026-11-30T15:50:08",
+      "summary": "",
+      "tags": [
+        "虚拟化"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"

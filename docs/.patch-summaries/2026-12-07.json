@@ -869,5 +869,288 @@
     "r": "low",
     "m": 4,
     "d": "2026-12-07"
+  },
+  "15058976": {
+    "s": "新增CS7542 GMAC的CPU DMA网络驱动，以phylink管理链路，每端口使用NAPI接收并共享一致性TX环；支持SG TX与多缓冲RX，校验DMA地址和环所有权。初始化独占七路NI、FE、TM、SCH、QM、DMA及NI-XRAM控制，串行化共享NI寄存器读改写，并要求64 MiB无映射QM预留；复位失败时固定映射并保留DMA资源，避免竞态和资源泄漏。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 8,
+    "d": "2026-12-07"
+  },
+  "15058885": {
+    "s": "在 tcp_v4_ao_calc_key() 和 tcp_v6_ao_calc_key() 的 kdf_input_block 中，为固定 6 字节的 label 字段新增 __nonstring 标记，明确其不携带结尾 NUL，消除启用 GCC -Wunterminated-string-initialization 后的误报警告。派生输入及结果字节不变，不影响协议正确性；IPv4/IPv6 AO 对象与修改前逐字节一致，connect、self-connect 和密钥管理 kselftests 在 QEMU 中通过。",
+    "t": [
+      "TCP/IP",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-07"
+  },
+  "15058791": {
+    "s": "修改 drivers/net/netdevsim/netdev.c 中 nsim_napi_rx()，修复对 sk_buff 的 use-after-free：在调用 skb_queue_tail() 把 skb 交付到对端 RX 队列之前，先用 skb_get_queue_mapping(skb) 读取 queue_mapping 并存入局部变量 idx，后续 nsim_stop_tx_queue() 改用该缓存值，移除队列中之后的 skb_get_queue_mapping(skb) 调用。原逻辑在入队后读取 skb 字段，而对端 NAPI poll 可能在另一 CPU 上已将其出队并释放，导致 KASAN 报 slab-use-after-free（读 nsim_start_xmit 路径上的 queue_mapping），由 AF_PACKET 发送端加 2 ms udelay() 可稳定复现。改动消除跨 CPU 释放后的悬垂读，提升 netdevsim 模拟驱动的正确性，且不影响真实驱动的数据路径性能。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-07"
+  },
+  "15058657": {
+    "s": "新增 dsa_xmit_fwd_offload()，依据 sk_buff->offload_fwd_mark、有效的 dsa_bridge 及 bridge->num 判定转发域，使 DSA tagger 仅在端口仍属于有编号网桥时转发标记报文，避免端口退桥后的遗留标记或 tc 重定向帧误用 bridge 0，修复 br_vlan_enabled() 的 KASAN 空指针解引用并防止报文进入错误交换机。",
+    "t": [
+      "网桥",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-07"
+  },
+  "15058564": {
+    "s": "在 net/smc/smc_core.c 的 smc_switch_cursor() 中，将连接发送、生产、消费及 Fin 游标先复制到局部 union smc_host_cursor，再用 smc_curs_copy() 一次性写回 tx_curs_sent、local_tx_ctrl.prod 等游标，避免回绕与计数更新分步进行产生中间状态。无 send_lock 和套接字自旋锁的 smc_tx_prepared_sends() 可能因此误判无待发数据，导致 close 提前结束等待；单次存储增强并发一致性，并保留 sndbuf_space 信用更新的先后顺序，修复发送队列关闭竞态。",
+    "t": [
+      "Socket",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-07"
+  },
+  "15058511": {
+    "s": "在 USB 以太网驱动 ax88179 中扩展 ax88179_data，加入 PTP 控制及能力查询寄存器定义；将 ax88179_write_cmd_async 的异步写入路径扩展至 32 位数据，并新增 ax88179_write_u32，通过 cpu_to_le32s 转换后以 USB vendor 请求写入。该机制适配芯片的 32 位小端寄存器布局，用于启用并验证 PTP 支持，避免宽度和字节序不匹配，为后续硬件时间戳功能提供访问基础。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-07"
+  },
+  "15058504": {
+    "s": "struct netdev_hw_addr 利用现有空洞新增 addr_len，__hw_addr_create() 创建条目及 __hw_addr_list_snapshot() 从缓存回填快照时均写入实际地址长度。无锁 RCU 读者在 dev->uc/dev->mc 刷新后遍历旧条目时，可按条目长度复制，避免 dev->addr_len 增大导致未初始化 slab 字节被复制到用户空间；也避免批量注销设备时为每个设备调用 synchronize_rcu() 产生宽限期。当前字段尚无用户，供后续补丁使用。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-07"
+  },
+  "15058027": {
+    "s": "drivers/net/ethernet/cortina/gemini.c 重构 RX 空闲队列映射查找：以 geth_freeq_lookup() 替代 gmac_get_queue_page()，在 freeq_lock 下保存 struct page、DMA 基址和片段偏移，分离页基址与片段迭代器，移除错误的替换 unmap，并校验 DMA 地址能否装入 32 位描述符。该修复避免 gmac_rx() 查找失败丢帧及误挂错误页引用，同时防止 refill 竞态；带锁线性扫描为临时方案，后续由 XArray 索引取代。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-07"
+  },
+  "15057991": {
+    "s": "在 kernel/bpf/syscall.c 的 bpf_map_write_active_inc() 中，于 atomic64_inc(&map->writecnt) 后新增 smp_mb__after_atomic()；在 verifier.c 的 bpf_map_is_rdonly() 中拆分 frozen 判断，并在读取 writecnt 前加入 smp_mb()，建立跨 CPU 内存序，避免弱序 CPU 上只读 BPF map 的更新穿过 frozen 检查，修复 verifier 标量跟踪的 TOCTOU 正确性问题。改动仅在 arm64 W=1 下编译测试，正文未提供运行时复现或性能数据。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-07"
+  },
+  "15057843": {
+    "s": "在 mediatek mtk_eth_soc 驱动的 mtk_probe() 中，required_clks 是 u64 时钟位图，原先用 32 位 BIT(i) 检测时钟是否存在。改用 BIT_ULL(i) 生成 64 位掩码，避免 RT3883 的 fe（11）和 top_netsys_warp_sel（43）时钟因位移越界被误判缺失，防止网卡时钟校验及探测失败。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-07"
+  },
+  "15057842": {
+    "s": "在 mediatek,net.yaml 的 compatible 列表中新增 ralink,rt3883-eth，并通过条件模式约束该以太网控制器的 interrupts、interrupt-names、clocks、clock-names、resets 和 reset-names：中断最多一项，时钟名固定为 fe，复位最多一项且必须提供复位；同时确认其不具备 ethsys syscon 与 WED。该校验使 DTS 能准确描述 RT3883 的单一中断、时钟和复位资源，避免驱动绑定时资源数量或名称不匹配。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-07"
+  },
+  "15057841": {
+    "s": "调整 mediatek,net.yaml 对时钟、时钟名及复位资源的数量约束：基础要求放宽为至少各 1 项，并在非 ralink,rt5350-eth 兼容串条件下恢复至少 2 个时钟、3 个复位；同时禁止该平台使用 mediatek,ethsys 与 mediatek,wed，避免设备树声明与 RT5350/MT7628 实际缺少相关硬件的情况。",
+    "t": [
+      "Linux内核网络",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-07"
+  },
+  "15057840": {
+    "s": "drivers/net/ethernet/mediatek/mtk_eth_soc.c 的 mtk_poll_tx_pdma() 不再把完成发送的 skb 固定按 MAC 0 处理，而是读取 TX 描述符中的 tx_buf->mac_id，并传给 mtk_poll_tx_done() 完成对应 MAC 的发送。该修正适配 RT3883 双 MAC 硬件，避免 MAC 1 的发送缓冲被错误完成或记账，保障多 MAC 发送路径的正确性。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-07"
+  },
+  "15057836": {
+    "s": "sch_cake 将 cake_hash() 拆为无副作用的 cake_hash_keys() 与准入后解析，先从原 sk_buff 提取键，仅在 GSO 分段获准后更新集合关联表。超出祖先吸收能力的分段被拒绝，避免 qdisc_tree_reduce_backlog() 绕过 enqueue 限额虚增 backlog；失败分段也不再留下表项。尾段延后释放，避免在 qdisc 锁内执行 sock_wfree()；流模式用 READ_ONCE() 读取，并为各分段标记 QDISC_DROP_OVERLIMIT。",
+    "t": [
+      "包处理",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-07"
+  },
+  "15056908": {
+    "s": "arm64 的 eBPF JIT 为 may_goto 状态新增 MAY_GOTO_STATE 映射，将计数保存在未被 JIT 使用的 callee-saved x24，避免每次迭代重新加载和存储造成的依赖等待；相关汇编与寄存器跟踪、验证器测试同步调整。Neoverse V2 上空循环由 2.15 ns/次降至 0.48 ns/次，arena 读写由 2.15 降至 1.21 ns/次；含 tail call 的场景由 4.30 变为 4.40 ns/次，略有回退。",
+    "t": [
+      "eBPF",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-07"
+  },
+  "15051272": {
+    "s": "网络维护合并包含 rxrpc kvec 溢出修复，并纳入 Netfilter、IPv6、TCP、MPTCP、XFRM、SCTP、Bluetooth、CAN、LoWPAN 等子系统修复；涉及 NAPI 定时器删除、IPv6 源地址与路由/VRF、__ip6_append_data 的 dst trailer、ip6_dst_gc，以及 TCP 紧急字节、MPTCP subflow 释放和 XFRM 设备状态拆除等正确性问题。正文未提供具体测试数据或 benchmark 数值。",
+    "t": [
+      "TCP/IP",
+      "Netfilter",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-07"
+  },
+  "15050487": {
+    "s": "修改 selftests/bpf 的 progs/bpf_misc.h，清理 FUNC_REG_ARG_CNT 的架构条件分支：移除 __x86_64__、__i386__、__arm__、__aarch64__ 等编译器预定义宏及不可达的 32 位 x86 判断，仅保留构建系统通过 BPF_CFLAGS 传入的 __TARGET_ARCH_* 宏。该调整统一 BPF 目标架构判定并减少冗余分支，仅影响测试程序编译，不改变 bpf_prog 运行逻辑、网络行为或性能。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 1,
+    "d": "2026-12-07"
+  },
+  "15048460": {
+    "s": "在 BPF_PROG_LOAD 属性中新增 struct bpf_prog_entry 数组，使一次加载可创建多个主程序入口并共享一份已 JIT 函数代码。加载生成 N 个可挂载、固定和运行的 bpf_prog 入口，以及一个仅持有共享代码的 owner；入口通过 owner_prog_id 关联，owner 在最后一个入口释放时销毁。任一入口失败则整体不返回 fd，并要求 CAP_BPF；各入口独立执行验证器、token 和 LSM 检查，减少重复代码及 JIT 内存。",
+    "t": [
+      "eBPF",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-07"
+  },
+  "15048457": {
+    "s": "在 bpf_prog_load 路径中移除“subprog 0 必为主程序”的验证器假设：于 subprog_info 标记并检查主程序；重组 bpf_prog_aux，将挂载点字段与验证器计算的挂载、运行字段分离，前者交换、后者复制；同时拆出 bpf_prog_alloc_attr，并按子程序生成序言、尾声及 arena 栈初始化，为一次加载多个共享函数的 main program 铺路。正文声明无功能变化。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-07"
+  },
+  "15048414": {
+    "s": "在 tools/testing/selftests/bpf/Makefile.skel 的 LSKELS 中加入 test_ksyms_strong_typeless.c，并在 ksyms_btf.c 引入 test_ksyms_strong_typeless.lskel.h，新增 ksyms_btf/strong_typeless_lskel 子测试。测试构造引用不存在 strong typeless ksym 的 light skeleton，验证构建阶段能够生成 skeleton，而目标内核加载时返回 -ENOENT，覆盖缺失 ksym 的生成与加载错误处理。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-07"
+  },
+  "15046607": {
+    "s": "mlx5_rdma_disable_roce_steering() 释放 allow_rule、fg、ft 后，新增将 dev->priv.roce 中对应指针置空，避免 devlink reload 后再次切换 eswitch 时依据残留 ft 重复释放对象。该修复消除了 CX-7 上 KASAN 报告的 slab-use-after-free（4 字节读取），保障 RoCE steering 生命周期正确性。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-07"
+  },
+  "15042151": {
+    "s": "`j1939_sk_setsockopt_flag()` 在复制用户态整数 `tmp` 并按其非零状态更新 `j1939_sock.state` 后，改为固定返回 0，不再透传 `tmp`。此前传入 -1 会启用 `SO_J1939_BROADCAST` 或 `SO_J1939_PROMISC`，却向 `setsockopt()` 返回负值错误；传入 1 又违反 POSIX 成功返回约定。该修改纠正 J1939 套接字选项接口的返回值语义，避免状态已生效但调用者误判失败。",
+    "t": [
+      "Socket",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-07"
+  },
+  "15042149": {
+    "s": "j1939_ecu_timer_handler()将priv->lock的阻塞write_lock_bh()改为write_trylock()；竞争失败时重新排期地址声明hrtimer，并累计ecu->ac_timer_retries，定时器启动时清零。回调以1ms间隔重试，连续第5次失败经net_ratelimit()告警，同时注明接收路径读锁也可能引发竞争，从而解除j1939_ac_process()同步hrtimer_cancel()造成的双CPU死锁。",
+    "t": [
+      "Linux内核网络",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-07"
+  },
+  "15041780": {
+    "s": "gs_usb_receive_bulk_callback() 对越界的 hf->channel 改用 dev_err_ratelimited() 输出通道号及 channel_cnt，并跳转 resubmit_urb 重新提交 URB；同时移除 device_detach 路径及批量 netif_device_detach() 行为。USB 固件偶发发送非法 CAN 通道时，不再静默拆除设备上的全部 CAN 网络接口，提升连接稳定性并避免日志洪泛。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-07"
+  },
+  "15041778": {
+    "s": "gs_make_candev() 现在保存 can_rx_offload_add_manual() 的返回值；CAN RX 卸载注册失败时跳转到 out_free_candev，通过现有 free_candev() 释放资源并返回错误，避免忽略失败后继续初始化造成的资源泄漏和设备状态不一致，提升驱动错误处理的正确性。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-07"
+  },
+  "15041776": {
+    "s": "drivers/net/can/usb/gs_usb.c 引入 gs_usb_timer，分别保存活动及快照的 cyclecounter/timecounter，并用 seqlock 保护快照更新；通过 gs_usb_parent_flags 汇总通道硬件时间戳能力，使 gs_usb_timestamp_init/stop 不再依赖首通道或末通道。由此避免后续通道触发 NULL 指针解引用，以及父对象释放后延迟工作访问 timecounter 导致的 use-after-free，并兼顾 USB 控制传输与 URB 中断上下文的并发要求。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-07"
+  },
+  "15041772": {
+    "s": "gs_usb_probe()将CAN通道创建拆为两阶段：gs_make_candev()先完成netdev、parent及hf_size_rx等初始化，随后逐个调用register_candev()；注销移至gs_usb_disconnect()及错误路径，保持创建与销毁对称。接收回调遇到!netif_device_present()时改为重新提交USB URB，避免通道注册间隙丢帧，并缩小用户态启动竞态窗口。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-07"
   }
 }
