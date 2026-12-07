@@ -1,12 +1,12 @@
 {
   "date": "2026-12-05",
-  "fetchedAt": "2026-12-07T10:59:17+0800",
+  "fetchedAt": "2026-12-07T22:40:48+0800",
   "totals": {
-    "inReview": 270,
-    "merged": 234,
+    "inReview": 268,
+    "merged": 268,
     "rfc": 39,
-    "aiSummaries": 237,
-    "excerpts": 267
+    "aiSummaries": 278,
+    "excerpts": 258
   },
   "inReview": [
     {
@@ -234,7 +234,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Fil Dunsky",
       "date": "2026-12-05T14:37:02",
       "summary": "在 MAINTAINERS 中新增 CORTINA SYSTEMS CS7542 MDIO 控制器维护条目，将驱动文件 drivers/net/mdio/mdio-cs75xx.c 及对应设备树绑定文档纳入 Fil Dunsky 的维护范围，并关联 netdev 邮件列表。改动仅涉及维护元数据，不修改 MDIO 访问、寄存器操作、网络收发或中断路径，不会直接影响性能与协议栈正确性。",
@@ -258,7 +258,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Fil Dunsky",
       "date": "2026-12-05T14:37:01",
       "summary": "From: Fil Dunsky <filipp.dunsky@gmail.com> Support Clause 22 reads and writes through the CS7542 management interface. Retain the firmware-configured prescaler and unrelated configuration bits while enabling manual operation. Use sleepable polling for the bounded wait in the MDIO bus callbacks. Report timeout errors directly without tracking a pending transaction. Use managed bus allocation and re…",
@@ -279,7 +279,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Fil Dunsky",
       "date": "2026-12-05T14:37:00",
       "summary": "Devicetree 绑定模式 cortina,cs7542-mdio 定义 Clause 22 MDIO 管理总线，复用 mdio.yaml 描述 reg、clocks、#address-cells 和 #size-cells。其 16 位 MDC 分频器由固件预配置，因此排除 clock-frequency 属性，同时允许 suppress-preamble，并以 unevaluatedProperties=false 拒绝未声明属性。该模式为 CS7542 MDIO/PHY 驱动提供设备描述和校验基础，不改变报文数据路径；正文未提供测试数据或性能基准。",
@@ -1513,7 +1513,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Yingjie Wang",
       "date": "2026-12-05T08:19:27",
       "summary": "Socket joins, source filters and leaves also create device records: IPv4 and IPv6 group records, their source entries, and records of deleted groups and sources, which are kept until the state change reports for them have been sent.  None of them are charged to the memory cgroup.  Every group a socket joins can pin a group record, and an unprivileged IPv6 socket can join thousands of groups. In a…",
@@ -1537,7 +1537,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Yingjie Wang",
       "date": "2026-12-05T08:19:18",
       "summary": "The IPv4 and IPv6 multicast memberships of a socket and their source filter lists are allocated with sock_kmalloc().  It limits them with the socket's optmem_max budget, but does not charge them to the memory cgroup.  IPv6 has no other limit on the number of memberships, so an unprivileged task can keep up to optmem_max (128 KiB by default) of them per socket outside its memory.max limit. Use GFP_…",
@@ -1586,7 +1586,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Yingjie Wang",
       "date": "2026-12-05T08:19:09",
       "summary": "When a source is added to a membership that has no source filter yet, ip_mc_source() and ip6_mc_source() first move the socket's reference on the device group to the requested filter mode, then allocate the socket source list, and only then add the source to the device.  The mode switch is not undone when the allocation fails, and errors from adding the source to the device are ignored. The source…",
@@ -1597,31 +1597,6 @@
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
-    },
-    {
-      "id": 15057156,
-      "title": "[net] net: lan966x: defer vcap deinit until after ports and debugfs teardown",
-      "url": "https://lore.kernel.org/r/20261205074426.84167-1-zihengw03@163.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261205074426.84167-1-zihengw03@163.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261205074426.84167-1-zihengw03@163.com/mbox/",
-      "hash": "123769a6ee8c656b4ff6c4e48d29976646c11a47",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Ziheng Wei",
-      "date": "2026-12-05T07:44:26",
-      "summary": "lan966x_remove() 调整 VCAP 拆除顺序：先执行 lan966x_cleanup_ports() 注销端口、lan966x_ptp_deinit() 停止 PTP，并移除 debugfs 树，随后才调用 lan966x_vcap_deinit()；释放前将 lan966x->vcap_ctrl 置空。避免端口仍带 TC flower 规则或并发 TC、PTP、debugfs 访问时解引用已释放对象，修复驱动卸载路径的 use-after-free。",
-      "tags": [
-        "驱动",
-        "包处理",
-        "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 2,
-      "summarySource": "ai"
     },
     {
       "id": 15057147,
@@ -1715,31 +1690,6 @@
       "date": "2026-12-05T05:52:41",
       "summary": "tcf_action_init_1()在ACT_P_BOUND路径读取tc_action的goto_chain，校验tcf_chain->block是否属于当前tp->chain->block；若跨块则通过tcf_idr_release()撤销绑定并返回-EINVAL及extack，避免向classful qdisc注入外部块的伪造class指针，消除htb_enqueue()崩溃和删除时UAF写。DRR/HTB用例均被tc拒绝，43项测试通过。",
       "tags": [
-        "包处理",
-        "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 3,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15057016,
-      "title": "net: preserve recvmmsg count after timeout copyout failure",
-      "url": "https://lore.kernel.org/r/20261205054245.2964596-1-shawnq1@163.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261205054245.2964596-1-shawnq1@163.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261205054245.2964596-1-shawnq1@163.com/mbox/",
-      "hash": "24b46ac0affc52d16d3f1832c4e6e11ecb36b3eb",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Shawn Shao",
-      "date": "2026-12-05T05:42:45",
-      "summary": "__sys_recvmmsg()在数据报已出队并复制后，不再用可选timeout/timeout32的put_timespec64()或put_old_timespec32()复制失败覆盖成功计数，保持已接收datagrams数量，避免用户态误判recvmmsg结果。只读timeout映射接收两个数据报时返回2，其余可写、PROT_NONE、空队列、NULL及pselect对照均通过。",
-      "tags": [
-        "Socket",
         "包处理",
         "Linux内核网络"
       ],
@@ -2025,7 +1975,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:33",
       "summary": "该变更仅在 MAINTAINERS 中登记 RUNFD 的维护者、邮件列表及 include/linux/runfd.h、include/uapi/linux/runfd.h、kernel/runfd.c 等文件，正文未涉及 TCP/IP、eBPF/XDP、Netfilter、网络驱动、路由或 socket 数据结构与处理逻辑，因此不属于 Linux 内核网络子系统。",
@@ -2049,7 +1999,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:32",
       "summary": "新增 runfd 用户空间 API 文档页，并通过 kernel-doc 引入 kernel/runfd.c、include/linux/runfd.h 和 include/uapi/linux/runfd.h 中的状态、标志、ioctl、系统调用及进程创建说明，同时将其加入 userspace-api 索引。该改动仅涉及进程命名空间文件描述符接口文档，不涉及 TCP/IP、eBPF、XDP、Netfilter、路由、网桥或网络驱动。",
@@ -2070,7 +2020,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:31",
       "summary": "补丁正文未提供 runfd 的实现、网络数据路径或相关接口信息；现有内容仅在 ioctl-number.rst 中为 uapi/linux/runfd.h 登记 0xB9、序列号 0x00-0x0F，无法据此判断其与网络子系统的关系。",
@@ -2093,7 +2043,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:30",
       "summary": "在各架构 syscall.tbl 中接入 sys_runfd，并同步更新 asm-generic/unistd.h、tools 下的 UAPI 头文件及 perf 镜像系统调用表；Alpha 使用编号 583，其余架构使用 473。改动属于系统调用与 VFS 生命周期接口的架构接线，未涉及 TCP/IP、套接字、eBPF、XDP、Netfilter、路由、网桥或网络驱动。补丁正文未提供测试数据或 benchmark 数值。",
@@ -2114,7 +2064,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:29",
       "summary": "在 CONFIG_RUNFD 下，kernel/bpf/bpf_lsm.c 为 bpf_lsm_runfd_alloc、... 注册 BTF_ID，并将其分别纳入 sleepable_lsm_hooks 与 untrusted_lsm_hooks，使 BPF LSM 可挂钩 runfd 的分配、共享、克隆、终止及释放流程；改动仅涉及进程/运行文件描述符安全策略，不涉及 TCP/IP、Netfilter、XDP、路由、网桥或网络驱动。",
@@ -2138,7 +2088,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:28",
       "summary": "改动位于 security/landlock/ns.c：将 runfd_share 与 runfd_clone 接入 Landlock 命名空间访问检查，使 LANDLOCK_PERMISSION_NAMESPACE_USE 能拦截通过预打开的 run 文件描述符共享命名空间，以及借 clone3(CLONE_INTO_RUN) 进入与调用者当前不同的命名空间。正文仅将 net_namespace 等纳入检查范围，未修改 TCP/IP、网络栈、路由或网络驱动路径。",
@@ -2162,7 +2112,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:27",
       "summary": "该改动属于安全模块与 runfd 子系统：为 struct run 增加 security blob，并新增 runfd_alloc、runfd_free、runfd_share、runfd_clone、runfd_kill 等 LSM 钩子，用于管理运行实例权限及命名空间共享、进程进入和信号投递；不涉及 TCP/IP、eBPF、XDP、Netfilter、路由、网桥或网络驱动。",
@@ -2183,7 +2133,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:26",
       "summary": "改动位于 IPC/POSIX 消息队列文件系统：通过新增 mqueue_set_run() 处理 fs_context 的 set_run 操作，在 run 锁下取得目标 IPC 命名空间，更新 ctx->ipc_ns 与 fc->user_ns，并设置 FS_RUN_MOUNT。该变更不涉及 TCP/IP、套接字、网络驱动、Netfilter、路由、网桥、eBPF/XDP 等网络子系统。",
@@ -2207,7 +2157,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:25",
       "summary": "改动位于 fs/proc/root.c 的 procfs 挂载上下文：新增 proc_set_run()，检查目标 PID 命名空间是否属于调用者活动命名空间的后代，并据此重绑定 proc_fs_context.pid_ns 与 fs_context.user_ns，同时设置 FS_RUN_MOUNT。gid 字段由 int 改为 kgid_t，并增加 user_ns 映射校验。该改动属于文件系统与命名空间管理，不涉及网络协议栈、eBPF、Netfilter、路由、网桥或网络驱动。",
@@ -2228,7 +2178,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:24",
       "summary": "改动位于文件系统挂载 API：在 fs_context 中新增 run_bound 字段及 ->set_run() 操作，通过 FSCONFIG_SET_RUN 将新上下文绑定至目标 user/network namespace 并刷新凭据；tmpfs、ramfs、devpts 启用 FS_RUN_MOUNT，devpts 的 pty_reserve 仍限于宿主挂载。内容属于文件系统与命名空间管理，不涉及网络协议栈、eBPF、XDP、Netfilter、路由、网桥或网络驱动。",
@@ -2249,7 +2199,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:23",
       "summary": "该补丁涉及 clone3/fork、命名空间、凭据及运行状态管理，新增 CLONE_INTO_RUN、runfd 和相关进程状态流转，属于进程与命名空间管理机制，不涉及 TCP/IP、Socket、eBPF、XDP、Netfilter、路由、网桥、网络驱动或网络性能优化。",
@@ -2272,7 +2222,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:22",
       "summary": "改动集中于进程信号与 PID 命名空间管理：runfd_send_signal() 在 tasklist_lock 下遍历 run 的 PID namespace IDR，向各线程组及并发 fork 的成员投递信号；不涉及 TCP/IP、eBPF、XDP、Netfilter、路由、网桥或网络驱动，与 Linux 内核网络子系统无关。",
@@ -2293,7 +2243,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:21",
       "summary": "改动位于进程退出与等待机制：通过 runfd_waitid()、kernel_waitid() 及 waitid_info 处理 run 文件描述符的退出状态等待，并填充 siginfo_t。该功能不涉及 TCP/IP、eBPF、XDP、Netfilter、网络驱动、路由、网桥或虚拟化网络。",
@@ -2314,7 +2264,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:20",
       "summary": "runfd() isolates every namespace by default rather than relying on unshare() deny-listing, which prevents workloads such as host-networked sandboxes or sidecars sharing a network or IPC namespace from opting into specific existing namespaces. Add the build-phase RUNFD_SHARE_NSFD ioctl to replace the run's cgroup, IPC, UTS, network, or time namespace with a supplied nsfs file descriptor in-place un…",
@@ -2335,7 +2285,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:19",
       "summary": "Standalone namespace operations such as NS_SET_IDMAP and move_mount(..., MOVE_MOUNT_T_MNTNS) operate on nsfs file descriptors, requiring a way to obtain member namespace fds from a run file descriptor before any process has entered it. Add the RUNFD_GET_NSFD ioctl to open an O_CLOEXEC nsfs file descriptor for a requested member namespace when the caller holds CAP_SYS_ADMIN in the run's user namesp…",
@@ -2356,7 +2306,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:18",
       "summary": "Setting up an isolated namespace environment from a multithreaded manager process currently requires helper processes to call unshare() and pass file descriptors back over sockets. Add the runfd() system call to allocate a run owning a fresh user namespace alongside dedicated empty mount (CLONE_EMPTY_MNTNS), PID, UTS, IPC, network, cgroup, and time namespaces, and return its anonymous-inode file d…",
@@ -2377,7 +2327,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:17",
       "summary": "为 struct pid_namespace 增加 CONFIG_RUNFD 下的 struct run 指针，在 runfd_copy() 的 copy_process() 完成 PID 挂接并释放 tasklist_lock 后建立绑定，并在 zap_pid_ns_processes() 杀净且回收命名空间成员后调用 runfd_exit()，记录 init 线程组 PID、退出状态和 UID，避免串行化普通 fork/exit 路径；不涉及网络协议栈。",
@@ -2401,7 +2351,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:16",
       "summary": "新增 CONFIG_RUNFD 的 struct run 生命周期状态、引用计数、uAPI 标志与匿名 inode 文件操作。最终释放时解除命名空间引用，关闭描述符时按 RUNFD_AUTOKILL 向 run init 线程组发送 SIGKILL，并在 RUNFD_DEAD 后由 poll() 返回 EPOLLHUP，为隔离式进程生命周期提供可轮询控制对象；不涉及网络数据路径。",
@@ -2425,7 +2375,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:15",
       "summary": "将 kernel/nsproxy.c 中原本 static 的 create_new_namespaces() 改为外部可见，并在 include/linux/nsproxy.h 声明参数与返回值，使 runfd() 可基于当前任务分配未挂接的 nsproxy 命名空间集合，而无需先修改 task_struct。该接口调整不改变 TCP/IP、Netfilter 或其他网络路径行为。",
@@ -2449,7 +2399,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:14",
       "summary": "把 userns_install() 中更新 struct cred 所属 user_namespace 并重新绑定 ucounts 的逻辑提取为 install_user_ns_cred()，供 fork 路径将新建凭据安装到目标用户命名空间；同时提供 !CONFIG_USER_NS 时返回 -EINVAL 的内联桩，保持无该配置时的编译与行为一致，未涉及网络命名空间或套接字处理。",
@@ -2473,7 +2423,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:13",
       "summary": "扩展 AppArmor 的 aa_move_mount() 接口以接收挂载标志，将 MOVE_MOUNT_CLONE 按 MS_BIND|MS_REC 递归绑定进行策略检查，并保留来源路径语义；对分离或外部命名空间来源返回 -EINVAL，同时新增 PATH_TARGET_MNTNS，使目标挂载命名空间内路径按其根解析，提升跨命名空间挂载的安全正确性，但未修改网络协议或包处理。",
@@ -2497,7 +2447,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:12",
       "summary": "在 fs/namespace.c 增加 MNT_TREE_CLONE 和克隆挂载分支，使 move_mount() 可将调用者命名空间中的子树递归回环克隆到目标 mnt_ns；权限改由 target_mnt_ns->user_ns 中的 CAP_SYS_ADMIN 校验，跨用户命名空间时设置 CL_SLAVE、CL_COPY_UNBINDABLE、CL_LOCK_SOURCE，并在 attach_recursive_mnt() 内以 MNT_LOCKED 锁定子树。该 VFS 改动不处理网络命名空间或流量。",
@@ -2521,7 +2471,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:11",
       "summary": "fs/namespace.c 的 vfs_move_mount() 新增 flags 参数，将 move_mount() 系统调用携带的 MOVE_MOUNT_* 行为标志（克隆与移动语义）传入 security_move_mount() LSM hook；include/linux/security.h、lsm_hook_defs.h 以及 AppArmor、Landlock、SELinux 各 hook 实现同步调整签名，使安全模块能按标志区分不同挂载行为。补丁正文未提供测试数据或性能数值。",
@@ -2545,7 +2495,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:10",
       "summary": "改动属于 VFS 挂载命名空间（fs/namespace.c、fs/pnode.c）而非网络子系统。核心是让 move_mount() 支持把匿名挂载树附着到目标 mount namespace 的 nsfs 文件描述符：拆分 mnt_ns_loop() 为 mnt_ns_loop_target() 以针对目标命名空间做环检测，引入 MNT_LOCKED 标记与 attach_recursive_mnt() 内在跨越 user namespace 边界时加锁挂载树，相对路径以 LOOKUP_IN_ROOT 在目标命名空间根下解析并拒绝根挂载别名，同时把 CAP_SYS_ADMIN 权限检查改为在目标命名空间所属 user namespace 内进行。不涉及 TCP/IP、eBPF、XDP、Netfilter 或网络驱动。",
@@ -2566,7 +2516,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:09",
       "summary": "修改 fs/namespace.c 的 mnt_already_visible() 与 mount_too_revealing() 权限及挂载可见性判定：仅允许具备 init_user_ns 中 CAP_SYS_ADMIN 的调用者绕过检查，并在外部挂载命名空间中锁定已有挂载及子覆盖挂载的只读/atime 标志。该改动属于 VFS 挂载命名空间安全，不涉及 TCP/IP、eBPF、XDP、Netfilter 或网络驱动。",
@@ -2587,7 +2537,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:08",
       "summary": "在 fs/namespace.c 新增 mnt_ns_get_root()，通过 vfs_path_lookup() 从 mnt_namespace 的根挂载向下查找“/”，并识别仍为初始 nullfs 根挂载的情况，此时返回 -ENOENT；同时在 mnt_namespace.h 导出接口及 struct path 声明。该改动属于 VFS 挂载命名空间处理，不涉及网络协议栈、网卡驱动或数据路径。",
@@ -2608,7 +2558,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:07",
       "summary": "新增 NS_SET_IDMAP ioctl：uapi/linux/nsfs.h 定义命令与 USERNS_IDMAP_SIZE_VER0 结构，fs/nsfs.c 的 ns_ioctl() 校验 ns_type 必须为 CLONE_NEWUSER 后转交 kernel/user_namespace.c 新增的 userns_set_idmap()，一次性原子安装 user namespace 的 UID、GID 与 project ID 映射，替代逐个写 /proc/<pid>/uid_map。安装 GID 映射时除非设置 USERNS_SETGROUPS_ALLOWED 否则拒绝 setgroups(2)；调用者或 fd 打开者须对目标 namespace 拥有 CAP_SYS_ADMIN，父 ID 范围始终按调用者校验。补丁正文未提供测试数据。",
@@ -2632,7 +2582,7 @@
       "prefixes": [],
       "isRfc": true,
       "isSeries": false,
-      "state": "rfc",
+      "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-05T03:26:06",
       "summary": "改动位于 kernel/user_namespace.c，将 uid_gid_map 写入流程中的根映射判断、非特权自映射许可、区间校验插入及新映射提交/释放逻辑抽取为 idmap_maps_root()、validate_and_insert_extent()、commit_new_idmap() 等辅助函数；正文称无功能变化，未涉及 TCP/IP、eBPF、XDP、Netfilter 或网络驱动。",
@@ -6006,7 +5956,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "fuwh1120",
+      "submitter": "Wanhui Fu",
       "date": "2026-12-04T16:45:08",
       "summary": "在 ps3_gelic_driver_probe() 中，无线初始化函数 gelic_wl_driver_probe() 失败后，先调用 unregister_netdev(netdev) 注销此前由 gelic_net_setup_netdev() 注册的以太网设备，再进入清理路径，避免 free_netdev() 作用于仍处于注册状态的网络设备并触发 registration-state BUG_ON，修复 PS3 网卡探测失败时的崩溃。",
       "tags": [
@@ -6434,6 +6384,52 @@
     }
   ],
   "merged": [
+    {
+      "id": 15060142,
+      "title": "[bpf-next,2/2] selftests/bpf: Test that a light skeleton binds the arena",
+      "url": "https://lore.kernel.org/r/20261207041644.1801926-3-alexei.starovoitov@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207041644.1801926-3-alexei.starovoitov@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207041644.1801926-3-alexei.starovoitov@gmail.com/mbox/",
+      "hash": "3e47ea5688268d026e39dc8c51bf782e21555268",
+      "commitRef": "e77736068d1e2df055890b304f2662ba0e2ba70f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Alexei Starovoitov",
+      "date": "2026-12-07T04:16:44",
+      "summary": "",
+      "tags": [
+        "eBPF"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15060141,
+      "title": "[bpf-next,1/2] libbpf: Bind the arena to programs of a light skeleton",
+      "url": "https://lore.kernel.org/r/20261207041644.1801926-2-alexei.starovoitov@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207041644.1801926-2-alexei.starovoitov@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207041644.1801926-2-alexei.starovoitov@gmail.com/mbox/",
+      "hash": "9a8af30725b4b8372cde9b8f0d9f326518c0c97e",
+      "commitRef": "73f747494637033621b94fdb42498d3db71378cb",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Alexei Starovoitov",
+      "date": "2026-12-07T04:16:43",
+      "summary": "",
+      "tags": [
+        "eBPF"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
     {
       "id": 15058204,
       "title": "[GIT,PULL] BPF fixes for 7.4-rc6",
@@ -6979,13 +6975,15 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-03T19:58:22",
-      "summary": "",
+      "summary": "修改 BPF 验证器状态合并逻辑：bpf_states_join() 可将两个不同 map_value 指针合并为较小范围的普通 mem，并结合 bpf_plain_mem_size()、精度跟踪和 live-type 预算控制状态数；未证明的内存读取仍保持状态分离以保证正确性。优化后 wprof_task_switch 从 128858 降至 94077 insns，Cilium 开销降低 4%。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15052020,
@@ -7121,13 +7119,13 @@
       "state": "accepted",
       "submitter": "Chris Mason",
       "date": "2026-12-03T16:31:24",
-      "summary": "",
+      "summary": "该变更不属于 Linux 内核网络子系统。其内容涉及 lib/buildid.c 中 freader_fetch() 对 buildid 文件读取流程的安全校验，新增对 file_off 负值及 file_off + sz 溢出的检查，并返回 -EINVAL，以避免 __kernel_read() 绕过 rw_verify_area() 导致非法偏移读取和缓冲区溢出；补丁未涉及 sk_buff、NAPI、qdisc、conntrack、tcp_sock、virtio_net、bpf_prog 或 xdp_buff 等网络对象。",
       "tags": [
-        "eBPF"
+        "Linux内核网络"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15051365,
@@ -7272,6 +7270,31 @@
       ],
       "relevance": "medium",
       "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15049926,
+      "title": "[net] bnxt_en: Acknowledge the NQ before completing NAPI",
+      "url": "https://lore.kernel.org/r/20261203112343.3524699-1-bjorn@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261203112343.3524699-1-bjorn@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261203112343.3524699-1-bjorn@kernel.org/mbox/",
+      "hash": "648660ab252ae82e06511636d3e2f04b96ef87a2",
+      "commitRef": "bde171e8b8ed1479aec7df741595b15e53c77e35",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Björn Töpel",
+      "date": "2026-12-03T11:23:39",
+      "summary": "bnxt_poll_p5() 在调用 napi_complete_done() 前，若 raw_cons 有推进即更新 cpr->cp_raw_cons，并用 BNXT_DB_NQ_P5() 写 NQ doorbell 确认已读通知；IRQ模式仍随后重装NQ。修复busy poll或deferred IRQ下通知未释放、NQ填满后RX/TX完成中断停止的问题；BCM57504在0.1 Mpps、1500B UDP下曾19秒掉设备，修复后通过。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
       "summarySource": "ai"
     },
     {
@@ -7771,6 +7794,27 @@
       "summarySource": "ai"
     },
     {
+      "id": 15044971,
+      "title": "[net,v2] seg6: check segments_left in the pulled SRH to fix an out-of-bounds read",
+      "url": "https://lore.kernel.org/r/20261202063404.6809-1-juanagusnicco@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261202063404.6809-1-juanagusnicco@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261202063404.6809-1-juanagusnicco@gmail.com/mbox/",
+      "hash": "c9b3914210f87d94fbc499b9fa030efcf6949ab3",
+      "commitRef": "229a3df3965f65d673a40b89433518812091eee5",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Juan Agustin Niccolini",
+      "date": "2026-12-02T06:34:04",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15044466,
       "title": "[bpf-next,v2,4/4] riscv, bpf: Remove arch_bpf_trampoline_skip",
       "url": "https://lore.kernel.org/r/20261202023237.3775024-5-pulehui@huaweicloud.com",
@@ -8207,14 +8251,15 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-01T14:46:11",
-      "summary": "",
+      "summary": "j1939_session_completed()在接收会话完成时检查j1939_session_skb_get()返回的se_skb；sk_buff缺失时设置session->err=EPROTO，并通过net_ratelimit()、netdev_warn()限速告警，避免将NULL传入j1939_sk_recv()而在接收softirq中触发KASAN空指针崩溃。畸形ETP DPO仍待传输层校验，套接字错误队列可收到RX中止。",
       "tags": [
         "Socket",
-        "包处理"
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15042149,
@@ -8280,11 +8325,15 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-01T13:03:02",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "gs_usb_receive_bulk_callback()在IN URB重提交失败且网络设备尚未识别时，移除netdev的NULL初始化，将net_ratelimit()与netdev_info()替换为dev_info_ratelimited(&parent->udev->dev)，使日志绑定实际USB设备并避免传入空设备指针；解决重提交错误无法确定受影响设备的问题，且不改变报文收发路径。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15041778,
@@ -8325,11 +8374,14 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-01T13:03:00",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "gs_usb驱动通过Makefile中的CONTEXT_ANALYSIS_gs_usb.o := y启用上下文分析，并为struct gs_usb内的gs_usb_timer tc_snapshot增加__guarded_by(&tc_lock)标注，明确其受seqlock保护。改动不涉及运行时收发逻辑，可让静态分析校验硬件时间戳快照与锁的并发关系；已在Debian clang 23.1.5和24.0.0环境测试。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15041776,
@@ -8371,11 +8423,15 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-01T13:02:58",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "gs_usb_receive_bulk_callback()在主机帧带溢出标志且alloc_can_err_skb()失败时，将控制流从resubmit_urb改为can_rx_offload_irq_finish标签，先执行can_rx_offload_irq_finish(&dev->offload)再重提交URB，避免跳过RX offload收尾，防止已加入offload的sk_buff未被正确移交或交付并造成接收处理异常。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15041774,
@@ -8392,13 +8448,15 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-01T13:02:57",
-      "summary": "",
+      "summary": "gs_usb_receive_bulk_callback()在alloc_canfd_skb()或alloc_can_skb()失败时不再直接重提交URB，而是递增stats->rx_dropped并转入check_overflow；随后依据GS_CAN_FLAG_OVERFLOW累加rx_over_errors与rx_errors。该机制补全内存分配失败及硬件溢出时的丢包统计，避免统计缺失并提高接收故障诊断准确性。",
       "tags": [
-        "包处理"
+        "驱动",
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15041773,
@@ -8415,13 +8473,15 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-01T13:02:56",
-      "summary": "",
+      "summary": "gs_update_state()由接收struct can_frame改为直接分析const struct gs_host_frame和data_length，使CAN_ERR_RESTARTED、CAN_ERR_BUSOFF及CAN_ERR_CRTL状态在sk_buff分配失败前也能更新；控制帧分支先验证data_length>1再访问classic_can->data[1]。该调整避免丢失CAN状态迁移及重启、总线关闭计数，并防止越界读取。",
       "tags": [
-        "包处理"
+        "驱动",
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15041772,
@@ -8504,11 +8564,15 @@
       "state": "accepted",
       "submitter": "Steffen Klassert",
       "date": "2026-12-01T12:41:46",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 net/xfrm/xfrm_state.c 中，xfrm_dev_state_flush() 移除 xfrm_state_delete() 后立即调用 xfrm_dev_state_free() 的路径，改由 xfrm_state_dev_gc_list 收集状态，并在释放前统一执行 synchronize_rcu()。这保证 xdo_dev_state_delete()、RCU 宽限期与 xdo_dev_state_free() 的顺序，避免驱动 SA 状态的既有 RCU 读者访问已释放对象，修复硬件卸载时注销 netdevice 挂起的问题。",
+      "tags": [
+        "TCP/IP",
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15041669,
@@ -8525,11 +8589,14 @@
       "state": "accepted",
       "submitter": "Steffen Klassert",
       "date": "2026-12-01T12:41:45",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "xfrm_dev_state_free()在xfrm_state_dev_gc_lock和x->lock保护下清空xso->dev，认领设备后再解除xfrm_state_dev_gc_list链接，避免xfrm_state_find()与flush并发重复hlist_del()导致节点投毒；flush删除前补取xfrm_state引用，无引用项交由GC回收。xso->type脱离设备后保持不变，xfrm_dev_offload_ok()拒绝无设备卸载状态，避免xfrm_output()发送无ESP包或走NULL设备，提升并发安全和转发正确性。",
+      "tags": [
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15041649,
@@ -8546,11 +8613,15 @@
       "state": "accepted",
       "submitter": "Steffen Klassert",
       "date": "2026-12-01T12:41:44",
-      "summary": "",
-      "tags": [],
+      "summary": "在struct xfrm_state中拆分gclist、bydst与bysrc的hlist_node存储，并在xfrm_state_alloc()中初始化gclist，避免GC链表操作覆盖仍被RCU读者访问的哈希链接；dev_gclist改与无RCU读者的byseq共享，将xfrm_state大小控制在16字节而非32字节。",
+      "tags": [
+        "Linux内核网络",
+        "Netfilter",
+        "包处理"
+      ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15041643,
@@ -8567,13 +8638,15 @@
       "state": "accepted",
       "submitter": "Steffen Klassert",
       "date": "2026-12-01T12:41:43",
-      "summary": "",
+      "summary": "在 XFRM 兼容层中，将 xfrm_translator.xlate_user_policy_sockptr 与 xfrm_user_policy_compat() 的 optlen 参数改为指针，由 32 位 socket policy 转换例程回传翻译后的实际长度，并据此构造策略模板。修正原实现沿用未翻译长度、导致数据少 4 字节并丢失末尾模板的问题，避免要求 ESP 的策略实际以明文发送，恢复 IPsec 策略完整性与安全语义。",
       "tags": [
+        "Linux内核网络",
+        "TCP/IP",
         "Socket"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15041638,
@@ -8632,13 +8705,15 @@
       "state": "accepted",
       "submitter": "Steffen Klassert",
       "date": "2026-12-01T12:41:40",
-      "summary": "",
+      "summary": "net/xfrm/espintcp.c 的 handle_esp() 不再依据 sock->sk_family 选择 XFRM 接收路径，改为检查 skb->protocol 是否为 htons(ETH_P_IPV6)：IPv6 报文调用 xfrm6_rcv_encap()，其余进入 IPv4 接收路径。这样可正确处理经 v4-mapped 地址建立的 IPv4 连接，避免 IPv4 sk_buff 被送入 IPv6 XFRM 解析器，提升 ESP-in-TCP 接收路径的协议匹配正确性。",
       "tags": [
-        "包处理"
+        "TCP/IP",
+        "包处理",
+        "Socket"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15041642,
@@ -8655,13 +8730,15 @@
       "state": "accepted",
       "submitter": "Steffen Klassert",
       "date": "2026-12-01T12:41:39",
-      "summary": "",
+      "summary": "在 iptfs_output_collect() 队列化 skb 前新增 skb_dst_force()，在仍处于 RCU 读临界区时固定 noref dst 的引用；若目标已失效，则递增 XFRMOUTERROR、释放 skb 并继续处理，避免 iptfs hrtimer 延迟发送时 dst 已释放导致警告或 use-after-free。",
       "tags": [
-        "包处理"
+        "Linux内核网络",
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15041651,
@@ -8678,13 +8755,15 @@
       "state": "accepted",
       "submitter": "Steffen Klassert",
       "date": "2026-12-01T12:41:38",
-      "summary": "",
+      "summary": "net/xfrm/espintcp.c 的 espintcp_recvmsg() 新增 MSG_ERRQUEUE 分支，优先调用 inet_recv_error() 读取套接字错误队列，而非直接消费 ctx->ike_queue 中的 sk_buff。TX 时间戳等错误元数据因此可由 recvmsg(MSG_ERRQUEUE) 正确取得，待处理 IKE 消息则保留给常规接收路径，避免被误作错误队列结果。",
       "tags": [
-        "Socket"
+        "TCP/IP",
+        "Socket",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15041639,
@@ -8770,11 +8849,15 @@
       "state": "accepted",
       "submitter": "Steffen Klassert",
       "date": "2026-12-01T12:41:34",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "net/xfrm/xfrm_user.c 的 xfrm_sa_len() 新增依据 xfrm_state 的 mark.v/m 计算 XFRMA_MARK 长度，并从 xfrm_notify_sa() 的 DELSA 分支移除重复累加。修复带标记 SA 的 NEWSA/UPDSA 通知报短 12 字节的问题；KASAN/qemu 测得核算长度由 348 增至 360 字节，与 nla_total_size(sizeof(struct xfrm_mark)) 一致，避免 skb 空间耗尽时静默返回 -EMSGSIZE，消息内容不变。",
+      "tags": [
+        "Linux内核网络",
+        "TCP/IP",
+        "包处理"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15041640,
@@ -8836,11 +8919,14 @@
       "state": "accepted",
       "submitter": "Steffen Klassert",
       "date": "2026-12-01T12:41:31",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 CONFIG_XFRM_MIGRATE 路径中，调整 xfrm_migrate() 对 x_cur[] 旧 XFRM 状态的引用生命周期：先调用 xfrm_states_delete()，成功删除后再执行 xfrm_states_put()，使查询引用覆盖整个删除阶段。此前提前释放引用后，有限 hard lifetime 的 SA 可能被过期定时器与 GC 回收，导致删除流程访问已释放的 x->lock 并触发 use-after-free；新顺序可阻止旧 SA 提前回收，保证迁移删除正确性。",
+      "tags": [
+        "TCP/IP",
+        "Netfilter"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15041670,
@@ -8922,6 +9008,31 @@
       "state": "accepted",
       "submitter": "Steffen Klassert",
       "date": "2026-12-01T12:41:27",
+      "summary": "`xfrm_ipcomp.c` 的 `ipcomp_post_acomp()` 在 IPComp 解压输入路径中按解压长度 `dlen` 累加 `sk_buff->truesize`；现改用 `PAGE_ALIGN(dlen)`，使计费覆盖最后一个 order-0 页的未使用尾部，并与实际挂载页大小一致，输出路径计费保持不变。该修正避免重复 IPComp 包导致接收内存少计，缓解套接字接收内存限制被绕过及内存滞留问题。",
+      "tags": [
+        "TCP/IP",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15041478,
+      "title": "[net] ethtool: Allow the channel count that a memory provider needs",
+      "url": "https://lore.kernel.org/r/20261201115458.1254880-1-bjorn@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261201115458.1254880-1-bjorn@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261201115458.1254880-1-bjorn@kernel.org/mbox/",
+      "hash": "3406b63f41b3adbf18001499d4db823ef6266c78",
+      "commitRef": "849eb20a590619caf71a71ff3e8a149bb6272b15",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Björn Töpel",
+      "date": "2026-12-01T11:54:56",
       "summary": "",
       "tags": [],
       "relevance": "low",
@@ -8976,6 +9087,30 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15041070,
+      "title": "[net] net: stmmac: remove STMMAC_DOWN",
+      "url": "https://lore.kernel.org/r/20261201091256.3000677-1-zxyan0222@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261201091256.3000677-1-zxyan0222@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261201091256.3000677-1-zxyan0222@gmail.com/mbox/",
+      "hash": "c28201d76ff63dc0c1a4d6ae45cc9438738e96e2",
+      "commitRef": "86639dd80105f75a6aa613fbbb5b4d2958a442b5",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Zxyan Zhu",
+      "date": "2026-12-01T09:12:56",
+      "summary": "从 stmmac_priv 状态枚举及 stmmac_interrupt()、stmmac_service_event_schedule() 中移除 STMMAC_DOWN，避免复位流程被误判为接口已关闭，使中断处理继续读取并清除 DMA 状态。该修复解决 PREEMPT_RT 下 RX 奇偶校验错误触发 dev_close()/dev_open() 时的 RCU 饥饿和中断风暴；实测 28 秒内中断由约 2.7k 激增至 14M（约 50 万次/秒）。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15040885,
       "title": "[net] vsock/bpf: do not count psock->ingress_skb as data to read",
       "url": "https://lore.kernel.org/r/20261201-kup7-ingress-skb-send-v1-1-54ae8d4bf0a7@eldare.de",
@@ -8998,6 +9133,56 @@
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
+    },
+    {
+      "id": 15040765,
+      "title": "[net,v4,2/2] xsk: fill in header offsets for TX checksum offload",
+      "url": "https://lore.kernel.org/r/20261201075731.36746-3-kerneljasonxing@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261201075731.36746-3-kerneljasonxing@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261201075731.36746-3-kerneljasonxing@gmail.com/mbox/",
+      "hash": "0514902916064f4995a258e0035d8c16a7de0c37",
+      "commitRef": "67d7d9d30d976a1f72cdb993e1a19fedbcfc585e",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jason Xing",
+      "date": "2026-12-01T07:57:31",
+      "summary": "AF_XDP 的 xsk_skb_csum() 替换 xsk_skb_sw_csum()，为 CHECKSUM_PARTIAL 的 sk_buff 解析以太网及 VLAN 头，按外层 ethertype 设置 skb->protocol，并依据校验过的 IPv4/IPv6 L3 长度和 TCP/UDP 类型填写 csum_start、csum_offset 与 ip_summed。非法帧保持不变，使 XDP 帧可通过 ice 的硬件校验和卸载检查，避免回落软件计算，提升发送性能。",
+      "tags": [
+        "XDP",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15040764,
+      "title": "[net,v4,1/2] net: reset the mac header in __dev_direct_xmit()",
+      "url": "https://lore.kernel.org/r/20261201075731.36746-2-kerneljasonxing@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261201075731.36746-2-kerneljasonxing@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261201075731.36746-2-kerneljasonxing@gmail.com/mbox/",
+      "hash": "34983f5e612bcebd50423d83ab1f578bf8fd763c",
+      "commitRef": "748d6366ed6bd93dd4e5d0023b285ecf056e9d04",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jason Xing",
+      "date": "2026-12-01T07:57:30",
+      "summary": "在 net/core/dev.c 的 __dev_direct_xmit() 中，于 validate_xmit_skb_list() 前新增 skb_reset_mac_header(skb)，统一初始化并锚定 sk_buff 的 mac_header。此前 AF_PACKET 与 AF_XDP copy 模式发送可能携带未初始化的 MAC 头并触发越界访问；该操作幂等，且确保 ndo_features_check() 和 VLAN helper 读取有效头部，提升发送路径正确性。",
+      "tags": [
+        "XDP",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15040659,
@@ -9037,13 +9222,14 @@
       "state": "accepted",
       "submitter": "Omokefe Emmanuel Onanaroghene",
       "date": "2026-12-01T07:12:05",
-      "summary": "",
+      "summary": "veth.sh 的无效 TX 通道测试不再使用 CPUS+1，而是通过 ethtool -l 解析 veth 驱动报告的 MAX_TX（内核上限为 num_possible_cpus()），再以 MAX_TX+1 调用 ethtool -L。该机制避免在 nproc 小于 num_possible_cpus 的 cpuset、QEMU 或热插拔场景中把合法通道数误判为失败，提高 veth 自测的跨主机正确性与稳定性。",
       "tags": [
-        "容器网络"
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "medium",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15040428,
@@ -9128,13 +9314,15 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:39:38",
-      "summary": "",
+      "summary": "include/linux/bpf.h 的 struct bpf_struct_ops 新增 cancelled_retval() 回调，验证器加载程序时按成员取得取消执行后的常量返回值。bpf_qdisc 将 enqueue() 设为 NET_XMIT_DROP、init() 设为 -ECANCELED，避免取消的入队被误报为发送成功，并使 qdisc_create() 调用 destroy() 释放半初始化 qdisc；未提供回调时仍返回 0。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15040345,
@@ -9151,13 +9339,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:39:37",
-      "summary": "",
+      "summary": "针对 struct_ops 异步回调经 cancel_exit 返回内核却未触发 ->cancelled() 的问题，新增 bpf_prog_cancelled_to_kernel() 通知路径，并调整 arm64 BPF JIT 的 landing pad 与返回地址查找逻辑。运行时据此区分内核调用和 BPF 程序调用，确保每次取消恰好调用一次 cancelled()，修复生命周期状态遗漏及重复通知风险。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15040344,
@@ -9174,13 +9363,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:39:36",
-      "summary": "",
+      "summary": "在 struct bpf_struct_ops 中新增 cancelled() 回调，并由 landing pad 调用 bpf_prog_report_cancelled()，使实现可区分正常返回的 0 与被取消的执行。该机制通知 sched_ext 清理半完成状态，避免 enqueue() 取消后任务未入队却持续触发 watchdog；回调处于调用者持锁上下文且禁止睡眠。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15040335,
@@ -9197,13 +9387,15 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:39:27",
-      "summary": "",
+      "summary": "在 bpf_subprog_info 中记录 hidden_in_depth 与 fastcall_spills_gone，并在 check_max_stack_depth() 比较 BPF_PRIV_STACK_MIN_SIZE 前扣除 landing pad 隐藏字及已移除的 bpf_fastcall spill 槽。此前一个隐藏字会使 48 字节栈增至 56、JIT 舍入到 64 字节而触发私有栈；修正后降低序言和调用开销。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15040332,
@@ -9243,13 +9435,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:39:24",
-      "summary": "",
+      "summary": "BPF 验证器及生成的异常着陆垫被重构：验证器在可取消调用后新增 cancel_goto，生成垫和递归函数栈检查改用 cancel_exit 退出，仅由内核调用的函数仍使用 exit；unwind_exit 则只对应 unwind_goto。取消路径不再落入业务 landing pad 或继续执行程序，区分正常展开与异步取消，避免程序被错误结束，同时改变现有程序取消时的清理语义。正文未提供测试数据或 benchmark。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15040331,
@@ -9335,13 +9528,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:39:20",
-      "summary": "",
+      "summary": "在 include/linux/bpf_unwind.h 及异常表生成路径中，bpf_call_cb() 新增 kind 参数，并通过 BPF_CB_PAD_OFF/BPF_CB_CANCEL_OFF 双入口桩区分回调从 unwind_exit 或 cancel_exit 返回；bpf_unwind_leave(kind) 据此选择 unwind_goto 或 bpf_cancel_target() 的跳转目标。x86-64 桩利用 carry flag 在 rcx 生成 kind，使取消流程到达正确 landing pad，避免错误恢复；桩置于行外且 rcx 本就被调用者破坏，helper 无额外运行开销。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15040327,
@@ -9358,13 +9552,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:39:19",
-      "summary": "",
+      "summary": "在内核 BPF 验证器中新增仅供其生成的 BPF_CANCEL_GOTO 与 BPF_CANCEL_EXIT 指令：被调用者因超时、栈耗尽、arena 故障或 bpf_throw() 被取消时，通过 pads.c 留下取消帧并跳回调用者的专用位置，不再进入普通 unwind_goto 的 landing pad。check_jmp_fields() 拒绝用户程序直接使用这两种指令，避免已取消程序继续执行，修正取消与异常展开混淆导致的正确性和安全问题。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15040326,
@@ -9542,13 +9737,15 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:39:11",
-      "summary": "",
+      "summary": "arm64 BPF JIT 在 bpf_jit_comp.c 中移除旧异常边界路径：push_callee_regs() 不再因 bpf_prog 的 exception_boundary 保存 x19-x28，也不再读取 exception_cb。bpf_throw() 现跳转至 landing pad，由各栈帧自行执行 epilogue，landing pad 再按普通子程序调用异常回调，修正影子调用栈上的返回地址处理。因相关标志原本均为 0，生成的原生代码不变，同时精简 JIT 编译逻辑。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15040317,
@@ -9565,13 +9762,15 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:39:10",
-      "summary": "",
+      "summary": "x86-64 BPF JIT 的 emit_prologue() 及相关异常处理路径移除 exception_boundary、exception_cb 和 stack_arg_sp_adjust 的维护：bpf_throw() 改由各栈帧自己的 epilogue 跳转到 landing pad，再像普通子程序调用异常回调，不再由主程序统一保存或恢复 r12、rbx、r13、r14、r15，也不再切换 rsp/rbp。由此删除旧异常边界的生成逻辑，异常展开与栈遍历更直接；补丁说明原生指令语义不变，但未提供 benchmark 或测试数据。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15040316,
@@ -9749,13 +9948,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:39:02",
-      "summary": "",
+      "summary": "kernel/bpf/pads.c 的 find_lock_cands() 扩展全局变量自旋锁候选位置：除变量地址常量外，还调用 find_cands() 收集保存在寄存器或栈槽中的锁地址，并受 BPF_PAD_MAX_CANDS 限制追加到 bpf_pad_place。验证器由此可为一条指令获取多个候选锁生成 landing pad，依据寄存器值确定实际持锁并执行 bpf_res_spin_unlock，避免隐藏槽存储及额外测试，支持按索引选择不同锁。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15040308,
@@ -9772,13 +9972,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:39:01",
-      "summary": "",
+      "summary": "arm64 的 BPF JIT 修改 ex_handler_bpf() 与 bpf_fault_unwind_target()，利用异常表定位 arena 访问末端及 unwind_goto 落地 pad。存在条目时将 PC 跳至 pad，并保留访问前的 R0-R9 和栈状态；无条目时清零目标寄存器并跳过故障指令，使行为与 x86-64 对齐。当前 verifier 尚未生成此类条目，现有程序语义不变。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15040307,
@@ -9887,13 +10088,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:38:56",
-      "summary": "",
+      "summary": "BPF 验证器的 hand_over_refs() 改变静态子程序的引用所有权交接：调用时将 task_struct 等指针引用从调用者栈帧转交被调函数，后者退出时由 landing pad 释放；若引用仍存活并返回，则所有权回到调用者。该机制允许子程序释放调用者传入的引用并保持取消路径可验证，不增加运行时开销，同时更新 verifier 文档。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15040302,
@@ -9933,13 +10135,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:38:54",
-      "summary": "",
+      "summary": "bpf_verifier 的 bpf_pad_plan 将 sections 从 u8 改为 s8，记录各帧进入及离开的 RCU/抢占 section 数量，并新增 outside 与 no_place_atomic 状态。bpf-to-bpf 调用被取消时，landing pad 依据调用时状态恢复 section；涉及可休眠的 release 和迭代器析构时，先退出相关 section 再重新进入，修复调用者 section 状态及隐藏槽位不一致导致的程序校验失败。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15040300,
@@ -9956,13 +10159,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:38:53",
-      "summary": "",
+      "summary": "在内核 bpf/pads.c 的 visit_refs() 中，bpf_verifier.h 的 bpf_pad_plan 新增 no_place 字段；对无栈位或仅存于调用者保存寄存器的 REF_TYPE_PTR，不再直接判定 landing-pad 规划失败，而是记录冲突并使用验证器隐藏槽保存指针。这样 wait() 等可能取消执行、需在 unwind_goto 清理引用的 eBPF 程序可通过验证，并避免引用泄漏，提升验证兼容性与清理正确性。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15040299,
@@ -10140,13 +10344,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:38:45",
-      "summary": "",
+      "summary": "扩展 bpf_verifier 的 landing-pad 资源模型，新增 BPF_PAD_ITER、BPF_PAD_DYNPTR，并用 bpf_pad_ent.rcu 标记 RCU 保护迭代器；取消路径按类型调用 bpf_iter_<type>_destroy()，并用 discard 函数释放环形缓冲区或文件 dynptr，同时校验 bpf_iter_slots_valid_init()，避免迭代器和动态引用泄漏。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15040291,
@@ -10163,13 +10368,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:38:44",
-      "summary": "",
+      "summary": "为 landing pad 增加 BPF_PAD_REF，并让 bpf_reference_state.insn_idx 同时用于泄漏诊断和选择引用释放函数；btf_find_release_kfunc() 按 BTF 类型查找 KF_RELEASE kfunc，规划路径可调用 bpf_sk_release()、bpf_ringbuf_discard()、bpf_obj_drop() 等释放引用。正文说明当前尚未实际为持有引用的帧生成此类 pad。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15040290,
@@ -10186,13 +10392,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:38:43",
-      "summary": "",
+      "summary": "通过 bpf_subprog_info.did_unwind 与 bpf_verifier_env.pads_late 记录全局子程序的延迟 unwind 状态；全局子程序被 may_goto 取消时向调用链传播标记并重启验证轮次，使调用者获得 unwind_exit，生成 unwind_goto 和 landing pad，从而允许取消普通 C 全局子程序，避免调用可取消子程序时被拒绝。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15040289,
@@ -10209,13 +10416,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:38:42",
-      "summary": "",
+      "summary": "新增 BPF_SITE_CALL 与 BPF_CONFLICT_CANNOT_UNWIND；验证器发现被调用子程序以 unwind_exit 返回且调用点缺少 unwind_goto 时，将其作为可取消站点，生成 unwind_goto 和调用者 landing pad。bpf_pad_for_each_callee() 遍历被调函数，使取消路径能跨调用栈传播并释放调用帧资源，修复 map_value_or_null 等非法访问。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15040288,
@@ -10232,13 +10440,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:38:41",
-      "summary": "",
+      "summary": "landing pad 新增 BPF_PAD_IRQ、BPF_PAD_RES_LOCK、BPF_PAD_RES_LOCK_IRQ、BPF_PAD_SPIN_LOCK 资源类，并在 bpf_reference_state 中记录资源来源；验证器依据公共存活位置生成 bpf_spin_unlock、锁释放及 bpf_local_irq_restore() 调用。仅当所有路径持有相同资源、顺序一致且位置可共享时生成，避免遗留自旋锁或未恢复 IRQ 状态。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15040287,
@@ -10255,13 +10464,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-01T04:38:40",
-      "summary": "",
+      "summary": "为 BPF 验证器引入 landing-pad 框架，新增 BPF_SITE_GUARD、BPF_SITE_RECURSION、BPF_PAD_RCU、BPF_PAD_PREEMPT 及冲突类型；验证器在 may_goto 取消点生成退出代码，调用 bpf_rcu_read_unlock() 或 bpf_preempt_enable() 释放状态后执行 unwind_exit，使持有 RCU 读锁或抢占禁用状态的程序可被安全取消。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15040286,
@@ -10584,6 +10794,69 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15039608,
+      "title": "[net,v2,3/3] ice: fix computation of ETF timestamps for E830",
+      "url": "https://lore.kernel.org/r/20261201005258.1323948-4-anthony.l.nguyen@intel.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261201005258.1323948-4-anthony.l.nguyen@intel.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261201005258.1323948-4-anthony.l.nguyen@intel.com/mbox/",
+      "hash": "bc13434401c902fe56a5f5262c6524bb22344053",
+      "commitRef": "8ee8f5426b95c505f682a0d742d5aa5e85cbc3bc",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tony Nguyen",
+      "date": "2026-12-01T00:52:56",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15039607,
+      "title": "[net,v2,2/3] ice: remove redundant cross-timestamp PTP command",
+      "url": "https://lore.kernel.org/r/20261201005258.1323948-3-anthony.l.nguyen@intel.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261201005258.1323948-3-anthony.l.nguyen@intel.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261201005258.1323948-3-anthony.l.nguyen@intel.com/mbox/",
+      "hash": "582ef31733267ea28564db65349bb3796f8b883b",
+      "commitRef": "7a1eb6afe95a67f9d2be8ef75d74dfbfd0673672",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tony Nguyen",
+      "date": "2026-12-01T00:52:55",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15039606,
+      "title": "[net,v2,1/3] ice: ptp: serialize E825 PHY timer start with PTP lock and incval",
+      "url": "https://lore.kernel.org/r/20261201005258.1323948-2-anthony.l.nguyen@intel.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261201005258.1323948-2-anthony.l.nguyen@intel.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261201005258.1323948-2-anthony.l.nguyen@intel.com/mbox/",
+      "hash": "33f1bdf2182f1a60dc79ff2984d84c3a2ba9e6b4",
+      "commitRef": "70ea58b036c23f3a0410e52df8b6431b5627438c",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tony Nguyen",
+      "date": "2026-12-01T00:52:54",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15039609,
       "title": "[net,v3] vsock: only undo SS_CONNECTING when connect() fails",
       "url": "https://lore.kernel.org/r/20261130-vsock-connect-close-v3-1-7a9abc4e3474@meta.com",
@@ -10598,6 +10871,27 @@
       "state": "accepted",
       "submitter": "Bobby Eshleman",
       "date": "2026-12-01T00:52:53",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15039546,
+      "title": "[net] net: ethernet: mtk_eth_soc: reset dma_addr for every RX",
+      "url": "https://lore.kernel.org/r/patch-d7f0fb2678768cc97f1e9fb7ff0a27b5@loljews.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/patch-d7f0fb2678768cc97f1e9fb7ff0a27b5@loljews.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/patch-d7f0fb2678768cc97f1e9fb7ff0a27b5@loljews.com/mbox/",
+      "hash": "d5cd2bb0699678f45970bbc41ea1fcc461a8521d",
+      "commitRef": "62a62abea3150f4ada4bda942e5b520a3c54dad1",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Sandeep Haemoon",
+      "date": "2026-11-30T23:16:10",
       "summary": "",
       "tags": [],
       "relevance": "low",
@@ -11499,6 +11793,132 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15037942,
+      "title": "[net,v2] octeontx2-pf: propagate ME IRQ registration failures",
+      "url": "https://lore.kernel.org/r/20261130134151.1412009-1-zihengw03@163.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130134151.1412009-1-zihengw03@163.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130134151.1412009-1-zihengw03@163.com/mbox/",
+      "hash": "f5bf0779137e84ed6fb2fc7fb64f0059acd483f9",
+      "commitRef": "89596bb5d15420a9286220c9e6eb54a0cb0f5069",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ziheng Wei",
+      "date": "2026-11-30T13:41:51",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15037076,
+      "title": "[net-next,5/5] net: ethernet: ti: am65-cpsw: Enable 10GBASE-R/XFI mode for J784S4 CPSW9G",
+      "url": "https://lore.kernel.org/r/20261130-v1-aquila-am69-add-xfi-support-v1-5-d2a3ca4f284f@toradex.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130-v1-aquila-am69-add-xfi-support-v1-5-d2a3ca4f284f@toradex.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130-v1-aquila-am69-add-xfi-support-v1-5-d2a3ca4f284f@toradex.com/mbox/",
+      "hash": "c45324841b5aa5f450566388f170a387312b9ba2",
+      "commitRef": "f1960285c9f72fd2644508f16c0173cc4d88cb73",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Leonardo Costa",
+      "date": "2026-11-30T11:02:47",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15037075,
+      "title": "[net-next,4/5] net: ethernet: ti: am65-cpsw: Add PCS for 10GBASE-R ports",
+      "url": "https://lore.kernel.org/r/20261130-v1-aquila-am69-add-xfi-support-v1-4-d2a3ca4f284f@toradex.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130-v1-aquila-am69-add-xfi-support-v1-4-d2a3ca4f284f@toradex.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130-v1-aquila-am69-add-xfi-support-v1-4-d2a3ca4f284f@toradex.com/mbox/",
+      "hash": "ad3c980b2dfba25b84e884513998deaddbbf433b",
+      "commitRef": "ce4a0fb3b210b4887b7a5d893f44077bbc8e7d05",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Leonardo Costa",
+      "date": "2026-11-30T11:02:46",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15037074,
+      "title": "[net-next,3/5] net: ethernet: ti: am65-cpsw: Add 10GBASE-R support",
+      "url": "https://lore.kernel.org/r/20261130-v1-aquila-am69-add-xfi-support-v1-3-d2a3ca4f284f@toradex.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130-v1-aquila-am69-add-xfi-support-v1-3-d2a3ca4f284f@toradex.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130-v1-aquila-am69-add-xfi-support-v1-3-d2a3ca4f284f@toradex.com/mbox/",
+      "hash": "63cf9d2f8dec1541e11a13b02b2b66aebcad78b9",
+      "commitRef": "cf21641edfa8de6a2b0b8d60a11c930d08842ee8",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Leonardo Costa",
+      "date": "2026-11-30T11:02:45",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15037073,
+      "title": "[net-next,2/5] net: ethernet: ti: am65-cpsw: advertise asymmetric pause support",
+      "url": "https://lore.kernel.org/r/20261130-v1-aquila-am69-add-xfi-support-v1-2-d2a3ca4f284f@toradex.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130-v1-aquila-am69-add-xfi-support-v1-2-d2a3ca4f284f@toradex.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130-v1-aquila-am69-add-xfi-support-v1-2-d2a3ca4f284f@toradex.com/mbox/",
+      "hash": "dcd5abae5dfcd4bfa09f0b1d980f3c78398305d3",
+      "commitRef": "b2f020d7d7b9aa467dff8a3a3e6b0dd3ae8da847",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Leonardo Costa",
+      "date": "2026-11-30T11:02:44",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15037072,
+      "title": "[net-next,1/5] phy: ti: gmii-sel: Add 10GBASE-R mode for J784S4",
+      "url": "https://lore.kernel.org/r/20261130-v1-aquila-am69-add-xfi-support-v1-1-d2a3ca4f284f@toradex.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130-v1-aquila-am69-add-xfi-support-v1-1-d2a3ca4f284f@toradex.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130-v1-aquila-am69-add-xfi-support-v1-1-d2a3ca4f284f@toradex.com/mbox/",
+      "hash": "87b78703a30d82466cb905fa2263dbe445ac3159",
+      "commitRef": "1182ca9352bff5a8fad3cf20755a64315689ea85",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Leonardo Costa",
+      "date": "2026-11-30T11:02:43",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15036913,
       "title": "[net-next,v3,2/2] net: stmmac: dwmac-motorcomm: support Wake-on-LAN from S5",
       "url": "https://lore.kernel.org/r/20261130101700.1715598-3-magnusleatti@kernelriot.com",
@@ -11534,6 +11954,90 @@
       "state": "accepted",
       "submitter": "Magnus Leatti",
       "date": "2026-11-30T10:16:59",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15036875,
+      "title": "[net-next,v3,2/2] net: phy: motorcomm: add missing trigger link for YT8521",
+      "url": "https://lore.kernel.org/r/20261130100001.3346131-2-amadeus@jmu.edu.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130100001.3346131-2-amadeus@jmu.edu.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130100001.3346131-2-amadeus@jmu.edu.cn/mbox/",
+      "hash": "68cb58c1ad571d934bef2eaaef162146e5189266",
+      "commitRef": "fc7d785078047065bf1305e16433830d0628c3c0",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Chukun Pan",
+      "date": "2026-11-30T10:00:01",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15036874,
+      "title": "[net-next,v3,1/2] net: phy: motorcomm: add led_brightness_set for YT8521",
+      "url": "https://lore.kernel.org/r/20261130100001.3346131-1-amadeus@jmu.edu.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130100001.3346131-1-amadeus@jmu.edu.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130100001.3346131-1-amadeus@jmu.edu.cn/mbox/",
+      "hash": "9b7f912f01bf6c764fcbba7aa4f42e478c9b4b54",
+      "commitRef": "6c90507b3daa36bf7244ec040b6f5ca0082b97c4",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Chukun Pan",
+      "date": "2026-11-30T10:00:00",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15036729,
+      "title": "[net,v2] net: lapb: fix uninitialized stack frame fields in lapb_decode()",
+      "url": "https://lore.kernel.org/r/20261130-lapb-decode-v2-1-d441aa763c33@dev.tdt.de",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130-lapb-decode-v2-1-d441aa763c33@dev.tdt.de/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130-lapb-decode-v2-1-d441aa763c33@dev.tdt.de/mbox/",
+      "hash": "52a51212169d6cb88991ab3d9414a1e27916b09b",
+      "commitRef": "1c00543eebafdbf9da88c929ebe9debfef714c99",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Martin Schiller",
+      "date": "2026-11-30T09:00:43",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15036714,
+      "title": "[net] net: team: wait for RCU grace period before rehashing tx ports",
+      "url": "https://lore.kernel.org/r/179602873965.13688.342290887566008585@126.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179602873965.13688.342290887566008585@126.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179602873965.13688.342290887566008585@126.com/mbox/",
+      "hash": "daaea6d8ab66635865cf927483b3df666e70180f",
+      "commitRef": "9a8d0f5d720c26f329ef5da825dd0b546d5b66f9",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Bilal Hashim",
+      "date": "2026-11-30T08:52:19",
       "summary": "",
       "tags": [],
       "relevance": "low",
@@ -11585,6 +12089,50 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15036491,
+      "title": "[net] net: airoha: deinit PPE on offload setup failures",
+      "url": "https://lore.kernel.org/r/20261130074419.98169-1-zhiqizhangg@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130074419.98169-1-zhiqizhangg@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130074419.98169-1-zhiqizhangg@gmail.com/mbox/",
+      "hash": "8e56384906a9f1e0761b8007bcf2a31aad0e88a5",
+      "commitRef": "89f37b2eb0907f2db78743753e0c78bb641775cb",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Zhiqi Zhang",
+      "date": "2026-11-30T07:44:19",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15036485,
+      "title": "[net] net: dpaa2-eth: recycle XDP_TX buffers on partial enqueue",
+      "url": "https://lore.kernel.org/r/20261130074406.98151-1-zhiqizhangg@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130074406.98151-1-zhiqizhangg@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130074406.98151-1-zhiqizhangg@gmail.com/mbox/",
+      "hash": "0586207c21edb3ab323e3ebd8918635b14b19585",
+      "commitRef": "34039135b164894fa64590824015c6defcd9577d",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Zhiqi Zhang",
+      "date": "2026-11-30T07:44:06",
+      "summary": "",
+      "tags": [
+        "XDP"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15036318,
       "title": "[net-next] net: dsa: tag_netc: improve log printing in netc_rcv()",
       "url": "https://lore.kernel.org/r/20261130070919.2250959-1-wei.fang@oss.nxp.com",
@@ -11601,6 +12149,92 @@
       "date": "2026-11-30T07:09:19",
       "summary": "",
       "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15036020,
+      "title": "[net,v3,1/1] netdevsim: fix the inverted queue count check in flow control",
+      "url": "https://lore.kernel.org/r/179601706910.5004018.0001.158406812152456751@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179601706910.5004018.0001.158406812152456751@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179601706910.5004018.0001.158406812152456751@gmail.com/mbox/",
+      "hash": "7915cd63b67d36bd243b3cecf1dc1976adeb5d00",
+      "commitRef": "d61ae230f2f0abf745283676f206950e8e545bf8",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Kyuwon Cho",
+      "date": "2026-11-30T05:56:50",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15036019,
+      "title": "[net,v2,3/3] ip6_gre: return the full header length from ip6gre_header()",
+      "url": "https://lore.kernel.org/r/d44228785f9c0173d8671caa36b9c551075e2c8c.1795755931.git.kyuwoncho18@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/d44228785f9c0173d8671caa36b9c551075e2c8c.1795755931.git.kyuwoncho18@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/d44228785f9c0173d8671caa36b9c551075e2c8c.1795755931.git.kyuwoncho18@gmail.com/mbox/",
+      "hash": "04556f2990795111b4fa57913dc1e141f9cd4d2b",
+      "commitRef": "52c4864252b005693930fad3b4596be78ccee930",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Kyuwon Cho",
+      "date": "2026-11-30T05:56:17",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15036018,
+      "title": "[net,v2,2/3] ip6_gre: clear the optional GRE fields in ip6gre_header()",
+      "url": "https://lore.kernel.org/r/17e06d085fe6b995d91ebea6e46965820acfcb52.1795755931.git.kyuwoncho18@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/17e06d085fe6b995d91ebea6e46965820acfcb52.1795755931.git.kyuwoncho18@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/17e06d085fe6b995d91ebea6e46965820acfcb52.1795755931.git.kyuwoncho18@gmail.com/mbox/",
+      "hash": "c1638befdcacb8e3e66af5017b2b4934f2336549",
+      "commitRef": "aac2d3a2eb42e55f0e13e42c1d093600a1ef81d4",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Kyuwon Cho",
+      "date": "2026-11-30T05:56:16",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15036017,
+      "title": "[net,v2,1/3] ip_gre: clear the optional GRE fields in ipgre_header()",
+      "url": "https://lore.kernel.org/r/f47cbe20b0581760174e281f0b457d2cd8f57337.1795755931.git.kyuwoncho18@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/f47cbe20b0581760174e281f0b457d2cd8f57337.1795755931.git.kyuwoncho18@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/f47cbe20b0581760174e281f0b457d2cd8f57337.1795755931.git.kyuwoncho18@gmail.com/mbox/",
+      "hash": "a7a576f845ae77a5af2814995500923212139f6c",
+      "commitRef": "480e4c7108fbb9f6487ccaf7d3ca1b7cbfbb3224",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Kyuwon Cho",
+      "date": "2026-11-30T05:56:15",
+      "summary": "",
+      "tags": [
+        "TCP/IP"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -11670,6 +12304,138 @@
       "tags": [
         "XDP"
       ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15035688,
+      "title": "[net,3/3] ipv6: raw: revalidate flowlabel after ancillary data",
+      "url": "https://lore.kernel.org/r/c91c0e8850d0befbd088e68165e52c83b39eb715.1795693858.git.caoruide123@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/c91c0e8850d0befbd088e68165e52c83b39eb715.1795693858.git.caoruide123@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/c91c0e8850d0befbd088e68165e52c83b39eb715.1795693858.git.caoruide123@gmail.com/mbox/",
+      "hash": "091570d340aabad0629510dc9f229e5b6d61f77c",
+      "commitRef": "0240cf9464ce6afaa5dcf661e17c113bd05b4860",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ren Wei",
+      "date": "2026-11-30T03:02:22",
+      "summary": "",
+      "tags": [
+        "TCP/IP"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15035687,
+      "title": "[net,2/3] ipv6: udp: revalidate flowlabel after ancillary data",
+      "url": "https://lore.kernel.org/r/9aaca54ab8555a48300d2847a02520694fd4bcbc.1795693858.git.caoruide123@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/9aaca54ab8555a48300d2847a02520694fd4bcbc.1795693858.git.caoruide123@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/9aaca54ab8555a48300d2847a02520694fd4bcbc.1795693858.git.caoruide123@gmail.com/mbox/",
+      "hash": "35825301cd8ce2bf57e9378135f4935669d5b09e",
+      "commitRef": "3a2fdc77a6885bc602d4664b327e8f07aa7ff88a",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ren Wei",
+      "date": "2026-11-30T03:02:21",
+      "summary": "",
+      "tags": [
+        "TCP/IP"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15035682,
+      "title": "[net,1/3] l2tp: revalidate IPv6 flowlabel after ancillary data",
+      "url": "https://lore.kernel.org/r/01d770713a6fd42467f0d955a556149632bb9c4e.1795693858.git.caoruide123@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/01d770713a6fd42467f0d955a556149632bb9c4e.1795693858.git.caoruide123@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/01d770713a6fd42467f0d955a556149632bb9c4e.1795693858.git.caoruide123@gmail.com/mbox/",
+      "hash": "2e5d0201149187b653cf8302da7867ef19b0e2b0",
+      "commitRef": "10c7df771b6088f0fd19aaf167e9bef247b2bdc1",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ren Wei",
+      "date": "2026-11-30T03:02:20",
+      "summary": "",
+      "tags": [
+        "TCP/IP"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15035337,
+      "title": "[net,3/3] selftests: tc-testing: check the echoed matchall and cgroup add",
+      "url": "https://lore.kernel.org/r/20261130004241.4025907-4-dave.seddon.ca@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130004241.4025907-4-dave.seddon.ca@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130004241.4025907-4-dave.seddon.ca@gmail.com/mbox/",
+      "hash": "62e0ddb9c0c8758b2a2b4e1d078c18a77e7e7b4b",
+      "commitRef": "714c569c7d239caef2fb71634e036b334d8592f1",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Dave Seddon",
+      "date": "2026-11-30T00:42:41",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15035336,
+      "title": "[net,2/3] net/sched: cls_cgroup: return the new filter from cls_cgroup_change()",
+      "url": "https://lore.kernel.org/r/20261130004241.4025907-3-dave.seddon.ca@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130004241.4025907-3-dave.seddon.ca@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130004241.4025907-3-dave.seddon.ca@gmail.com/mbox/",
+      "hash": "bdc04b208bf913376bbcbb4bd08f33ff9a8bac39",
+      "commitRef": "8dff40e7d68d9b5b93c47b97c7ff37843903ded3",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Dave Seddon",
+      "date": "2026-11-30T00:42:40",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15035335,
+      "title": "[net,1/3] net/sched: cls_matchall: return the new filter from mall_change()",
+      "url": "https://lore.kernel.org/r/20261130004241.4025907-2-dave.seddon.ca@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130004241.4025907-2-dave.seddon.ca@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261130004241.4025907-2-dave.seddon.ca@gmail.com/mbox/",
+      "hash": "98fb720e5d51388dc12725132034aca2b47bf589",
+      "commitRef": "951a67a0612e26e435a979099e27e317cb7f3f43",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Dave Seddon",
+      "date": "2026-11-30T00:42:39",
+      "summary": "",
+      "tags": [],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
