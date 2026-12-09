@@ -1,12 +1,12 @@
 {
   "date": "2026-12-08",
-  "fetchedAt": "2026-12-09T01:39:51+0800",
+  "fetchedAt": "2026-12-09T11:14:14+0800",
   "totals": {
-    "inReview": 463,
-    "merged": 81,
+    "inReview": 459,
+    "merged": 85,
     "rfc": 77,
-    "aiSummaries": 107,
-    "excerpts": 437
+    "aiSummaries": 129,
+    "excerpts": 415
   },
   "inReview": [
     {
@@ -72,11 +72,14 @@
       "state": "rfc",
       "submitter": "Gleb Pesin",
       "date": "2026-12-08T15:46:09",
-      "summary": "From: Gleb Pesin <dormancygrace@gmail.com> The MT7620 conduit only reports software interface counters. Its CPU GDM1 MIB uses different offsets from NETSYS, so the generic hardware statistics path would read unrelated registers, and the switch port MIB does not account for frames the frame engine drops for checksum or length errors. Add the twelve CPU GDM1 counters to ethtool: bytes, packets, TX s…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "mtk_eth_soc 为 MT7620 CPU GDM1 新增12项 MIB 统计，映射至 struct mtk_hw_stats，并在统计锁下将读后清零的32位寄存器累计为64位计数。接口打开时每秒轮询，以锁串行化 ethtool 读取；关闭或强制复位前取消并排空工作线程，DMA关闭及复位期间返回缓存值，避免误读NETSYS寄存器，并补足校验和、长度等硬件丢帧的可观测性。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15067602,
@@ -202,11 +205,14 @@
       "state": "new",
       "submitter": "Claudiu Manoil",
       "date": "2026-12-08T15:31:49",
-      "summary": "On ENETC v4 devices with a hardware coherent interconnect (currently only S32N7), a VSI FLR loads the Station Interface Buffer Cache Attribute Register (SIBCAR) and the Station Interface Command Cache Attribute Register (SICCAR) with the reset values from the register map. It should load them from the corresponding IERB registers (EaBCAR and EaCAR). These registers define the cache attributes of t…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "ENETC v4 VF 的 enetc_pci_probe() 会识别目标设备，跳过初始 pcie_flr() 并先读取 SIBCAR，执行 VSI FLR 时保存和恢复 PCI 配置空间；enetc_configure_si() 随后通过 enetc_si->cache_attr 将属性写回 SIBCAR 与 SICCAR。错误复位会使 VF 的 DMA 属性与一致性互连不匹配并导致传输失效，该处理不影响非一致性硬件。",
+      "tags": [
+        "驱动",
+        "虚拟化"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15067484,
@@ -589,11 +595,14 @@
       "state": "rfc",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-08T14:44:51",
-      "summary": "Multithreaded userspace daemons cannot call setns(CLONE_NEWUSER) or safely mutate process-wide filesystem state in place before spawning a child into a target namespace set. Add CLONE_INTO_RUNFD and struct clone_args.runfd (CLONE_ARGS_SIZE_VER3) to spawn a child process directly into a run whose root mount has been installed. Transition the run from RUNFD_NEW through RUNFD_STARTING to RUNFD_RUNNIN…",
-      "tags": [],
+      "summary": "改动集中在 clone3 的进程创建与命名空间语义：新增 clone_args.runfd，引入 RUNFD_NEW/STARTING/RUNNING 状态及并发进入等待机制；copy_process() 后提交 time namespace vvar，fs_struct 改为按目标根路径独立分配，并调整凭据、权限和 PIDNS_ADDING 检查。正文未涉及 sk_buff、socket、路由、Netfilter、eBPF/XDP 或网络驱动，因此不属于 Linux 内核网络子系统。",
+      "tags": [
+        "容器网络",
+        "Linux内核网络"
+      ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15067272,
@@ -652,11 +661,14 @@
       "state": "rfc",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-08T14:44:48",
-      "summary": "Runs start with fresh namespaces, but sidecars and other workloads may need to share a namespace with the caller or with a separate run. Add RUNFD_SHARE_NSFD to replace a cgroup, IPC, UTS, network, or time namespace with a supplied nsfs file descriptor before bootstrap. Require CAP_SYS_ADMIN in the run's user namespace and, for a foreign namespace, in its owning user namespace. Mediate every expli…",
-      "tags": [],
+      "summary": "改动集中在 runfd 的命名空间共享机制：新增 runfd_get_nsproxy() 稳定维护命名空间集合，并允许在启动前通过 nsfs 文件描述符替换 cgroup、IPC、UTS、网络或时间命名空间，同时接入 Landlock namespace use 钩子并校验权限。虽涉及网络命名空间，但未修改 TCP/IP、路由、防火墙、网络驱动等网络子系统逻辑。",
+      "tags": [
+        "容器网络",
+        "Linux内核网络"
+      ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15067132,
@@ -673,11 +685,14 @@
       "state": "rfc",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-08T14:44:47",
-      "summary": "Standalone namespace operations such as NS_SET_IDMAP and move_mount(..., MOVE_MOUNT_T_MNTNS) operate on nsfs file descriptors, requiring a way to obtain member namespace fds from a run file descriptor before any process has entered it. Add the RUNFD_GET_NSFD ioctl to open an O_CLOEXEC nsfs file descriptor for a requested member namespace when the caller holds CAP_SYS_ADMIN in the run's user namesp…",
-      "tags": [],
+      "summary": "kernel/runfd.c 新增 RUNFD_GET_NSFD ioctl，可在进程进入 run 命名空间前取得成员命名空间的 O_CLOEXEC nsfs 文件描述符；调用者需具备 run 用户命名空间中的 CAP_SYS_ADMIN，涉及 CLONE_NEWPID 时还要求存在祖先 PID 命名空间及运行中的 init。open_namespace 的声明由 fs/internal.h 移至 include/linux/nsfs.h。改动仅涉及 runfd 与通用命名空间基础设施，未触及网络协议栈、路由、Netfilter 或网络驱动。",
+      "tags": [
+        "容器网络",
+        "虚拟化"
+      ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15067133,
@@ -783,11 +798,14 @@
       "state": "rfc",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-08T14:44:42",
-      "summary": "Landlock checks namespace use in namespace_install, which covers only setns(). Move the check to namespace_use so it covers every path that uses an existing namespace. Signed-off-by: Jarkko Sakkinen <jarkko@kernel.org> ---",
-      "tags": [],
+      "summary": "改动位于 security/landlock/ns.c，将 Landlock 对现有命名空间的权限检查从 namespace_install 移至 namespace_use，使 setns() 之外复用已有命名空间的路径也受约束，并同步更新文档、追踪事件及 ns_test。未触及 TCP/IP、网络数据路径或网络驱动。",
+      "tags": [
+        "容器网络",
+        "Linux内核网络"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15067126,
@@ -804,13 +822,15 @@
       "state": "rfc",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-08T14:44:41",
-      "summary": "namespace_install is called only from setns() and receives the nsset being configured, so policies cannot use it to mediate other ways of using an existing namespace that do not go through setns(). Add a namespace_use hook that takes only the namespace, call it from security_namespace_install() before namespace_install, and mark it sleepable for BPF LSM programs. Signed-off-by: Jarkko Sakkinen <ja…",
+      "summary": "新增 LSM 的 namespace_use(struct ns_common *) 钩子，由 security_namespace_install() 在 namespace_install() 前调用，并在 move_mount_mntns() 跨挂载命名空间时检查；该钩子支持睡眠的 BPF LSM 程序。改动属于通用命名空间访问控制与安全策略机制，并非网络协议栈或网络设备实现。补丁正文未提供测试数据或 benchmark。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "容器网络",
+        "Linux内核网络"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15067125,
@@ -1000,11 +1020,14 @@
       "state": "rfc",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-08T14:44:32",
-      "summary": "ID mappings are set up by writing text to /proc/<pid>/uid_map and its siblings. This requires a live task inside the namespace, and the capabilities are checked against whoever opened the proc file. As a result, an unprivileged process cannot pass its user namespace to a privileged mapping helper. Add NS_SET_IDMAP to validate the requested UID, GID and project ID maps before installing any of them…",
-      "tags": [],
+      "summary": "改动位于用户命名空间与 nsfs ioctl 路径：新增通过用户命名空间文件描述符提交 UID、GID 及 project ID 映射的接口，并在安装前校验映射和调用者权限；失败时不改变现有映射及 setgroups 策略。该内容不涉及 TCP/IP、eBPF、XDP、Netfilter、路由、网桥或网络驱动。",
+      "tags": [
+        "容器网络",
+        "Linux内核网络"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15067117,
@@ -1021,11 +1044,14 @@
       "state": "rfc",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-08T14:44:31",
-      "summary": "map_write() and its permission helpers validate extent ranges, check root and unprivileged self-mappings, translate parent ID ranges, sort extents, and install the resulting map inline for procfs text writes, preventing non-procfs callers from reusing the same validation and commit path. Extract idmap_maps_root(), unpriv_idmap_permitted(), validate_and_insert_extent(), free_new_idmap(), resolve_ne…",
-      "tags": [],
+      "summary": "补丁正文重构用户命名空间的 uid_gid_map 写入流程，抽取范围校验、映射解析与提交辅助函数，并统一 nr_extents 的发布与读取协议；同时修正扩展数量上限检查时机。该改动不涉及 TCP/IP、eBPF、XDP、Netfilter、路由、网桥或网络驱动。",
+      "tags": [
+        "Linux内核网络",
+        "容器网络"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15067094,
@@ -1042,11 +1068,14 @@
       "state": "new",
       "submitter": "Yuqi Xu",
       "date": "2026-12-08T14:36:39",
-      "summary": "ovs_ct_limit_exit_start() returns the detached RCU pointer through void *, so rcu_replace_pointer() has to convert struct ovs_ct_limit_info * to void *.  sparse reports that conversion as an incompatible initializer because the macro types its temporary from the replacement argument. Return the real pointer type from ovs_ct_limit_exit_start() and take the same type in ovs_ct_limit_exit_finish(), i…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 net/openvswitch/conntrack.c 中，将 ovs_ct_limit_exit_start() 的返回值由 void * 改为 struct ovs_ct_limit_info *，并使 ovs_ct_limit_exit_finish() 直接接收 const struct ovs_ct_limit_info *，移除 void * 转换。这样 rcu_replace_pointer() 的临时指针可保持真实类型，消除 Sparse 指出的不兼容初始化告警，同时保持 CT limit 信息的 RCU 拆除流程及 use-after-free 防护行为不变。",
+      "tags": [
+        "Netfilter",
+        "网桥"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15067043,
@@ -1128,7 +1157,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Toke Høiland-Jørgensen",
       "date": "2026-12-08T13:59:39",
       "summary": "Add a new subtest to the token prog_test which attaches an fentry program to a module function. This requires libbpf to read the module BTF information using a bpf_token, which is only possible with the fixes in the previous commits. Signed-off-by: Toke Høiland-Jørgensen <toke@toke.dk> ---",
@@ -1151,7 +1180,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Toke Høiland-Jørgensen",
       "date": "2026-12-08T13:59:38",
       "summary": "在 tools/testing/selftests/bpf/prog_tests/token.c 中，userns_obj_priv_freplace_setup() 新增 fr_token 参数；禁用令牌时将 bpf_object_open_opts.bpf_token_path 设为空串，再调用 priv_freplace_prog__open_opts()，显式阻止 libbpf 在对象创建时自动加载 token fd。后续测试移除冗余的 bpf_object__prepare() 并修正注释，避免依赖旧加载时序，保证用户命名空间下 BPF freplace 场景验证正确。",
@@ -1175,16 +1204,17 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Toke Høiland-Jørgensen",
       "date": "2026-12-08T13:59:37",
-      "summary": "When loading module BTF, libbpf will iterate through the available BTF IDs in the kernel and try to load them. This fails inside a user namespace because of missing permissions. The kernel now supports passing in a bpf_token to BPF_BTF_GET_NEXT_ID, so amend the iteration to pass in a token if it exists. Passing in the token doesn't work on older kernels, but if we have a valid token fd we know we…",
+      "summary": "libbpf 的 load_module_btfs() 改用 bpf_get_next_id_opts() 遍历模块 BTF，并将 bpf_object 的 token_fd 通过 BPF_F_TOKEN_FD 传入 BPF_BTF_GET_NEXT_ID，使用户命名空间内可按令牌获取 BTF。旧内核拒绝令牌并返回 EINVAL 时，代码按 EPERM 路径跳过模块 BTF 加载且返回成功，避免权限错误并保持兼容。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15066969,
@@ -1198,7 +1228,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Toke Høiland-Jørgensen",
       "date": "2026-12-08T13:59:36",
       "summary": "We need the automatically acquired bpf_token to be available for BTF access when setting an attach target, so make bpf_object_prepare_token() be idempotent and add an additional call for it in bpf_program__set_attach_target(). To avoid the move re-instating the token fd into a generated loader, clear the token fd in bpf_object__gen_loader() if it has been set. Signed-off-by: Toke Høiland-Jørgensen…",
@@ -1221,7 +1251,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Toke Høiland-Jørgensen",
       "date": "2026-12-08T13:59:35",
       "summary": "Add an opts-based generic variant of the bpf_*_get_next_id() functions which allow passing in a token fd to add to the bpf() syscall. We reuse the bpf_get_fd_by_id_opts for this to mirror the kernel API, and keep it to one function which also takes the command as a parameter. Signed-off-by: Toke Høiland-Jørgensen <toke@toke.dk> ---",
@@ -1244,7 +1274,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Toke Høiland-Jørgensen",
       "date": "2026-12-08T13:59:34",
       "summary": "The BPF_*_GET_NEXT_ID commands are currently restricted to system-wide CAP_SYS_ADMIN, but iterating the objects themselves is not actually an administrator-only operation, so this seems overly restrictive. In particular, being able to walk the BTF IDs is necessary for libbpf to attach to functions in modules. So the CAP_SYS_ADMIN restriction prevents some BPF applications from working with permiss…",
@@ -1571,11 +1601,14 @@
       "state": "new",
       "submitter": "Christian Marangi",
       "date": "2026-12-08T13:48:57",
-      "summary": "Introduce internal handling of PCS for phylink. This is an alternative way to .mac_select_pcs that moves the selection logic of the PCS entirely to phylink with the usage of the supported_interfaces bitmap in the PCS struct. A MAC using internal PCS handling should provide a callback to fill the available PCS in .fill_available_pcs in phylink_config and set .num_possible_pcs to the number of eleme…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 drivers/net/phy/phylink.c 中为 phylink_config 新增 fill_available_pcs 回调、num_possible_pcs 与 pcs_interfaces；phylink_create() 分配 PCS 数组并建立 pcs_list，依据 MAC 位图及 PCS 的 supported_interfaces 重建支持模式。新增全局所有权互斥锁并用 rcu_assign_pointer 关联 PCS，统一创建失败与销毁路径，解除关联后等待 RCU 宽限期再释放，避免重复挂载、并发竞态和悬空引用。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15066870,
@@ -1795,11 +1828,15 @@
       "state": "new",
       "submitter": "Yuqi Xu",
       "date": "2026-12-08T12:21:12",
-      "summary": "rcu_replace_pointer() derives the type of its temporary from the replacement argument.  Passing NULL makes that void *, while the old value is a struct ovs_ct_limit_info *, so sparse reports an incompatible initializer.  Cast the typed NULL so the macro keeps the pointer type. Fixes: 403f96c32c9e (\"openvswitch: Fix CT limit teardown use-after-free\") Reported-by: kernel test robot <lkp@intel.com> C…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 net/openvswitch/conntrack.c 的 ovs_ct_limit_exit_start() 中，将传给 rcu_replace_pointer() 的空指针显式转换为 struct ovs_ct_limit_info *，确保 ovs_net->ct_limit_info 在 RCU teardown 替换时保持一致的指针类型。该修改消除 sparse 报告的 incompatible initializer 告警，不改变实际替换与释放逻辑，并保证 conntrack limit 拆卸流程顺利通过构建检查。",
+      "tags": [
+        "Netfilter",
+        "虚拟化",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15066559,
@@ -1816,11 +1853,14 @@
       "state": "new",
       "submitter": "Yuanfu Xie",
       "date": "2026-12-08T12:20:18",
-      "summary": "pc300_pci_init_one() requests the shared interrupt line before the ports are initialized: request_irq(pdev->irq, sca_intr, IRQF_SHARED, \"pc300\", card) is at drivers/net/wan/pc300too.c:414, while spin_lock_init(&port->lock) is at :435 and port->card = card at :444 inside the port loop that starts at :428 (master 292ac9b693fa).  card comes from kzalloc (:303), so port->card is still NULL in this win…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "drivers/net/wan/pc300too.c 将 pc300_pci_init_one() 的 request_irq() 移到端口初始化之后：先完成锁、port->card、sca_init_port() 及 dev->irq 配置，再注册共享中断，避免 sca_intr() 抢先执行时由 disable_intr() 读取 NULL 的 port->card->scabase。KASAN 在 v7.3、探测线程暂停1.5秒时复现了 CPU1 上偏移0x10的空指针读取；调整后消除初始化竞态。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15066558,
@@ -2131,11 +2171,15 @@
       "state": "new",
       "submitter": "Xin Tian",
       "date": "2026-12-08T12:05:28",
-      "summary": "Receive frames on a page pool, and drive both TX and RX completions from a single NAPI poll. Signed-off-by: Xin Tian <tianx@yunsilicon.com> ---",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "为云芯 XSC 以太网驱动新增接收路径：xsc_eth_rx.c 从页池获取接收帧，解析 xsc_cqe 的操作码、错误码、QP 标识及 owner 位，并接入 NAPI；xsc_eth_txrx.c 统一由单次 NAPI poll 驱动 TX/RX 完成，扩展队列配置及 CQE 掩码定义，减少重复轮询并提升收发完成处理效率。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15066507,
@@ -2224,11 +2268,14 @@
       "state": "new",
       "submitter": "Xin Tian",
       "date": "2026-12-08T12:05:14",
-      "summary": "Register the ethernet interface: bind the auxiliary device, read the MAC address from the firmware, program the MTU, and wire up open/close. ndo_start_xmit only drops frames, so the interface is safe to bring up before a data path exists. Signed-off-by: Xin Tian <tianx@yunsilicon.com> ---",
-      "tags": [],
-      "relevance": "low",
+      "summary": "新增 yunsilicon xsc 以太网 net_device 及 PCI auxiliary device 绑定流程，注册发送回调并连接 open/stop、ndo_start_xmit；从固件读取 MAC 地址、配置 MTU，使接口可在数据面尚未完成时安全拉起。当前发送路径直接丢弃帧，避免早期误发，并为后续数据面接入预留驱动框架。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15066503,
@@ -2295,11 +2342,14 @@
       "state": "new",
       "submitter": "Xin Tian",
       "date": "2026-12-08T12:05:05",
-      "summary": "The firmware knows how the function is provisioned: the maximum CQ size, the segment counts, the QP depth, the MAC port and the MSI-X range all come from it, and nothing can be sized before they are known. Read them at probe, and reset the function resources so a rebind starts from a known state. Signed-off-by: Xin Tian <tianx@yunsilicon.com> ---",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 yunsilicon XSC PCI 网络驱动中新增 xsc_caps，保存最大 CQ 数、收发描述符数量、QP 深度及 MSI-X 基址和数量；probe 阶段通过 XSC_CMD_QUERY_HCA_CAP_V1 从固件查询能力，据此确定队列、中断等资源规格，并复位功能资源，使解绑重绑从已知状态启动。命令版本保持低于 V3，以兼容仅由旧版本固件填充 MSI-X 字段的设备，避免错误配置。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15066500,
@@ -2476,11 +2526,15 @@
       "state": "new",
       "submitter": "Piyus Kedia",
       "date": "2026-12-08T11:25:10",
-      "summary": "ieee80211_mesh_build_beacon() reserves ifmsh->ie_len bytes for the mesh setup IEs once, but two helpers copy from them: mesh_add_rsn_ie() copies the RSN IE and mesh_add_vendor_ies() copies everything from the first vendor IE onward.  If the RSN IE comes after a vendor IE, both copy it. The RSN IE is also copied twice when NL80211_MESH_SETUP_IE is longer than 255 bytes, because ifmsh->ie_len is a u…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "将 ieee80211_if_mesh.ie_len 及 mesh_add_vendor_ies()、mesh_add_rsn_ie() 中的长度和偏移改为 size_t，并依据首个 vendor IE 边界仅查找一次 RSN IE，避免 mesh beacon 与 peering 帧重复复制信息元素。修复 u8 偏移在截断元素时回绕造成的越界；511 字节输入曾触发 KASAN slab-out-of-bounds 和 479 字节越界写，提升 mesh 帧构建的内存安全性。",
+      "tags": [
+        "Linux内核网络",
+        "包处理",
+        "驱动"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15066406,
@@ -2519,7 +2573,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Andrea Parri",
       "date": "2026-12-08T11:17:08",
       "summary": "tcp_metrics_hash is shared by all network namespaces, and its readers hold only rcu_read_lock().  When a chain grows past TCP_METRICS_RECLAIM_DEPTH, tcpm_new() reuses the oldest entry in place: it stores the new tcpm_net, then the addresses and the metrics, and clears the TCP Fast Open state last. A lookup running meanwhile can match the entry on its new namespace and addresses, and a TCP_METRICS_…",
@@ -2593,13 +2647,15 @@
       "state": "new",
       "submitter": "Claudiu Beznea",
       "date": "2026-12-08T10:53:19",
-      "summary": "From: Claudiu Beznea <claudiu.beznea.uj@bp.renesas.com> Testing suspend to RAM on RZ/G3S with an SSH connection active led to a crash once (see the stack trace above). The crash was later reproduced by running suspend/resume in a loop with an iperf3 server running and an SSH connection active; it took ~2 hours of testing to reproduce it. ravb_suspend() calls ravb_close() directly, without going th…",
+      "summary": "Renesas RAVB 以太网驱动（drivers/net/ethernet/renesas/ravb_main.c）在 ravb_close() 中新增 netif_tx_disable(ndev)：由于 ravb_suspend() 直接调用 ravb_close() 而绕过 dev_close()，qdisc 仍处于活动状态，ravb_poll() 又会通过 netif_wake_subqueue() 无条件唤醒所服务的 TX 队列，若 NAPI poll 发生在队列停止之后、napi_disable() 之前，队列被重新唤醒，随后到达的报文（如延迟 ACK 定时器触发的 TCP ACK）会进入 ravb_start_xmit()，而此时 ravb_ring_free() 已释放 TX ring，导致 priv->tx_skb[q] 空指针解引用崩溃。修改后先禁用 TX 队列再释放 ring，避免挂起/恢复过程中出现该竞态。",
       "tags": [
+        "驱动",
+        "包处理",
         "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15066238,
@@ -2689,13 +2745,15 @@
       "state": "new",
       "submitter": "Yuansheng Yang",
       "date": "2026-12-08T09:52:27",
-      "summary": "efx_remove_channels() frees efx->xdp_tx_queues without clearing it to NULL, while efx->xdp_tx_queue_count remains num_possible_cpus() and is never cleared. On EF100, ef100_net_stop() calls efx_remove_channels() on every interface down. After a single up/down cycle, any subsequent ETHTOOL_GSTATS query (ethtool -S, which does not require CAP_NET_ADMIN) enters efx_ethtool_get_stats(), observes efx->x…",
+      "summary": "在网络驱动 drivers/net/ethernet/sfc/efx_channels.c 的 efx_remove_channels() 中，kfree(efx->xdp_tx_queues) 后新增 efx->xdp_tx_queues = NULL。该修改清除了已释放的 XDP 发送队列指针，避免接口反复启停或打开失败回滚时 ETHTOOL_GSTATS 访问 tx_packets 造成 slab use-after-free，也防止失败路径二次释放同一队列数组。",
       "tags": [
-        "XDP"
+        "驱动",
+        "XDP",
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15066097,
@@ -2733,14 +2791,15 @@
       "state": "new",
       "submitter": "Vineeth Karumanchi",
       "date": "2026-12-08T09:36:33",
-      "summary": "Add support for TC_SETUP_QDISC_MQPRIO hardware offload, allowing traffic class to queue mapping via the mqprio qdisc. Implement macb_setup_mqprio() which configures TC-to-queue mappings through netdev_set_num_tc() and netdev_set_tc_queue(), and resets them when num_tc is zero. The driver advertises TC_MQPRIO_HW_OFFLOAD_TCS offload level. Add macb_tc_query_caps() to report mqprio capabilities. Sett…",
+      "summary": "macb_main.c 为 Cadence MACB 网卡新增 mqprio 硬件卸载：macb_setup_mqprio() 调用 netdev_set_num_tc()、netdev_set_tc_queue() 配置流量类别到硬件队列映射，macb_tc_query_caps() 上报能力。仅卸载映射；帧抢占、逐 TC 速率整形、bw_rlimit 和通道模式均返回 -EOPNOTSUPP。macb_is_tc_to_queue_priority_ordered() 强制高流量类别映射到高优先级队列，避免错误配置并提升多队列分流效率。",
       "tags": [
         "驱动",
+        "包处理",
         "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15066095,
@@ -2757,13 +2816,14 @@
       "state": "new",
       "submitter": "Vineeth Karumanchi",
       "date": "2026-12-08T09:36:32",
-      "summary": "The MACB_CAPS_QBV capability flag was originally introduced to gate TAPRIO/QBV support. However, GEM IP versions that support QBV also implement multiple TSN clauses. TSN support cannot be reliably detected at runtime because the DCFG1 layout varies across GEM revisions. On newer revisions, bit 1 is exclude_qbv and bit 24 is exclude_cbs. On older revisions, such as GEM r1p6f4, bit 1 denotes SERDES…",
+      "summary": "在 Cadence MACB 以太网驱动中，将能力位 MACB_CAPS_QBV 重命名为 MACB_CAPS_TC，使其覆盖 TAPRIO/QBV 及其他 TSN 流量控制卸载；同时把 NETIF_F_HW_TC 检查从 macb_setup_taprio() 移到 macb_setup_tc()，统一约束所有由该入口分发的卸载类型。由于不同 GEM 版本的 DCFG1 位布局不一致，运行时识别 TSN 不可靠，仍依赖平台能力位。该调整不改变 TAPRIO 现有功能，并避免其他 TSN 卸载绕过硬件能力检查。",
       "tags": [
-        "TCP/IP"
+        "驱动",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15066061,
@@ -5537,93 +5597,6 @@
       "summarySource": "excerpt"
     },
     {
-      "id": 15065000,
-      "title": "[iwl-next,v3,4/4] e1000: disable EEE on a CE4100 PHY under phylink",
-      "url": "https://lore.kernel.org/r/20261207-e1000-phylink-v3-4-c9976c2047b7@telaak.dev",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-e1000-phylink-v3-4-c9976c2047b7@telaak.dev/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-e1000-phylink-v3-4-c9976c2047b7@telaak.dev/mbox/",
-      "hash": "8947f8974f6c5aee5c3049f5ebb9046defed0bb8",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Joseph Telaak",
-      "date": "2026-12-08T00:23:23",
-      "summary": "The MAC has no LPI support. phylink only disables EEE in a PHY when the MAC implements the LPI operations, so the PHY keeps its default EEE advertisement. With EEE negotiated, an RTL8211E blinks its link LED about once a second while the link idles, and a link LED offloaded to the PHY no longer shows the link state. Implement the LPI operations with no LPI capabilities, so that phylink disables EE…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
-    },
-    {
-      "id": 15064999,
-      "title": "[iwl-next,v3,3/4] e1000: attach a CE4100 PHY through phylink",
-      "url": "https://lore.kernel.org/r/20261207-e1000-phylink-v3-3-c9976c2047b7@telaak.dev",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-e1000-phylink-v3-3-c9976c2047b7@telaak.dev/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-e1000-phylink-v3-3-c9976c2047b7@telaak.dev/mbox/",
-      "hash": "cd581295feee30210d43bf7d277f4189247e0948",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Joseph Telaak",
-      "date": "2026-12-08T00:23:22",
-      "summary": "If the device's OF node has a phy-handle, let phylink connect the PHY when the interface is opened; the PHY can be on any bus. The MAC adds no RGMII delays: phy-mode goes to the PHY as is, and the RTL8211E test board runs 1G with rgmii-id. If the node has an \"mdio\" child, register the MAC's MDIO bus with the devices it describes, with a fixed-link as well as a phy-handle. phylink is set up first:…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
-    },
-    {
-      "id": 15064998,
-      "title": "[iwl-next,v3,2/4] e1000: use phylink for a CE4100 fixed link",
-      "url": "https://lore.kernel.org/r/20261207-e1000-phylink-v3-2-c9976c2047b7@telaak.dev",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-e1000-phylink-v3-2-c9976c2047b7@telaak.dev/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-e1000-phylink-v3-2-c9976c2047b7@telaak.dev/mbox/",
-      "hash": "ff2af1387ee87f0ae03def3be60b562a3a553591",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Joseph Telaak",
-      "date": "2026-12-08T00:23:21",
-      "summary": "The CE4100 GbE MAC can be wired straight to a switch port over RGMII. It then has no PHY on its MDIO bus: the PHY scan finds nothing and probe fails. If the device's OF node has a fixed-link, create a phylink instance from the node and let it own the link. The MAC is forced to the speed, duplex and pause phylink resolves, with transmit enabled on link up and disabled on link down; a mutex orders t…",
-      "tags": [
-        "网桥",
-        "驱动"
-      ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
-    },
-    {
-      "id": 15064997,
-      "title": "[iwl-next,v3,1/4] dt-bindings: net: add the Intel CE4100 GbE",
-      "url": "https://lore.kernel.org/r/20261207-e1000-phylink-v3-1-c9976c2047b7@telaak.dev",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-e1000-phylink-v3-1-c9976c2047b7@telaak.dev/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-e1000-phylink-v3-1-c9976c2047b7@telaak.dev/mbox/",
-      "hash": "f94aae975f612351486ac2e2f74da7c20981b089",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Joseph Telaak",
-      "date": "2026-12-08T00:23:20",
-      "summary": "The Gigabit Ethernet MAC of the Intel CE4100 family (CE4100, CE4200, CE5300) is a PCI function, 8086:2e6e, driven by e1000. It has an RGMII interface, which can also run as RMII, and its own MDIO controller. Boards put a PHY on that bus or wire the MAC straight to a switch port, which the device tree describes on the PCI device's node with phy-mode and a phy-handle or a fixed-link. An mdio child n…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
-    },
-    {
       "id": 15064908,
       "title": "[v2,6/6] netxen_nic: convert printk, strcpy, and sprintf to modern helpers",
       "url": "https://lore.kernel.org/r/CAMnMt5YJJwCeDObkwJi2cc7uonqTBXsLz2mATQ7cfdpkbuF1uw@mail.gmail.com",
@@ -5775,8 +5748,8 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "Todd Bert Freed",
+      "state": "changes-requested",
+      "submitter": "Todd Freed",
       "date": "2026-12-07T22:47:26",
       "summary": "Describe PSP associations, and how they differ for the socket and tc use cases. Document the new netlink commands for socket-less PSP, and what userspace must do on key rotation, since the kernel keeps no state for socket-less Rx SPIs. Document the psp tc action, and the flower psp_spi, psp_ver, and psp_dev matches. Add a Statistics section: the existing PSP device stats, the counters of the psp a…",
       "tags": [
@@ -5798,8 +5771,8 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "Todd Bert Freed",
+      "state": "changes-requested",
+      "submitter": "Todd Freed",
       "date": "2026-12-07T22:47:25",
       "summary": "Add / replace / delete / flush psp decap actions, check that associations which don't exist are rejected, and add flower filters matching on psp_spi, psp_ver and psp_dev, out of range psp_ver and psp_dev rejected. The tests of rejected actions match the kernel's extack message, so that they don't pass on tc's own argument checks. tc itself refuses decap with an association, and encap without one,…",
       "tags": [
@@ -5821,8 +5794,8 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "Todd Bert Freed",
+      "state": "changes-requested",
+      "submitter": "Todd Freed",
       "date": "2026-12-07T22:47:24",
       "summary": "A test's dependsOn probe runs as an execute stage command, but before the test's namespace is created. nsPlugin prefixes the command with \"ip netns exec tcut\", which makes it fail. The tests which require nsPlugin and probe tc's help output are therefore skipped currently: the mirred blockid tests and the tunnel_key nofrag test. Probes are meant to check what tc and the kernel support, not anythin…",
       "tags": [
@@ -5845,8 +5818,8 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "Todd Bert Freed",
+      "state": "changes-requested",
+      "submitter": "Todd Freed",
       "date": "2026-12-07T22:47:23",
       "summary": "Encap on ingress isn't supported: the action drops the packet. Verify it on traffic of a client behind a veth, with encap on the veth's ingress: forwarded, the packets must not reach the remote in clear text, and to a local address, they must not reach the local socket. data_tc_encap_routed  routed packets are dropped by encap, IPv4 and IPv6 data_tc_encap_local   so are packets to a local address…",
       "tags": [
@@ -5870,8 +5843,8 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "Todd Bert Freed",
+      "state": "changes-requested",
+      "submitter": "Todd Freed",
       "date": "2026-12-07T22:47:22",
       "summary": "Cover the socket-less PSP commands and the tc psp action. The data path tests connect a plain local TCP socket to a PSP socket of the responder, and give the local side PSP with tc and socket-less PSP: on ingress, flower psp_spi, psp_ver and psp_dev match what was decrypted with the local Rx SPI, and psp decap removes its PSP state; on egress, psp encap attaches the Tx association to the socket's…",
       "tags": [
@@ -5895,8 +5868,8 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "Todd Bert Freed",
+      "state": "changes-requested",
+      "submitter": "Todd Freed",
       "date": "2026-12-07T22:47:21",
       "summary": "Add a flow dissector key filled from the PSP Rx state (SKB_EXT_PSP) the device attached to a decrypted packet, and corresponding flower matches: the SPI the packet was decrypted with (psp_spi, with a mask), the PSP version (psp_ver), and the ID of the PSP device which decrypted it (psp_dev). For example, to take the packets of one Rx SPI (allocated with rx-spi-alloc), and remove their PSP state so…",
       "tags": [
@@ -5919,8 +5892,8 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "Todd Bert Freed",
+      "state": "changes-requested",
+      "submitter": "Todd Freed",
       "date": "2026-12-07T22:47:20",
       "summary": "A packet given a PSP association by act_psp encap must be transmitted on the main netdev of the association's PSP device, which encrypts it; the transmit path drops it anywhere else. mirred and bpf_redirect() can also send it from egress to ingress, where it never reaches those checks. That isn't a supported use of encap: the packet would be delivered locally rather than encrypted, still marked wi…",
       "tags": [
@@ -5943,8 +5916,8 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "Todd Bert Freed",
+      "state": "changes-requested",
+      "submitter": "Todd Freed",
       "date": "2026-12-07T22:47:19",
       "summary": "Add the tc action act_psp, for PSP transport mode encapsulation and encryption. encap attaches a PSP Tx association to the skb as a METADATA_PSP dst. The packet must then be transmitted on the main netdev of the association's PSP device, which encrypts it: encap on that netdev's egress, or a redirect there from another netdev's egress. Any other device drops it. Encap on ingress isn't supported in…",
       "tags": [
@@ -5967,8 +5940,8 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "Todd Bert Freed",
+      "state": "changes-requested",
+      "submitter": "Todd Freed",
       "date": "2026-12-07T22:47:18",
       "summary": "Add a metadata_dst type holding a reference to a PSP association, so that an association can be attached to an skb that has no socket, e.g. by a tc action. Change psp_skb_get_assoc_rcu() to check for METADATA_PSP, then fall back to the socket, so that existing driver Tx paths (mlx5, netdevsim) encrypt such packets without any changes. Once an skb has been marked for PSP xmit, it must be transmitte…",
       "tags": [
@@ -5992,8 +5965,8 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "Todd Bert Freed",
+      "state": "changes-requested",
+      "submitter": "Todd Freed",
       "date": "2026-12-07T22:47:17",
       "summary": "Currently, a PSP association is bound to a TCP socket when it is created, and can hold both an Rx and a Tx key. Add Tx associations which are not bound to a socket, and are referenced by an ID, so that other parts of the stack can attach them to packets. See the subsequent patches, where the tc psp action does just this. Socket-less Rx does not need an association, and the kernel does not keep any…",
       "tags": [
@@ -6016,8 +5989,8 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "Todd Bert Freed",
+      "state": "changes-requested",
+      "submitter": "Todd Freed",
       "date": "2026-12-07T22:47:16",
       "summary": "Socket-less PSP associations will need to install a Tx key the same way sockets do. Make psp_assoc_set_tx() non-static, and declare it in net/psp/psp.h. Signed-off-by: Todd Freed <toddfreed@meta.com> ---",
       "tags": [
@@ -6039,8 +6012,8 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "Todd Bert Freed",
+      "state": "changes-requested",
+      "submitter": "Todd Freed",
       "date": "2026-12-07T22:47:15",
       "summary": "PSP socket support has thus far been limited to TCP, and psp_dev_encapsulate() hardcodes IPPROTO_TCP as the PSP next header. Socket-less PSP associations will also support UDP traffic. Populate the PSP next header from the IP header of the original packet instead. With the next header taken from the fixed header, psp_dev_encapsulate() now refuses some cases which are unsupported: - IPv4 and IPv6 f…",
       "tags": [
@@ -6064,8 +6037,8 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "Todd Bert Freed",
+      "state": "changes-requested",
+      "submitter": "Todd Freed",
       "date": "2026-12-07T22:47:14",
       "summary": "Every PSP skb is related to a socket today, but that will no longer be true once a PSP association can be attached to the skb by other means, such as the tc psp action added later in the series. Get the netns from the transmitting device instead. For the outer source port range, psp_write_headers() now explicitly uses sock_net(sk) in the socket case specifically, to maintain the existing behavior.…",
       "tags": [
@@ -6449,7 +6422,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Chris Mason",
       "date": "2026-12-07T21:46:59",
       "summary": "BPF programs cause a use-after-free if they use the parent or group leader of a task that has been reaped. The verifier treats these pointers as valid in an RCU section, so helpers and kfuncs accept them. But nobody updates them once the task has been reaped, so they can point to tasks that were freed long ago. The fix used here is to mark real_parent, parent and group_leader as untrusted, so that…",
@@ -6472,7 +6445,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Chris Mason",
       "date": "2026-12-07T21:46:55",
       "summary": "The parent of an idle task can be a stale pointer. PID 1's first thread forks the idle tasks and becomes their real_parent. If another thread of PID 1 calls exec, the first one exits and is freed. The idle tasks don't get a new parent then, because they aren't on its list of children. So sched_show_task() or a BPF program can read a freed task_struct. The fix used here is to make init_task the rea…",
@@ -6495,7 +6468,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Chris Mason",
       "date": "2026-12-07T21:46:47",
       "summary": "Check that the verifier rejects programs that pass a task's real_parent, parent or group_leader to a helper or kfunc. Also check that programs can look these tasks up with bpf_task_from_pid_rcu() instead. Signed-off-by: Chris Mason <mason@kernel.org> ---",
@@ -6518,7 +6491,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Chris Mason",
       "date": "2026-12-07T21:46:42",
       "summary": "kdb's ps and bt commands cause a use-after-free if a CPU is still running a task that has been reaped. A task that nobody waits for reaps itself in exit_notify(), and runs on for a while. If its parent exits during that time, the task doesn't get a new one. kdb_ps1() then reads the PID of a freed parent. The fix used here is to skip the parent of a task that has been reaped. Fixes: 5d5314d6795f (\"…",
@@ -6539,7 +6512,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Chris Mason",
       "date": "2026-12-07T21:46:38",
       "summary": "KFD_IOC_DBG_TRAP_ENABLE causes a use-after-free or an oops if the debugged process exits at the same time. create_process() takes a reference on the debugged thread's group leader. But nothing keeps the leader once that thread has been reaped, so it may already have been freed. kfd_create_process() also reads the thread's mm several times, although an exiting thread sets it to NULL. The fix used h…",
@@ -6560,7 +6533,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Chris Mason",
       "date": "2026-12-07T21:46:33",
       "summary": "taskstats causes a use-after-free if a process exits while the stats of one of its threads are being read. bacct_add_tsk() reads the start time of the thread's group leader. But taskstats only holds a reference on the thread itself, so the leader can be reaped and freed in the meantime. The fix used here is to read the leader under RCU, and only if the thread hasn't been reaped. Fixes: 0e0af57e0e9…",
@@ -6581,7 +6554,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Chris Mason",
       "date": "2026-12-07T21:46:23",
       "summary": "BPF's open-coded task iterator causes a use-after-free if it starts at a task that has been reaped. bpf_iter_task_next() follows that task's thread_node. But nobody updates it once the task is off the thread list, so the next thread may have been freed. The same goes for a new task that isn't on the list yet: its thread_node is a copy of the forking thread's. The fix used here is to return only th…",
@@ -6604,7 +6577,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Chris Mason",
       "date": "2026-12-07T21:42:32",
       "summary": "This is a cleanup. Raw tracepoint links and kprobe_multi links open-code strong_try_module_get(), so call it instead. Creating a kprobe_multi link on a module that is being unloaded now fails with ENOENT instead of EINVAL. Suggested-by: Petr Pavlu <petr.pavlu@suse.com> Signed-off-by: Chris Mason <mason@kernel.org> ---",
@@ -6627,7 +6600,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Chris Mason",
       "date": "2026-12-07T21:42:27",
       "summary": "A perf event on a module's trace event causes a use-after-free if the module fails to load. The perf event takes a reference to the module to keep the trace event valid. But it can do so while the module is still loading, and a failed load frees the module without checking refcnt: module load                       perf event ===========                       ========== trace_module_add_events() pe…",
@@ -6648,7 +6621,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Chris Mason",
       "date": "2026-12-07T21:42:23",
       "summary": "This is a prep patch that allows us to call strong_try_module_get() from tracing code. The later commit \"tracing: Reject event references on coming modules\" uses it to refuse references to modules that are still loading. Signed-off-by: Chris Mason <mason@kernel.org> ---",
@@ -6669,7 +6642,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Chris Mason",
       "date": "2026-12-07T21:42:20",
       "summary": "symbol_get() causes a use-after-free if it races with a failed load of the symbol's module, and oopses if it races with an unload. find_symbol() skips modules in MODULE_STATE_UNFORMED, but free_module() can set that state right afterwards. strong_try_module_get() then hits its BUG_ON(). If free_module() sets that state right after the BUG_ON() check, try_module_get() only fails if refcnt is 0. Aft…",
@@ -7038,7 +7011,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T20:58:58",
       "summary": "From: Alexei Starovoitov <ast@kernel.org> Tell the card which frames to receive, and on which queue: frame -> L2 table -> TTC table -> TIR -> RQT -> RQ our         type of      RSS    queue address?    traffic      hash   number configure() sets the MTU, and adds and deletes rules of the L2 table. VLANs are not filtered. service() handles events from the card, and reports the link and its speed. I…",
@@ -7062,7 +7035,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T20:58:57",
       "summary": "From: Alexei Starovoitov <ast@kernel.org> Add the data path. A queue consists of: EQ ------ interrupt, one per queue | +-- rx CQ <-- RQ    8 buffers of 256K, each with a spare | +-- tx CQ <-- SQ    frames are copied into the arena probe() allocates the memory, open() creates the objects in the card. Receive: the RQ is striding, many frames share a buffer. The IOMMU makes a buffer contiguous for th…",
@@ -7086,7 +7059,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T20:58:56",
       "summary": "From: Alexei Starovoitov <ast@kernel.org> igb shows that a driver in BPF works. mlx5 shows that it works for a fast card with complex firmware. This is the first of three patches: it talks to the firmware. The firmware runs commands that the driver puts into a queue in memory. It keeps its own state in pages of the host, and can ask for more pages while a command runs: driver…",
@@ -7110,7 +7083,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T20:58:55",
       "summary": "From: Alexei Starovoitov <ast@kernel.org> A bug in a NIC driver must not crash the kernel, and the fix must not need a reboot. Test both with two igb cards in QEMU. The header of bpf_nic.sh says how to run it. The test triggers 17 bugs, one at a time: load the buggy driver -> traffic works -> trigger the bug -> the kernel log or a counter shows that it fired load the good driver -> the netdev is t…",
@@ -7135,7 +7108,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T20:58:54",
       "summary": "From: Alexei Starovoitov <ast@kernel.org> A change to the verifier or to clang must not break the NIC drivers. Load igb.bpf.c in test_progs. It needs no card: the attach has to fail with -ENODEV. Check that the verifier rejects: op         what it does --         ------------ xmit()     sleeps poll()     reads a register, which can be slow poll()     writes to its argument poll()     passes its st…",
@@ -7159,7 +7132,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T20:58:53",
       "summary": "From: Alexei Starovoitov <ast@kernel.org> Add a driver in BPF for the Intel 82576. QEMU emulates this card, so everybody can run it. It is the example for other drivers. It supports 4 queues with RSS, checksum offload, TSO, jumbo frames, promiscuous mode and link state. It includes the register headers of the driver in C. It does not support the other chips of the family, multicast and VLAN filter…",
@@ -7184,7 +7157,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T20:58:52",
       "summary": "From: Alexei Starovoitov <ast@kernel.org> Every driver needs the types, the kfuncs, memory for its rings, and buffers for its frames. Put them into driver.h. Each rx buffer has a spare. A frame larger than 1024 bytes is lent to the stack if the spare is free. The spare then takes the place of the buffer: rx ring      spare         bpf_nic_rx() -------      -----         ------------ buffer A     B…",
@@ -7208,7 +7181,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T20:58:51",
       "summary": "From: Alexei Starovoitov <ast@kernel.org> Register the struct_ops. A bpf_link now controls a driver: bpf_link         kernel --------         ------ create           starts the driver on the PCI function that it names update           replaces the driver and keeps the netdev. If the new one does not start, the old one runs again. destroy          stops the driver and removes the netdev Attaching t…",
@@ -7232,7 +7205,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T20:58:50",
       "summary": "From: Alexei Starovoitov <ast@kernel.org> After a bug in a BPF driver the state of the card is unknown. So a driver always starts on a card that was just reset: attach ------------------+ update ------------------+        bpf_nic_reset_prepare() op failed ---------------+          close(), remove() op was cancelled --------+-->     reset of the PCI function tx timeout --------------+        bpf_ni…",
@@ -7256,7 +7229,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T20:58:49",
       "summary": "From: Alexei Starovoitov <ast@kernel.org> The kernel owns the netdev, NAPI and all skbs. It calls the driver for what depends on the card, and does not trust the result: driver reports             kernel --------------             ------ length of a frame          drops the frame if it is too long for the MTU number of frames sent      completes no more than are in flight error from an op…",
@@ -7281,7 +7254,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T20:58:48",
       "summary": "From: Alexei Starovoitov <ast@kernel.org> The rings and buffers of the driver are in its BPF arena. The driver writes their DMA addresses into descriptors. The verifier cannot check them. With a wrong address the card would overwrite kernel memory. Let the IOMMU check them: +-- page that bpf_nic_dma_map() has mapped card ----> IOMMU ------+      -> page of the arena DMA address      | +-- any othe…",
@@ -7305,7 +7278,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T20:58:47",
       "summary": "From: Alexei Starovoitov <ast@kernel.org> A bug in a NIC driver can crash the kernel or corrupt its memory. Make the driver a BPF program, so that most bugs stay in the driver. The kernel restarts a driver that fails. The user can load a fixed driver while the netdev and its sockets stay. Split a NIC driver in two: bpf_nic, in C                        driver, in BPF -------------…",
@@ -8924,7 +8897,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T19:03:08",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Add a test that SO_J1939_PROMISC changes what the RX path delivers. The existing coverage only round-trips the flag through set/getsockopt, so a kernel that stores the flag but never acts on it still passes. The test uses one probe per filter. One probe goes to a different address from the bound one. The other has a different PGN. The test sends the p…",
@@ -8945,7 +8918,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T19:03:07",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Add transport edge cases to the multi-frame tests. The round-trip tests only run transfers that succeed, and no TP transfer there is split into CTS blocks. They leave out these cases: - a CTS that asks for fewer packets than the message has - the T3 timeout, when no CTS follows the RTS - the T2 timeout, when no DT follows the CTS - an Abort from the p…",
@@ -8966,7 +8939,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T19:03:06",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Add Transport Protocol (TP) and Extended Transport Protocol (ETP) round-trip tests in both directions, with a CAN_RAW socket as the transport peer. The raw peer sees the frames as they are on the wire, so a framing bug in the kernel cannot cancel out against its own decoder. The tests use a PGN with the DP bit set and check it in each control frame th…",
@@ -8989,7 +8962,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T19:03:05",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Check J1939 single frames against a CAN_RAW socket in both directions, for PDU1 and PDU2, both with the DP bit set: the CAN id and payload of a J1939 send, and the payload, source address and PGN that the J1939 socket gets for an injected frame. The base test sends between two J1939 sockets, so a CAN id encoding bug and a matching decoding bug in the…",
@@ -9012,7 +8985,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T19:03:04",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Add a selftest for J1939 NAME binding and source addresses: a socket bound to a NAME reads it back with getsockname(), and a socket bound to a source address sends frames with that address in the CAN id. A stress test runs several TP sessions at the same time, each with its own payload. Signed-off-by: Oleksij Rempel <o.rempel@pengutronix.de> Link: htt…",
@@ -9035,7 +9008,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T19:03:03",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Add a selftest for the J1939 socket options and send metadata. The send priority is checked on the wire via a CAN_RAW peer, and the option values are read back with getsockopt. The test also covers the SO_J1939_FILTER PGN whitelist, unconnected sendto(), a bind() with a wrong address family and the SO_J1939_ERRQUEUE TX-completion ACK. Signed-off-by: O…",
@@ -9058,7 +9031,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T19:03:02",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Add a functional selftest for the SAE J1939 socket interface. It sends between CAN_J1939 sockets over a vcan interface and checks payload integrity for single frame, TP and ETP sizes, the boundaries between them, and single-frame and BAM broadcast. A single-frame broadcast reaches a receiver only with SO_BROADCAST. Enable CONFIG_CAN_J1939, CONFIG_CAN_…",
@@ -9081,7 +9054,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T19:03:01",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Add code shared by the later J1939 selftests. j1939_helpers.h and j1939_helpers.c hold the C helpers for socket setup, timed receive and CAN id encoding. They also hold the helpers for TP and ETP frames. Only the multi-frame tests build those frames. j1939_tests.h holds the parts that use the kselftest harness: the fixture setup macros and j1939_test_…",
@@ -9104,7 +9077,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T19:03:00",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Add ../lib.sh and ../lib/sh/*.sh to TEST_INCLUDES. net/lib.sh sources lib/sh/defer.sh. The install needs lib.sh and the lib/sh scripts. test_raw_filter.sh sources ../lib.sh, but the Makefile does not install lib.sh. A full selftest install works, because the net tests install lib.sh. An install of only net/can does not work. The installed test_raw_fil…",
@@ -9255,7 +9228,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T18:58:53",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Add a test that SO_J1939_PROMISC changes what the RX path delivers. The existing coverage only round-trips the flag through set/getsockopt, so a kernel that stores the flag but never acts on it still passes. The test uses one probe per filter. One probe goes to a different address from the bound one. The other has a different PGN. The test sends the p…",
@@ -9276,7 +9249,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T18:58:52",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Add transport edge cases to the multi-frame tests. The round-trip tests only run transfers that succeed, and no TP transfer there is split into CTS blocks. They leave out these cases: - a CTS that asks for fewer packets than the message has - the T3 timeout, when no CTS follows the RTS - the T2 timeout, when no DT follows the CTS - an Abort from the p…",
@@ -9297,7 +9270,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T18:58:51",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Add Transport Protocol (TP) and Extended Transport Protocol (ETP) round-trip tests in both directions, with a CAN_RAW socket as the transport peer. The raw peer sees the frames as they are on the wire, so a framing bug in the kernel cannot cancel out against its own decoder. The tests use a PGN with the DP bit set and check it in each control frame th…",
@@ -9320,7 +9293,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T18:58:50",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Check J1939 single frames against a CAN_RAW socket in both directions, for PDU1 and PDU2, both with the DP bit set: the CAN id and payload of a J1939 send, and the payload, source address and PGN that the J1939 socket gets for an injected frame. The base test sends between two J1939 sockets, so a CAN id encoding bug and a matching decoding bug in the…",
@@ -9343,7 +9316,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T18:58:49",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Add a selftest for J1939 NAME binding and source addresses: a socket bound to a NAME reads it back with getsockname(), and a socket bound to a source address sends frames with that address in the CAN id. A stress test runs several TP sessions at the same time, each with its own payload. Signed-off-by: Oleksij Rempel <o.rempel@pengutronix.de> Link: htt…",
@@ -9366,7 +9339,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T18:58:48",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Add a selftest for the J1939 socket options and send metadata. The send priority is checked on the wire via a CAN_RAW peer, and the option values are read back with getsockopt. The test also covers the SO_J1939_FILTER PGN whitelist, unconnected sendto(), a bind() with a wrong address family and the SO_J1939_ERRQUEUE TX-completion ACK. Signed-off-by: O…",
@@ -9389,7 +9362,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T18:58:47",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Add a functional selftest for the SAE J1939 socket interface. It sends between CAN_J1939 sockets over a vcan interface and checks payload integrity for single frame, TP and ETP sizes, the boundaries between them, and single-frame and BAM broadcast. A single-frame broadcast reaches a receiver only with SO_BROADCAST. Enable CONFIG_CAN_J1939, CONFIG_CAN_…",
@@ -9412,7 +9385,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T18:58:46",
       "summary": "From: Oleksij Rempel <o.rempel@pengutronix.de> Add code shared by the later J1939 selftests. j1939_helpers.h and j1939_helpers.c hold the C helpers for socket setup, timed receive and CAN id encoding. They also hold the helpers for TP and ETP frames. Only the multi-frame tests build those frames. j1939_tests.h holds the parts that use the kselftest harness: the fixture setup macros and j1939_test_…",
@@ -9456,7 +9429,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-07T18:58:44",
       "summary": "Hello netdev-team, this is a pull request of 9 patches for net-next/main. This pull request consists of 9 patches by Oleksij Rempel that add self tests for the CAN J1939 protocol. regards, Marc The following changes since commit a16891a6c2f7d76bc491eacfe35e9e6408d7e4b5: cxgb4: reject zero-length write to the MPS trace debugfs files (2026-12-06 22:45:29 -0500) are available in the Git repository at…",
@@ -10522,6 +10495,90 @@
     }
   ],
   "merged": [
+    {
+      "id": 15068063,
+      "title": "[iproute2] uapi: remove unused headers",
+      "url": "https://lore.kernel.org/r/20261208170205.107976-1-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208170205.107976-1-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208170205.107976-1-stephen@networkplumber.org/mbox/",
+      "hash": "c7a025dda8eb98821e09f038f5c4815f914b2f6f",
+      "commitRef": "ee3f5e57992c835ecb86f911dc01b9ef2f3f599f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-08T17:02:05",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15067910,
+      "title": "[iproute2] tc: NULL terminate the argv passed to parse_eopt_argv",
+      "url": "https://lore.kernel.org/r/20261208160816.4085824-1-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208160816.4085824-1-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208160816.4085824-1-stephen@networkplumber.org/mbox/",
+      "hash": "a02ce25626573954b9922ccc0ebe7dc8c37045e2",
+      "commitRef": "83bb5632a6c098aea696eb428d20eeed69e94a7a",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-08T16:08:16",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15060402,
+      "title": "[iproute2,2/2] tc: fix double free in class show -g in batch mode",
+      "url": "https://lore.kernel.org/r/20261207051503.1679950-3-dave.seddon.ca@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207051503.1679950-3-dave.seddon.ca@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207051503.1679950-3-dave.seddon.ca@gmail.com/mbox/",
+      "hash": "b8007bf3ece7d0e1d809f19acc9d0c78e64ef495",
+      "commitRef": "a6af1156c9ae9588fd58d67ab0ef06301ccb5d2e",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Dave Seddon",
+      "date": "2026-12-07T05:15:03",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15060401,
+      "title": "[iproute2,1/2] tc: fix use-after-free in class show -g",
+      "url": "https://lore.kernel.org/r/20261207051503.1679950-2-dave.seddon.ca@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207051503.1679950-2-dave.seddon.ca@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207051503.1679950-2-dave.seddon.ca@gmail.com/mbox/",
+      "hash": "d1750aca7613533a4be90e585de91f7273926a4d",
+      "commitRef": "7a8b650408e855034be73528a91e004e484335f8",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Dave Seddon",
+      "date": "2026-12-07T05:15:02",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
     {
       "id": 15060142,
       "title": "[bpf-next,2/2] selftests/bpf: Test that a light skeleton binds the arena",

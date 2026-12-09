@@ -671,5 +671,232 @@
     "r": "low",
     "m": 1,
     "d": "2026-12-09"
+  },
+  "15067600": {
+    "s": "mtk_eth_soc 为 MT7620 CPU GDM1 新增12项 MIB 统计，映射至 struct mtk_hw_stats，并在统计锁下将读后清零的32位寄存器累计为64位计数。接口打开时每秒轮询，以锁串行化 ethtool 读取；关闭或强制复位前取消并排空工作线程，DMA关闭及复位期间返回缓存值，避免误读NETSYS寄存器，并补足校验和、长度等硬件丢帧的可观测性。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-09"
+  },
+  "15067523": {
+    "s": "ENETC v4 VF 的 enetc_pci_probe() 会识别目标设备，跳过初始 pcie_flr() 并先读取 SIBCAR，执行 VSI FLR 时保存和恢复 PCI 配置空间；enetc_configure_si() 随后通过 enetc_si->cache_attr 将属性写回 SIBCAR 与 SICCAR。错误复位会使 VF 的 DMA 属性与一致性互连不匹配并导致传输失效，该处理不影响非一致性硬件。",
+    "t": [
+      "驱动",
+      "虚拟化"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-09"
+  },
+  "15067275": {
+    "s": "改动集中在 clone3 的进程创建与命名空间语义：新增 clone_args.runfd，引入 RUNFD_NEW/STARTING/RUNNING 状态及并发进入等待机制；copy_process() 后提交 time namespace vvar，fs_struct 改为按目标根路径独立分配，并调整凭据、权限和 PIDNS_ADDING 检查。正文未涉及 sk_buff、socket、路由、Netfilter、eBPF/XDP 或网络驱动，因此不属于 Linux 内核网络子系统。",
+    "t": [
+      "容器网络",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-09"
+  },
+  "15067131": {
+    "s": "改动集中在 runfd 的命名空间共享机制：新增 runfd_get_nsproxy() 稳定维护命名空间集合，并允许在启动前通过 nsfs 文件描述符替换 cgroup、IPC、UTS、网络或时间命名空间，同时接入 Landlock namespace use 钩子并校验权限。虽涉及网络命名空间，但未修改 TCP/IP、路由、防火墙、网络驱动等网络子系统逻辑。",
+    "t": [
+      "容器网络",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-09"
+  },
+  "15067132": {
+    "s": "kernel/runfd.c 新增 RUNFD_GET_NSFD ioctl，可在进程进入 run 命名空间前取得成员命名空间的 O_CLOEXEC nsfs 文件描述符；调用者需具备 run 用户命名空间中的 CAP_SYS_ADMIN，涉及 CLONE_NEWPID 时还要求存在祖先 PID 命名空间及运行中的 init。open_namespace 的声明由 fs/internal.h 移至 include/linux/nsfs.h。改动仅涉及 runfd 与通用命名空间基础设施，未触及网络协议栈、路由、Netfilter 或网络驱动。",
+    "t": [
+      "容器网络",
+      "虚拟化"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-09"
+  },
+  "15067128": {
+    "s": "改动位于 security/landlock/ns.c，将 Landlock 对现有命名空间的权限检查从 namespace_install 移至 namespace_use，使 setns() 之外复用已有命名空间的路径也受约束，并同步更新文档、追踪事件及 ns_test。未触及 TCP/IP、网络数据路径或网络驱动。",
+    "t": [
+      "容器网络",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-09"
+  },
+  "15067126": {
+    "s": "新增 LSM 的 namespace_use(struct ns_common *) 钩子，由 security_namespace_install() 在 namespace_install() 前调用，并在 move_mount_mntns() 跨挂载命名空间时检查；该钩子支持睡眠的 BPF LSM 程序。改动属于通用命名空间访问控制与安全策略机制，并非网络协议栈或网络设备实现。补丁正文未提供测试数据或 benchmark。",
+    "t": [
+      "eBPF",
+      "容器网络",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-09"
+  },
+  "15067116": {
+    "s": "改动位于用户命名空间与 nsfs ioctl 路径：新增通过用户命名空间文件描述符提交 UID、GID 及 project ID 映射的接口，并在安装前校验映射和调用者权限；失败时不改变现有映射及 setgroups 策略。该内容不涉及 TCP/IP、eBPF、XDP、Netfilter、路由、网桥或网络驱动。",
+    "t": [
+      "容器网络",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-09"
+  },
+  "15067117": {
+    "s": "补丁正文重构用户命名空间的 uid_gid_map 写入流程，抽取范围校验、映射解析与提交辅助函数，并统一 nr_extents 的发布与读取协议；同时修正扩展数量上限检查时机。该改动不涉及 TCP/IP、eBPF、XDP、Netfilter、路由、网桥或网络驱动。",
+    "t": [
+      "Linux内核网络",
+      "容器网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-09"
+  },
+  "15067094": {
+    "s": "在 net/openvswitch/conntrack.c 中，将 ovs_ct_limit_exit_start() 的返回值由 void * 改为 struct ovs_ct_limit_info *，并使 ovs_ct_limit_exit_finish() 直接接收 const struct ovs_ct_limit_info *，移除 void * 转换。这样 rcu_replace_pointer() 的临时指针可保持真实类型，消除 Sparse 指出的不兼容初始化告警，同时保持 CT limit 信息的 RCU 拆除流程及 use-after-free 防护行为不变。",
+    "t": [
+      "Netfilter",
+      "网桥"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-09"
+  },
+  "15066973": {
+    "s": "libbpf 的 load_module_btfs() 改用 bpf_get_next_id_opts() 遍历模块 BTF，并将 bpf_object 的 token_fd 通过 BPF_F_TOKEN_FD 传入 BPF_BTF_GET_NEXT_ID，使用户命名空间内可按令牌获取 BTF。旧内核拒绝令牌并返回 EINVAL 时，代码按 EPERM 路径跳过模块 BTF 加载且返回成功，避免权限错误并保持兼容。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-09"
+  },
+  "15066871": {
+    "s": "在 drivers/net/phy/phylink.c 中为 phylink_config 新增 fill_available_pcs 回调、num_possible_pcs 与 pcs_interfaces；phylink_create() 分配 PCS 数组并建立 pcs_list，依据 MAC 位图及 PCS 的 supported_interfaces 重建支持模式。新增全局所有权互斥锁并用 rcu_assign_pointer 关联 PCS，统一创建失败与销毁路径，解除关联后等待 RCU 宽限期再释放，避免重复挂载、并发竞态和悬空引用。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-09"
+  },
+  "15066590": {
+    "s": "在 net/openvswitch/conntrack.c 的 ovs_ct_limit_exit_start() 中，将传给 rcu_replace_pointer() 的空指针显式转换为 struct ovs_ct_limit_info *，确保 ovs_net->ct_limit_info 在 RCU teardown 替换时保持一致的指针类型。该修改消除 sparse 报告的 incompatible initializer 告警，不改变实际替换与释放逻辑，并保证 conntrack limit 拆卸流程顺利通过构建检查。",
+    "t": [
+      "Netfilter",
+      "虚拟化",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-09"
+  },
+  "15066559": {
+    "s": "drivers/net/wan/pc300too.c 将 pc300_pci_init_one() 的 request_irq() 移到端口初始化之后：先完成锁、port->card、sca_init_port() 及 dev->irq 配置，再注册共享中断，避免 sca_intr() 抢先执行时由 disable_intr() 读取 NULL 的 port->card->scabase。KASAN 在 v7.3、探测线程暂停1.5秒时复现了 CPU1 上偏移0x10的空指针读取；调整后消除初始化竞态。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-09"
+  },
+  "15066508": {
+    "s": "为云芯 XSC 以太网驱动新增接收路径：xsc_eth_rx.c 从页池获取接收帧，解析 xsc_cqe 的操作码、错误码、QP 标识及 owner 位，并接入 NAPI；xsc_eth_txrx.c 统一由单次 NAPI poll 驱动 TX/RX 完成，扩展队列配置及 CQE 掩码定义，减少重复轮询并提升收发完成处理效率。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-09"
+  },
+  "15066504": {
+    "s": "新增 yunsilicon xsc 以太网 net_device 及 PCI auxiliary device 绑定流程，注册发送回调并连接 open/stop、ndo_start_xmit；从固件读取 MAC 地址、配置 MTU，使接口可在数据面尚未完成时安全拉起。当前发送路径直接丢弃帧，避免早期误发，并为后续数据面接入预留驱动框架。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-09"
+  },
+  "15066501": {
+    "s": "在 yunsilicon XSC PCI 网络驱动中新增 xsc_caps，保存最大 CQ 数、收发描述符数量、QP 深度及 MSI-X 基址和数量；probe 阶段通过 XSC_CMD_QUERY_HCA_CAP_V1 从固件查询能力，据此确定队列、中断等资源规格，并复位功能资源，使解绑重绑从已知状态启动。命令版本保持低于 V3，以兼容仅由旧版本固件填充 MSI-X 字段的设备，避免错误配置。",
+    "t": [
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-09"
+  },
+  "15066414": {
+    "s": "将 ieee80211_if_mesh.ie_len 及 mesh_add_vendor_ies()、mesh_add_rsn_ie() 中的长度和偏移改为 size_t，并依据首个 vendor IE 边界仅查找一次 RSN IE，避免 mesh beacon 与 peering 帧重复复制信息元素。修复 u8 偏移在截断元素时回绕造成的越界；511 字节输入曾触发 KASAN slab-out-of-bounds 和 479 字节越界写，提升 mesh 帧构建的内存安全性。",
+    "t": [
+      "Linux内核网络",
+      "包处理",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-09"
+  },
+  "15066284": {
+    "s": "Renesas RAVB 以太网驱动（drivers/net/ethernet/renesas/ravb_main.c）在 ravb_close() 中新增 netif_tx_disable(ndev)：由于 ravb_suspend() 直接调用 ravb_close() 而绕过 dev_close()，qdisc 仍处于活动状态，ravb_poll() 又会通过 netif_wake_subqueue() 无条件唤醒所服务的 TX 队列，若 NAPI poll 发生在队列停止之后、napi_disable() 之前，队列被重新唤醒，随后到达的报文（如延迟 ACK 定时器触发的 TCP ACK）会进入 ravb_start_xmit()，而此时 ravb_ring_free() 已释放 TX ring，导致 priv->tx_skb[q] 空指针解引用崩溃。修改后先禁用 TX 队列再释放 ring，避免挂起/恢复过程中出现该竞态。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-09"
+  },
+  "15066117": {
+    "s": "在网络驱动 drivers/net/ethernet/sfc/efx_channels.c 的 efx_remove_channels() 中，kfree(efx->xdp_tx_queues) 后新增 efx->xdp_tx_queues = NULL。该修改清除了已释放的 XDP 发送队列指针，避免接口反复启停或打开失败回滚时 ETHTOOL_GSTATS 访问 tx_packets 造成 slab use-after-free，也防止失败路径二次释放同一队列数组。",
+    "t": [
+      "驱动",
+      "XDP",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-09"
+  },
+  "15066096": {
+    "s": "macb_main.c 为 Cadence MACB 网卡新增 mqprio 硬件卸载：macb_setup_mqprio() 调用 netdev_set_num_tc()、netdev_set_tc_queue() 配置流量类别到硬件队列映射，macb_tc_query_caps() 上报能力。仅卸载映射；帧抢占、逐 TC 速率整形、bw_rlimit 和通道模式均返回 -EOPNOTSUPP。macb_is_tc_to_queue_priority_ordered() 强制高流量类别映射到高优先级队列，避免错误配置并提升多队列分流效率。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-09"
+  },
+  "15066095": {
+    "s": "在 Cadence MACB 以太网驱动中，将能力位 MACB_CAPS_QBV 重命名为 MACB_CAPS_TC，使其覆盖 TAPRIO/QBV 及其他 TSN 流量控制卸载；同时把 NETIF_F_HW_TC 检查从 macb_setup_taprio() 移到 macb_setup_tc()，统一约束所有由该入口分发的卸载类型。由于不同 GEM 版本的 DCFG1 位布局不一致，运行时识别 TSN 不可靠，仍依赖平台能力位。该调整不改变 TAPRIO 现有功能，并避免其他 TSN 卸载绕过硬件能力检查。",
+    "t": [
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-09"
   }
 }
