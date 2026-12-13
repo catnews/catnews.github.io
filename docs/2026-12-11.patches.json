@@ -1,12 +1,12 @@
 {
   "date": "2026-12-11",
-  "fetchedAt": "2026-12-13T11:55:51+0800",
+  "fetchedAt": "2026-12-14T02:52:47+0800",
   "totals": {
     "inReview": 347,
-    "merged": 183,
+    "merged": 205,
     "rfc": 28,
-    "aiSummaries": 113,
-    "excerpts": 417
+    "aiSummaries": 123,
+    "excerpts": 429
   },
   "inReview": [
     {
@@ -796,7 +796,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Luo Jie",
+      "submitter": "Jie Luo",
       "date": "2026-12-11T14:11:22",
       "summary": "The IPQ5210 SoC integrates an Ethernet PHY whose registers are mapped into an AHB register window rather than being accessed over a real MDC/MDIO bus. Each 16-bit register occupies one 32-bit word, and the window offset is composed of: bit[20:18]: MMD index (0: MMD1, 1: MMD3, 2: MMD7, 3: MMD31, 4: debug port, 5: analog debug port) bit[17:2]:  register address bit[1:0]:   reserved Add an MDIO bus d…",
       "tags": [
@@ -819,7 +819,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Luo Jie",
+      "submitter": "Jie Luo",
       "date": "2026-12-11T14:11:21",
       "summary": "The IPQ5210 SoC integrates an Ethernet PHY whose MMD registers (PMA/PMD, PCS, AN and Vendor2) are not accessed over a real MDC/MDIO bus; they are mapped into an AHB register window. Add a binding for the controller that exposes this window as a Clause 45 MDIO bus. The window gives access to exactly one PHY and does not decode a PHY address, so the bus is limited to a single Clause 45 PHY at addres…",
       "tags": [],
@@ -1787,7 +1787,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "JonathanBT",
+      "submitter": "Jonathan Bastari Thamrin",
       "date": "2026-12-11T09:58:24",
       "summary": "From: Jonathan Bastari Thamrin <thamrinjonathan@gmail.com> virtio_transport_alloc_skb() allocates every packet with GFP_KERNEL, so the memory is not accounted to any memory cgroup. A socket's receive buffer can be raised to VIRTIO_VSOCK_MAX_BUF_SIZE (4 GiB - 1) with SO_VM_SOCKETS_BUFFER_SIZE, which needs no privilege, and the sender can keep sending until the buffer is full. If the receiver never…",
       "tags": [
@@ -4993,7 +4993,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Vincent Jardin",
       "date": "2026-12-10T23:41:11",
       "summary": "From: Vincent Jardin <vjardin@free.fr> Scenario: an xTR with the mappings of many remote sites on one LISP device. 1 nexthop per site, half of them with an IPv4 RLOC and half with an IPv6 one, and 4 routes per site, 2 IPv4 and 2 IPv6 EID prefixes. Another xTR stands for all the sites. The CI of netdev ran it in 18 s, with its 40000 sites, and in 55 s on its debug kernel, with 8000 sites. Signed-of…",
@@ -5016,7 +5016,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Vincent Jardin",
       "date": "2026-12-10T23:41:10",
       "summary": "From: Vincent Jardin <vjardin@free.fr> Scenario: 2 xTRs carry the packets of 2 hosts through a core router. The EIDs of the first one are in a VRF and its RLOCs in another one, the second one uses its main table. Signed-off-by: Vincent Jardin <vjardin@free.fr> ---",
@@ -5037,7 +5037,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Vincent Jardin",
       "date": "2026-12-10T23:41:09",
       "summary": "From: Vincent Jardin <vjardin@free.fr> Describe the LISP devices, how the routes and the nexthops give the RLOCs and what checks the sources of the packets that a device decapsulates. Signed-off-by: Vincent Jardin <vjardin@free.fr> ---",
@@ -5058,7 +5058,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Vincent Jardin",
       "date": "2026-12-10T23:41:08",
       "summary": "From: Vincent Jardin <vjardin@free.fr> Describe the attributes of the LISP devices. Signed-off-by: Vincent Jardin <vjardin@free.fr> ---",
@@ -5079,7 +5079,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Vincent Jardin",
       "date": "2026-12-10T23:41:07",
       "summary": "From: Vincent Jardin <vjardin@free.fr> LISP (RFC 9300) carries the packets sent to an endpoint identifier (EID) over UDP, to a routing locator (RLOC) of the site of that EID. An EID prefix and its RLOCs are a mapping, which the LISP control plane (RFC 9301) provides. The data plane of a LISP router (xTR) is a tunnel device. It sends IPv4 and IPv6 packets with a LISP header over UDP (port 4341). A…",
@@ -8063,13 +8063,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-12T00:09:45",
-      "summary": "",
+      "summary": "kernel/bpf 的 bpf_insert_sites() 移除 collect_pads() 中未被读取的 pad_aux 暂存缓冲区，改为传入 NULL，并让 load_handle()、release_ents() 跳过 aux 数据；release_ents() 改用下一条指令索引定位，避免对空指针做偏移。该缓冲原为每条可填充指令保存 struct bpf_insn_aux_data，约占 21 KB，现可省去每次程序加载的分配；生成指令及加载结果不变。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15082298,
@@ -8109,13 +8110,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-12T00:09:43",
-      "summary": "",
+      "summary": "drivers/hid/bpf/hid_bpf_struct_ops.c 为 struct bpf_struct_ops 墠加 cancelled_retval 回调，使因超时等原因被内核取消的 hid_bpf_ops 程序返回 -ECANCELED。报告描述符修正、输入事件、硬件请求及输出报告将分别保留原始描述符、丢弃事件或停止下发，避免把仅被部分改写的缓冲区提交给 HID 核心。该改动属于 HID 输入子系统而非网络协议栈。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "驱动"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15082296,
@@ -8132,13 +8134,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-12T00:09:42",
-      "summary": "",
+      "summary": "kernel/bpf/pads.c 中的 sub_no_slots() 移除未使用的 bpf_verifier_state 指针参数，并同步精简注释及 took_locks_no_slots()、bpf_pad_states_meet() 等调用点。该函数仍仅把锁与引用分组写入 bpf_subprog_info.no_slots，隐藏槽位判定语义不变；改动用于清理 verifier 内部接口，正文明确说明无功能变化，不影响正确性或运行性能。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15082295,
@@ -8178,13 +8181,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-12T00:09:40",
-      "summary": "",
+      "summary": "修改 bpf_stuck_by 枚举中 BPF_STUCK_NO_PAD 的语义注释，以及 kernel/bpf/pads.c 的 print_stuck() 诊断文本，使验证器明确指出调用点无法传递可回退回调，而非笼统报告缺少 landing pad。subprog_cannot_unwind() 的判定机制不变，修正了 bpf_rbtree_add 列表节点析构不能在树锁下执行时的误导日志，提升 BPF 验证错误的定位准确性。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15082293,
@@ -8201,13 +8205,15 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-12T00:09:39",
-      "summary": "",
+      "summary": "将 bpf_verifier_env 中供 check_cb_pad() 校验 helper/kfunc unwind label 的 cb_pads[8] 与 cb_pad_cnt 从 bpf_env_per_pass 快照恢复区移出，使其跨验证 pass 保留。该结果仅依赖内核或持引用模块代码，bpf_loop() 需四遍验证时不再重复搜索异常表，避免同一函数四次查表，降低加载开销且不改变校验语义。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15082292,
@@ -8224,13 +8230,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-12T00:09:38",
-      "summary": "",
+      "summary": "在 bpf_pads_note_causes() 中仅当 env->over_limit 为假时调用 bpf_check_limits()，避免失败 pass 触发首个错误并降低后续预算后，残留的 over_limit 令最终日志误报整个加载上限。复现中的 cost 2630826/4520302、memory 59178/271657168 均未触及所报限制；修复后只在原因归因遍历自身超限时输出限额信息。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15082291,
@@ -8365,6 +8372,52 @@
       "summary": "",
       "tags": [
         "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15074652,
+      "title": "[net-next,2/2] selftests: fib_nexthops: Reduce FDB ageing test run time",
+      "url": "https://lore.kernel.org/r/20261210114219.2103883-3-idosch@nvidia.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261210114219.2103883-3-idosch@nvidia.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261210114219.2103883-3-idosch@nvidia.com/mbox/",
+      "hash": "68b222cf66346988b6e5b12831b47ab0ec5f7326",
+      "commitRef": "2b514bc3e2658d49325c4f65931c41b2a3d3fded",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ido Schimmel",
+      "date": "2026-12-10T11:42:19",
+      "summary": "",
+      "tags": [
+        "路由"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15074651,
+      "title": "[net-next,1/2] selftests: fib_nexthops: Reduce torture tests run time",
+      "url": "https://lore.kernel.org/r/20261210114219.2103883-2-idosch@nvidia.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261210114219.2103883-2-idosch@nvidia.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261210114219.2103883-2-idosch@nvidia.com/mbox/",
+      "hash": "3e6059038dab790021710c5ec14d7f82d87e800b",
+      "commitRef": "8c6987ec61d69e79775e8cc9eb7049acbe7c6d2b",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ido Schimmel",
+      "date": "2026-12-10T11:42:18",
+      "summary": "",
+      "tags": [
+        "路由"
       ],
       "relevance": "low",
       "readingTime": 3,
@@ -9514,6 +9567,27 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15072544,
+      "title": "[net-next,v2] net/sched: Retire ipt ematch",
+      "url": "https://lore.kernel.org/r/20261209201948.82200-1-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261209201948.82200-1-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261209201948.82200-1-stephen@networkplumber.org/mbox/",
+      "hash": "dfc07ee2abaae07510c445c00d55ad5505d47171",
+      "commitRef": "21dbfabb01c44d1bb4a2d749b0b3354253a21d9c",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-09T20:18:41",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15072039,
       "title": "[GIT,PULL] bluetooth-next 2026-12-09",
       "url": "https://lore.kernel.org/r/20261209172216.3169356-1-luiz.dentz@gmail.com",
@@ -9632,6 +9706,29 @@
       "summarySource": "ai"
     },
     {
+      "id": 15069545,
+      "title": "[net-next,v3] igmp: use copy-on-write RCU updates in ip_mc_source()",
+      "url": "https://lore.kernel.org/r/20261209032822.457660-1-18983559317@163.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261209032822.457660-1-18983559317@163.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261209032822.457660-1-18983559317@163.com/mbox/",
+      "hash": "9cffb8c82dbc884fc5daca88f2f4db573277c4e0",
+      "commitRef": "0376f17f2bfef13e16373c9e34ffd40eca12b880",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Binbin Deng",
+      "date": "2026-12-09T03:28:22",
+      "summary": "",
+      "tags": [
+        "TCP/IP"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15069421,
       "title": "[bpf-next] bpftool: Fix exit code of \"link show\" for a single link",
       "url": "https://lore.kernel.org/r/20261209022931.120309-1-jiayuan.chen@linux.dev",
@@ -9650,6 +9747,27 @@
       "tags": [
         "eBPF"
       ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15069416,
+      "title": "[net-next] net/mlx4: fix error propagation in mlx4_load_one()",
+      "url": "https://lore.kernel.org/r/20261209021836.8543-1-mdshahid03@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261209021836.8543-1-mdshahid03@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261209021836.8543-1-mdshahid03@gmail.com/mbox/",
+      "hash": "06173cf4ca85daf9a9e7ae82ca7ca869238714db",
+      "commitRef": "5d3c93171e62a9892679b0c19d591533521a24bc",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "md shahid",
+      "date": "2026-12-09T02:18:36",
+      "summary": "",
+      "tags": [],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -10231,6 +10349,54 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15066285,
+      "title": "[net-next] tcp: make tcp_timewait_state_process() drop monitor friendly",
+      "url": "https://lore.kernel.org/r/20261208105508.315881-1-jiayuan.chen@linux.dev",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208105508.315881-1-jiayuan.chen@linux.dev/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208105508.315881-1-jiayuan.chen@linux.dev/mbox/",
+      "hash": "21442285160c5e1a1814a9769c020494a92e53b6",
+      "commitRef": "d8c69e0fd4e63d4563475ff13874196e484c58aa",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jiayuan Chen",
+      "date": "2026-12-08T10:55:07",
+      "summary": "net/ipv4/tcp_minisocks.c 的 tcp_timewait_state_process() 在处理 RST 或需回复 ACK 的 FIN 时，将 sk_buff 的 drop_reason 标为 SKB_CONSUMED；FIN 仍转入 TCP_TIME_WAIT 并返回 TCP_TW_ACK，RST 仍释放 timewait 套接字。tcp_v4_rcv() 随后释放已消费报文时，不再被 kfree_skb 监控误报为 reason=2 的异常丢弃，消除正常四次挥手及带未读数据关闭场景的虚假告警。",
+      "tags": [
+        "TCP/IP",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15066225,
+      "title": "[net-next,v2] selftests: net: tcp_ao: test listen socket RST to a v4-mapped peer",
+      "url": "https://lore.kernel.org/r/20261208103007.26866-1-dennylin0707@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208103007.26866-1-dennylin0707@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208103007.26866-1-dennylin0707@gmail.com/mbox/",
+      "hash": "6d0bcc2688a95ff8df75ada8ae76e5932f95f7b4",
+      "commitRef": "0ebcae705eb005d795f44b7243aa1ce4748d2f8c",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Hungyu Lin",
+      "date": "2026-12-08T10:30:07",
+      "summary": "",
+      "tags": [
+        "TCP/IP",
+        "Socket"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15066117,
       "title": "[net] sfc: clear efx->xdp_tx_queues after freeing in efx_remove_channels()",
       "url": "https://lore.kernel.org/r/20261208095227.288494-1-0xbeac@gmail.com",
@@ -10250,6 +10416,52 @@
         "驱动",
         "XDP",
         "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15065880,
+      "title": "[net] net: mctp: i3c: fix deadlock on device removal",
+      "url": "https://lore.kernel.org/r/20261208075450.3594767-1-samagazaryan@google.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208075450.3594767-1-samagazaryan@google.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208075450.3594767-1-samagazaryan@google.com/mbox/",
+      "hash": "ff08c35ef0a8b80c5f0dd144d10d0a87bda85516",
+      "commitRef": "9e50f59f80d8edc5ddf71feae70461c9660a2d91",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Sam Agazaryan",
+      "date": "2026-12-08T07:54:50",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15065798,
+      "title": "[net] ipmr: Fix use-after-free when resolving queued packets",
+      "url": "https://lore.kernel.org/r/20261208070600.821420-1-idosch@nvidia.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208070600.821420-1-idosch@nvidia.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208070600.821420-1-idosch@nvidia.com/mbox/",
+      "hash": "11b9c866376e8c4b1ee2312b07de90de5ec41e1e",
+      "commitRef": "091fd658d7b2db6de0536e994f9ad76f1dc40731",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ido Schimmel",
+      "date": "2026-12-08T07:06:00",
+      "summary": "IPv4 组播未命中 MFC 时，ipmr_cache_unresolved() 在把 sk_buff 放入未解析队列前调用 skb_dst_force() 获取路由缓存 dst 引用；失败则 kfree_skb() 并返回 -EINVAL。该改动避免套接字关闭后 dst 被释放、队列包再转发时触发 KASAN slab-use-after-free；引用获取置于全局 mfc_unres_lock 前，也减少持锁工作并避免创建无效未解析项及通知用户态。",
+      "tags": [
+        "路由",
+        "包处理",
+        "性能"
       ],
       "relevance": "high",
       "readingTime": 3,
@@ -10507,6 +10719,48 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15064802,
+      "title": "[net] net: usb: smsc95xx: check for a full RX header in each loop iteration",
+      "url": "https://lore.kernel.org/r/20261207-kbug-l1971-v1-1-3881e192f2a2@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-kbug-l1971-v1-1-3881e192f2a2@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-kbug-l1971-v1-1-3881e192f2a2@gmail.com/mbox/",
+      "hash": "df384db74f46582932c832709d6281a0ed021a08",
+      "commitRef": "04ac8cff9c8dd984d40a7238d85bd4e7af429945",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Zijie Zhao",
+      "date": "2026-12-07T22:12:39",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15064216,
+      "title": "[net,v6] net: stmmac: preserve RX checksum capability when offload is disabled",
+      "url": "https://lore.kernel.org/r/20261207-submit-stmmac-rx-checksum-capability-v1-v6-1-92458d03b9c9@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-submit-stmmac-rx-checksum-capability-v1-v6-1-92458d03b9c9@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-submit-stmmac-rx-checksum-capability-v1-v6-1-92458d03b9c9@gmail.com/mbox/",
+      "hash": "8af68e431a177487447f30e9317fa67406153c47",
+      "commitRef": "3c559a33bc337437f46e73c8497ac53c50f3792e",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "James Hilliard",
+      "date": "2026-12-07T19:35:37",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15064213,
       "title": "[bpf-next,v3] percpu: do not put btf_type_tag on per-cpu variable declarations",
       "url": "https://lore.kernel.org/r/20261207192655.247988-1-vineet.gupta@linux.dev",
@@ -10601,6 +10855,27 @@
       "summarySource": "ai"
     },
     {
+      "id": 15062184,
+      "title": "[net] net/ncsi: lock the channel queue while selecting a TX channel",
+      "url": "https://lore.kernel.org/r/179664975203.59020.15320931917946647738@jaeyeong.cc",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179664975203.59020.15320931917946647738@jaeyeong.cc/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179664975203.59020.15320931917946647738@jaeyeong.cc/mbox/",
+      "hash": "d2791625be7bb669a5aa7f7b7a8cfc4c197e25cf",
+      "commitRef": "3b6d37f73f8925fe2c3ad11d9cc3398b03e7e34a",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jaeyeong Lee",
+      "date": "2026-12-07T13:22:34",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15061441,
       "title": "[net-next,v2] net: sparx5/lan969x: ignore attributes of other bridges",
       "url": "https://lore.kernel.org/r/20261207-sparx5-vlan-filtering-other-bridges-v2-1-4c34a3486ad4@microchip.com",
@@ -10666,6 +10941,27 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15060711,
+      "title": "[net] dpaa2-eth: defer freeing S/G table page until after Rx processing",
+      "url": "https://lore.kernel.org/r/20261207080748.3315082-1-0xbeac@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207080748.3315082-1-0xbeac@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207080748.3315082-1-0xbeac@gmail.com/mbox/",
+      "hash": "f3cdbb17872d0f62734fce07c58a6a58b1e44ac4",
+      "commitRef": "c7213c984a3c190fd40a2ea461fc222a079397f1",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Yuansheng Yang",
+      "date": "2026-12-07T08:07:48",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15060691,
       "title": "[net-next] net: stmmac: enable the XGMAC CSR parity checker",
       "url": "https://lore.kernel.org/r/20261207080058.1529334-1-zxyan0222@gmail.com",
@@ -10722,6 +11018,90 @@
       "state": "accepted",
       "submitter": "Guangshuo Li",
       "date": "2026-12-07T07:25:36",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15060499,
+      "title": "[net,3/3] rtase: Release RX rings and page pool on IRQ setup failure",
+      "url": "https://lore.kernel.org/r/20261207063632.4093196-4-fuwh1120@163.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207063632.4093196-4-fuwh1120@163.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207063632.4093196-4-fuwh1120@163.com/mbox/",
+      "hash": "1f1c65bf62efb01a10acadf033ed3edadec73ce1",
+      "commitRef": "ffe082c8abc63d2d376e446a4215da2c9a29dce1",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Wanhui Fu",
+      "date": "2026-12-07T06:36:32",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15060501,
+      "title": "[net,2/3] rtase: Unlink rings when restarting or failing initialization",
+      "url": "https://lore.kernel.org/r/20261207063632.4093196-3-fuwh1120@163.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207063632.4093196-3-fuwh1120@163.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207063632.4093196-3-fuwh1120@163.com/mbox/",
+      "hash": "d555effc73d34dfa3d0ad148a963317d5bcfe118",
+      "commitRef": "b9dc7b24f33d5339402df41788d77028defa5f57",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Wanhui Fu",
+      "date": "2026-12-07T06:36:31",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15060500,
+      "title": "[net,1/3] rtase: Make RX ring cleanup safe to retry",
+      "url": "https://lore.kernel.org/r/20261207063632.4093196-2-fuwh1120@163.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207063632.4093196-2-fuwh1120@163.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207063632.4093196-2-fuwh1120@163.com/mbox/",
+      "hash": "40c00aa4c94518a5866edc684e1cdf715c546b1a",
+      "commitRef": "d05ade5b60b8514987048b47dfb17f3d3925ca84",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Wanhui Fu",
+      "date": "2026-12-07T06:36:30",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15060491,
+      "title": "[net,v2] net: phy: xpowers: prevent TX trim wraparound on AC200 and AC300",
+      "url": "https://lore.kernel.org/r/20261206-submit-acx00-ephy-tx-trim-v1-v2-1-d2c799a52f2b@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261206-submit-acx00-ephy-tx-trim-v1-v2-1-d2c799a52f2b@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261206-submit-acx00-ephy-tx-trim-v1-v2-1-d2c799a52f2b@gmail.com/mbox/",
+      "hash": "b34cad3880e3acb5a30015c73a7781e898bc81f0",
+      "commitRef": "3caa9b7e43fc622e8edefb207a69941472b46570",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "James Hilliard",
+      "date": "2026-12-07T06:35:21",
       "summary": "",
       "tags": [],
       "relevance": "low",
@@ -11302,6 +11682,27 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15059582,
+      "title": "net: usb: replace GPLv2 license headers with SPDX-License-Identifier",
+      "url": "https://lore.kernel.org/r/20261206221614.307652-1-enelsonmoore@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261206221614.307652-1-enelsonmoore@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261206221614.307652-1-enelsonmoore@gmail.com/mbox/",
+      "hash": "6f4efcb364502fcab1271ebaf39bf678d29ce7ce",
+      "commitRef": "54d25dd8dab69155494e6083a4ef0ef73146a367",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ethan Nelson-Moore",
+      "date": "2026-12-06T22:15:58",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15059435,
       "title": "[net-next,v2,2/2] net: phy: realtek: add support for the RTL8251B 5Gbps PHY",
       "url": "https://lore.kernel.org/r/20261206-rtl8251b-v2-2-754bb4264ad0@gmail.com",
@@ -11835,6 +12236,29 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15058943,
+      "title": "[net-next,v7] net: sfp: probe RollBall bridge with one MDIO read before the PHY probe",
+      "url": "https://lore.kernel.org/r/20261206140711.2753350-1-pawlik.dan@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261206140711.2753350-1-pawlik.dan@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261206140711.2753350-1-pawlik.dan@gmail.com/mbox/",
+      "hash": "8e2e66ee9d063f1498e0417b69c59d4eacba0380",
+      "commitRef": "a53bed0517b24acc34c90244e81c675f9afa6056",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Daniel Pawlik",
+      "date": "2026-12-06T14:07:11",
+      "summary": "",
+      "tags": [
+        "网桥"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15058885,
       "title": "[net-next,v2,RESEND] net: tcp: Mark TCP-AO key derivation labels as nonstrings",
       "url": "https://lore.kernel.org/r/CALo22m2RcSLLg7iB6F_07SdgGZ10uuXSL_pGKs1crM3VMEW+MA@mail.gmail.com",
@@ -11946,6 +12370,77 @@
       "state": "accepted",
       "submitter": "Minxi Hou",
       "date": "2026-12-06T09:29:27",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15058655,
+      "title": "[net,v2,3/3] net: gso: count the SCTP header of encapsulated SCTP GSO packets",
+      "url": "https://lore.kernel.org/r/ff8be6c888c6a45940d53ea4cd241583abeefe60.1796548830.git.julius@bairaktaris.de",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/ff8be6c888c6a45940d53ea4cd241583abeefe60.1796548830.git.julius@bairaktaris.de/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/ff8be6c888c6a45940d53ea4cd241583abeefe60.1796548830.git.julius@bairaktaris.de/mbox/",
+      "hash": "7de5eb85cd74d9315940adaf07d5440e57793b24",
+      "commitRef": "e5058a30a2464eb3a06fb4a3623b373427058f69",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Julius Bairaktaris",
+      "date": "2026-12-06T09:23:27",
+      "summary": "skb_gso_transport_seglen() 在封装 SCTP GSO 分支新增 sizeof(struct sctphdr)，修正每个分片少计 12 字节，令 ip_forward()、ip6_forward() 和输出路径的 MTU 检查覆盖真实段长。1500 字节路径 MTU 转发到 1496 字节出口时，原测试两次运行放行 20 个 IPv4、28 个 IPv6 GSO 包；修复后均拒绝并计入 FragFails/Ip6InTooBigErrors，5 次运行含一次 KASAN。",
+      "tags": [
+        "TCP/IP",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15058654,
+      "title": "[net,v2,2/3] net: gso: count the inner UDP header of encapsulated UDP GSO packets",
+      "url": "https://lore.kernel.org/r/d35328b48278de27eafce89a6bbb0172aceac8bd.1796548830.git.julius@bairaktaris.de",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/d35328b48278de27eafce89a6bbb0172aceac8bd.1796548830.git.julius@bairaktaris.de/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/d35328b48278de27eafce89a6bbb0172aceac8bd.1796548830.git.julius@bairaktaris.de/mbox/",
+      "hash": "bbe3896f80e653407d2622c18d743547aeeeb7f1",
+      "commitRef": "ebffc248aff5ff6dd489223c6aa31cf6338ff722",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Julius Bairaktaris",
+      "date": "2026-12-06T09:23:26",
+      "summary": "在 skb_gso_transport_seglen() 的封装分支中，为 SKB_GSO_UDP_L4 补加 sizeof(struct udphdr)，使 UDP GSO 的 gso_size 所覆盖载荷之外再计入 8 字节内层 UDP 头。修正 ip_forward()、ip6_forward()、ip_finish_output_gso() 和 ip6_finish_output_gso() 的 MTU 判定，避免隧道 GRO 或 UDP_SEGMENT/VXLAN 分片最多超限 8 字节仍被放行。",
+      "tags": [
+        "TCP/IP",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15058653,
+      "title": "[net,v2,1/3] net: gro: set the inner transport header of encapsulated fraglist packets",
+      "url": "https://lore.kernel.org/r/8ed3779da909096d09806cc2f87d79a5c4b89bf6.1796548830.git.julius@bairaktaris.de",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/8ed3779da909096d09806cc2f87d79a5c4b89bf6.1796548830.git.julius@bairaktaris.de/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/8ed3779da909096d09806cc2f87d79a5c4b89bf6.1796548830.git.julius@bairaktaris.de/mbox/",
+      "hash": "0a8e7727a4a762f84635b5626cd7d3e8184f721c",
+      "commitRef": "3acf14a8d26d0a39d691ec8b8ac385b5c0da51b9",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Julius Bairaktaris",
+      "date": "2026-12-06T09:23:25",
       "summary": "",
       "tags": [],
       "relevance": "low",

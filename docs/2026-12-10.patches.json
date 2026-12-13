@@ -1,12 +1,12 @@
 {
   "date": "2026-12-10",
-  "fetchedAt": "2026-12-13T11:55:51+0800",
+  "fetchedAt": "2026-12-14T02:52:47+0800",
   "totals": {
-    "inReview": 350,
-    "merged": 237,
+    "inReview": 347,
+    "merged": 267,
     "rfc": 12,
-    "aiSummaries": 126,
-    "excerpts": 461
+    "aiSummaries": 141,
+    "excerpts": 473
   },
   "inReview": [
     {
@@ -398,7 +398,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Ming Qing",
       "date": "2026-12-10T14:29:59",
       "summary": "ipv6_rpl_srh_rcv() 原地重建并重定基 IPv6 RPL SRH 后，依据 skb_transport_header() 重新计算 IP6CB 的 nhoff、srcrt、lastopt，并清零 dst0、dst1，避免扩展头重排后沿用旧布局偏移。该修复阻止 ip6_protocol_deliver_rcu() 在长逐跳头场景越过 skb head 读取 1 字节，也避免 xfrm6_transport_finish() 写入陈旧字节；KASAN 已复现越界，测试使用 segments_left=2。",
@@ -1963,53 +1963,6 @@
       "date": "2026-12-10T12:01:51",
       "summary": "From: Ramses de Norre <ramses@well-founded.dev> The ARP monitor timestamps are seeded at enslave time. When the monitor starts later, on bond up or when arp_interval replaces miimon, those seeds can be arbitrarily old. The first monitor run then takes the UP slaves down before a single probe went out. With primary_reselect=failure the bond can stay on the backup. systemd-networkd hits this with Ac…",
       "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
-    },
-    {
-      "id": 15074652,
-      "title": "[net-next,2/2] selftests: fib_nexthops: Reduce FDB ageing test run time",
-      "url": "https://lore.kernel.org/r/20261210114219.2103883-3-idosch@nvidia.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261210114219.2103883-3-idosch@nvidia.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261210114219.2103883-3-idosch@nvidia.com/mbox/",
-      "hash": "68b222cf66346988b6e5b12831b47ab0ec5f7326",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Ido Schimmel",
-      "date": "2026-12-10T11:42:19",
-      "summary": "The FDB ageing test cases bring the VXLAN device up and set its ageing time to 1 second using a single command. The ageing time is changed before the device is opened, so the ageing timer is only armed by vxlan_open() with a 10 seconds interval and each test case waits about 10 seconds for the FDB entry to age out. Instead, set the ageing time after bringing the device up and adding the FDB entry.…",
-      "tags": [
-        "路由"
-      ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
-    },
-    {
-      "id": 15074651,
-      "title": "[net-next,1/2] selftests: fib_nexthops: Reduce torture tests run time",
-      "url": "https://lore.kernel.org/r/20261210114219.2103883-2-idosch@nvidia.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261210114219.2103883-2-idosch@nvidia.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261210114219.2103883-2-idosch@nvidia.com/mbox/",
-      "hash": "3e6059038dab790021710c5ec14d7f82d87e800b",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Ido Schimmel",
-      "date": "2026-12-10T11:42:18",
-      "summary": "The four torture tests run for 300 seconds each, yet they do not reliably reproduce the bugs they were added for. The control path loops spawn an 'ip' process per command, so they only perform a few dozen operations per second, and since the loops run concurrently most group replacements fail because nexthop 100 was just deleted. Instead, use a single 'ip' process in batch mode that replaces the g…",
-      "tags": [
-        "TCP/IP",
-        "路由"
-      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -3966,7 +3919,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Jamal Hadi Salim",
       "date": "2026-12-10T05:55:19",
       "summary": "The Fix: 3/4 bounds cake at enqueue, but a split can still grow the ancestors by the headers replicated per segment without passing their enqueue guard, so refuse such a split here. To make the refusal leave no state behind, segment before the flow is resolved: split cake_hash() into a side-effect-free key extraction (still on the original skb) and a resolution that runs only on admission.  This a…",
@@ -3990,7 +3943,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Jamal Hadi Salim",
       "date": "2026-12-10T05:55:18",
       "summary": "This is a followup of commit 8f735d64382d (\"net/sched: bound qdisc_pkt_len to prevent qdisc soft lockup\") as reported by Sashiko. The issue: every built-in qdisc that books into the shared 32-bit sch->qstats.backlog can be made to wrap it.  A size table inflates qdisc_pkt_len() to QDISC_PKT_LEN_MAX, and a BIG TCP aggregate adds the headers replicated per segment, so a few thousand packets wrap the…",
@@ -4014,7 +3967,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Jamal Hadi Salim",
       "date": "2026-12-10T05:55:17",
       "summary": "skb_list_walk_safe(segs, segs, nskb) reuses the list head as the walk cursor, so segs no longer names the segment list once the walk finishes. Use a separate seg cursor to keep the head and the walker distinct. No behaviour change. Reviewed-by: Victor Nogueira <victor@mojatatu.com> Acked-by: Toke Høiland-Jørgensen <toke@toke.dk> Signed-off-by: Jamal Hadi Salim <jhs@mojatatu.com> ---",
@@ -4037,7 +3990,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Jamal Hadi Salim",
       "date": "2026-12-10T05:55:16",
       "summary": "Preparation: cake runs an optional external classifier from its enqueue path and then computes the flow hash inside the helper. Have the helper return the filter's overrides instead, so the caller owns the flow selection. This is preparation for the accounting changes that follow. Packet classification and flow selection are unchanged. Link: https://lore.kernel.org/netdev/179269577009.3135.5221412…",
@@ -4244,7 +4197,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Dai Wenjie",
       "date": "2026-12-10T04:06:50",
       "summary": "__ip6_append_data() does not check that fragmenting can make progress. When the MTU leaves only 8..15 bytes past fragheaderlen, maxfraglen collapses to fragheaderlen and the clamp below reduces datalen to zero: if (datalen > (cork->length <= mtu ? mtu : maxfraglen) - fragheaderlen) datalen = maxfraglen - fragheaderlen - rt->dst.trailer_len; The paged allocation path (MSG_SPLICE_PAGES, MSG_ZEROCOPY…",
@@ -5826,29 +5779,6 @@
       "date": "2026-12-09T20:34:04",
       "summary": "Describe the BCM4708/BCM53011/BCM53012 accelerator register resource and the GMAC2 consumer phandle. The accelerator is inline on switch CPU port 8 (IMP0); GMAC0 and GMAC1 bypass it. Document the additional port 5 (IMP1)/GMAC0 CPU connection for exceptions that cannot safely traverse the inline lookup. Keep existing boards unchanged unless their topology explicitly opts in. The accelerator registe…",
       "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
-    },
-    {
-      "id": 15072544,
-      "title": "[net-next,v2] net/sched: Retire ipt ematch",
-      "url": "https://lore.kernel.org/r/20261209201948.82200-1-stephen@networkplumber.org",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261209201948.82200-1-stephen@networkplumber.org/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261209201948.82200-1-stephen@networkplumber.org/mbox/",
-      "hash": "dfc07ee2abaae07510c445c00d55ad5505d47171",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Stephen Hemminger",
-      "date": "2026-12-09T20:18:41",
-      "summary": "Found while cleaning up stale xtables support in iproute2: the ipt ematch has not worked in two years, and nothing in tdc exercises it. Since iptables v1.8.11, xtables_free_opts() frees xt_params->opts unconditionally. iproute2 points that at a static array, so tc aborts in free() before sending a single netlink message: free(): invalid size The only reports since have come from scanners, not user…",
-      "tags": [
-        "Netfilter"
-      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -8041,13 +7971,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-12T00:09:45",
-      "summary": "",
+      "summary": "kernel/bpf 的 bpf_insert_sites() 移除 collect_pads() 中未被读取的 pad_aux 暂存缓冲区，改为传入 NULL，并让 load_handle()、release_ents() 跳过 aux 数据；release_ents() 改用下一条指令索引定位，避免对空指针做偏移。该缓冲原为每条可填充指令保存 struct bpf_insn_aux_data，约占 21 KB，现可省去每次程序加载的分配；生成指令及加载结果不变。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15082298,
@@ -8087,13 +8018,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-12T00:09:43",
-      "summary": "",
+      "summary": "drivers/hid/bpf/hid_bpf_struct_ops.c 为 struct bpf_struct_ops 墠加 cancelled_retval 回调，使因超时等原因被内核取消的 hid_bpf_ops 程序返回 -ECANCELED。报告描述符修正、输入事件、硬件请求及输出报告将分别保留原始描述符、丢弃事件或停止下发，避免把仅被部分改写的缓冲区提交给 HID 核心。该改动属于 HID 输入子系统而非网络协议栈。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "驱动"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15082296,
@@ -8110,13 +8042,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-12T00:09:42",
-      "summary": "",
+      "summary": "kernel/bpf/pads.c 中的 sub_no_slots() 移除未使用的 bpf_verifier_state 指针参数，并同步精简注释及 took_locks_no_slots()、bpf_pad_states_meet() 等调用点。该函数仍仅把锁与引用分组写入 bpf_subprog_info.no_slots，隐藏槽位判定语义不变；改动用于清理 verifier 内部接口，正文明确说明无功能变化，不影响正确性或运行性能。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15082295,
@@ -8156,13 +8089,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-12T00:09:40",
-      "summary": "",
+      "summary": "修改 bpf_stuck_by 枚举中 BPF_STUCK_NO_PAD 的语义注释，以及 kernel/bpf/pads.c 的 print_stuck() 诊断文本，使验证器明确指出调用点无法传递可回退回调，而非笼统报告缺少 landing pad。subprog_cannot_unwind() 的判定机制不变，修正了 bpf_rbtree_add 列表节点析构不能在树锁下执行时的误导日志，提升 BPF 验证错误的定位准确性。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15082293,
@@ -8179,13 +8113,15 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-12T00:09:39",
-      "summary": "",
+      "summary": "将 bpf_verifier_env 中供 check_cb_pad() 校验 helper/kfunc unwind label 的 cb_pads[8] 与 cb_pad_cnt 从 bpf_env_per_pass 快照恢复区移出，使其跨验证 pass 保留。该结果仅依赖内核或持引用模块代码，bpf_loop() 需四遍验证时不再重复搜索异常表，避免同一函数四次查表，降低加载开销且不改变校验语义。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15082292,
@@ -8202,13 +8138,14 @@
       "state": "accepted",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-12T00:09:38",
-      "summary": "",
+      "summary": "在 bpf_pads_note_causes() 中仅当 env->over_limit 为假时调用 bpf_check_limits()，避免失败 pass 触发首个错误并降低后续预算后，残留的 over_limit 令最终日志误报整个加载上限。复现中的 cost 2630826/4520302、memory 59178/271657168 均未触及所报限制；修复后只在原因归因遍历自身超限时输出限额信息。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15082291,
@@ -8343,6 +8280,52 @@
       "summary": "",
       "tags": [
         "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15074652,
+      "title": "[net-next,2/2] selftests: fib_nexthops: Reduce FDB ageing test run time",
+      "url": "https://lore.kernel.org/r/20261210114219.2103883-3-idosch@nvidia.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261210114219.2103883-3-idosch@nvidia.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261210114219.2103883-3-idosch@nvidia.com/mbox/",
+      "hash": "68b222cf66346988b6e5b12831b47ab0ec5f7326",
+      "commitRef": "2b514bc3e2658d49325c4f65931c41b2a3d3fded",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ido Schimmel",
+      "date": "2026-12-10T11:42:19",
+      "summary": "",
+      "tags": [
+        "路由"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15074651,
+      "title": "[net-next,1/2] selftests: fib_nexthops: Reduce torture tests run time",
+      "url": "https://lore.kernel.org/r/20261210114219.2103883-2-idosch@nvidia.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261210114219.2103883-2-idosch@nvidia.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261210114219.2103883-2-idosch@nvidia.com/mbox/",
+      "hash": "3e6059038dab790021710c5ec14d7f82d87e800b",
+      "commitRef": "8c6987ec61d69e79775e8cc9eb7049acbe7c6d2b",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ido Schimmel",
+      "date": "2026-12-10T11:42:18",
+      "summary": "",
+      "tags": [
+        "路由"
       ],
       "relevance": "low",
       "readingTime": 3,
@@ -9492,6 +9475,27 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15072544,
+      "title": "[net-next,v2] net/sched: Retire ipt ematch",
+      "url": "https://lore.kernel.org/r/20261209201948.82200-1-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261209201948.82200-1-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261209201948.82200-1-stephen@networkplumber.org/mbox/",
+      "hash": "dfc07ee2abaae07510c445c00d55ad5505d47171",
+      "commitRef": "21dbfabb01c44d1bb4a2d749b0b3354253a21d9c",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-09T20:18:41",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15072039,
       "title": "[GIT,PULL] bluetooth-next 2026-12-09",
       "url": "https://lore.kernel.org/r/20261209172216.3169356-1-luiz.dentz@gmail.com",
@@ -9610,6 +9614,29 @@
       "summarySource": "ai"
     },
     {
+      "id": 15069545,
+      "title": "[net-next,v3] igmp: use copy-on-write RCU updates in ip_mc_source()",
+      "url": "https://lore.kernel.org/r/20261209032822.457660-1-18983559317@163.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261209032822.457660-1-18983559317@163.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261209032822.457660-1-18983559317@163.com/mbox/",
+      "hash": "9cffb8c82dbc884fc5daca88f2f4db573277c4e0",
+      "commitRef": "0376f17f2bfef13e16373c9e34ffd40eca12b880",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Binbin Deng",
+      "date": "2026-12-09T03:28:22",
+      "summary": "",
+      "tags": [
+        "TCP/IP"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15069421,
       "title": "[bpf-next] bpftool: Fix exit code of \"link show\" for a single link",
       "url": "https://lore.kernel.org/r/20261209022931.120309-1-jiayuan.chen@linux.dev",
@@ -9628,6 +9655,27 @@
       "tags": [
         "eBPF"
       ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15069416,
+      "title": "[net-next] net/mlx4: fix error propagation in mlx4_load_one()",
+      "url": "https://lore.kernel.org/r/20261209021836.8543-1-mdshahid03@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261209021836.8543-1-mdshahid03@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261209021836.8543-1-mdshahid03@gmail.com/mbox/",
+      "hash": "06173cf4ca85daf9a9e7ae82ca7ca869238714db",
+      "commitRef": "5d3c93171e62a9892679b0c19d591533521a24bc",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "md shahid",
+      "date": "2026-12-09T02:18:36",
+      "summary": "",
+      "tags": [],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -10134,9 +10182,10 @@
       "state": "accepted",
       "submitter": "Ralf Lici",
       "date": "2026-12-08T15:53:38",
-      "summary": "",
+      "summary": "fib6_flush_trees allocates one serial and then walks the tables with __fib6_clean_all, which takes each table's tb6_lock in turn. A route change in a table the walk has not reached yet stamps its nodes with a newer serial, which the walk then overwrites with the older one, so the node's serial goes backwards. Allocate the serial once the table's tb6_lock is held, so that no writer can stamp a newe…",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "路由"
       ],
       "relevance": "low",
       "readingTime": 3,
@@ -10157,7 +10206,7 @@
       "state": "accepted",
       "submitter": "Ralf Lici",
       "date": "2026-12-08T15:53:37",
-      "summary": "",
+      "summary": "ip6_link_failure invalidates the cached dsts of an RTF_DEFAULT route by writing -1 into the node's fn_sernum. Once the node already holds -1, another link failure leaves the serial unchanged, so dsts cached with that cookie can survive subsequent failures. The assignment also leaves net->ipv6.fib6_sernum unchanged, and -1 is outside the range that fib6_new_sernum allocates from, so the serial cann…",
       "tags": [
         "TCP/IP",
         "路由"
@@ -10181,7 +10230,7 @@
       "state": "accepted",
       "submitter": "Chen-Yu Tsai",
       "date": "2026-12-08T14:57:47",
-      "summary": "",
+      "summary": "When changing the MTU on a running interface, stmmac_change_mtu() tears down and reopens the device via __stmmac_open() before updating dev->mtu. __stmmac_open() calls stmmac_core_init() (e.g. dwmac1000_core_init()), which inspects dev->mtu to program MAC jumbo frame control bits such as GMAC_CONTROL_2K and GMAC_CONTROL_JE. Because dev->mtu still holds the old value at that point, jumbo frame bits…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -10202,8 +10251,56 @@
       "state": "accepted",
       "submitter": "Zhi-Jun You",
       "date": "2026-12-08T13:25:21",
-      "summary": "",
+      "summary": "mtk_wed_free_rx_buffer and mtk_wed_hwrro_free_buffer leave rx_buf_ring.desc, hw_rro.desc and hw_rro.pages set. On v3 hardware, this would lead to double free because mtk_wed_hwrro_free_buffer is called twice and the NULL checks are bypassed. On v2 hardware, a failed mt7915_dma_start follow by unbind would also lead to double free. Fix this by cleaning up dangling pointer of rx_buf_ring.desc, hw_rr…",
       "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15066285,
+      "title": "[net-next] tcp: make tcp_timewait_state_process() drop monitor friendly",
+      "url": "https://lore.kernel.org/r/20261208105508.315881-1-jiayuan.chen@linux.dev",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208105508.315881-1-jiayuan.chen@linux.dev/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208105508.315881-1-jiayuan.chen@linux.dev/mbox/",
+      "hash": "21442285160c5e1a1814a9769c020494a92e53b6",
+      "commitRef": "d8c69e0fd4e63d4563475ff13874196e484c58aa",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jiayuan Chen",
+      "date": "2026-12-08T10:55:07",
+      "summary": "net/ipv4/tcp_minisocks.c 的 tcp_timewait_state_process() 在处理 RST 或需回复 ACK 的 FIN 时，将 sk_buff 的 drop_reason 标为 SKB_CONSUMED；FIN 仍转入 TCP_TIME_WAIT 并返回 TCP_TW_ACK，RST 仍释放 timewait 套接字。tcp_v4_rcv() 随后释放已消费报文时，不再被 kfree_skb 监控误报为 reason=2 的异常丢弃，消除正常四次挥手及带未读数据关闭场景的虚假告警。",
+      "tags": [
+        "TCP/IP",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15066225,
+      "title": "[net-next,v2] selftests: net: tcp_ao: test listen socket RST to a v4-mapped peer",
+      "url": "https://lore.kernel.org/r/20261208103007.26866-1-dennylin0707@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208103007.26866-1-dennylin0707@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208103007.26866-1-dennylin0707@gmail.com/mbox/",
+      "hash": "6d0bcc2688a95ff8df75ada8ae76e5932f95f7b4",
+      "commitRef": "0ebcae705eb005d795f44b7243aa1ce4748d2f8c",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Hungyu Lin",
+      "date": "2026-12-08T10:30:07",
+      "summary": "Test that a dual-stack listen socket replies with a signed RST to an IPv4 segment from a peer whose key was added with a v4-mapped address. Commit ef3e21c61baa (\"net/tcp-ao: fix reset key lookup for IPv4 segments on IPv6 listeners\") fixed the key lookup for this RST, and a selftest was suggested in its review [1]. The server kills the accepted socket without sending a FIN or a RST, so the data tha…",
+      "tags": [
+        "TCP/IP",
+        "Socket"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -10228,6 +10325,54 @@
         "驱动",
         "XDP",
         "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15065880,
+      "title": "[net] net: mctp: i3c: fix deadlock on device removal",
+      "url": "https://lore.kernel.org/r/20261208075450.3594767-1-samagazaryan@google.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208075450.3594767-1-samagazaryan@google.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208075450.3594767-1-samagazaryan@google.com/mbox/",
+      "hash": "ff08c35ef0a8b80c5f0dd144d10d0a87bda85516",
+      "commitRef": "9e50f59f80d8edc5ddf71feae70461c9660a2d91",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Sam Agazaryan",
+      "date": "2026-12-08T07:54:50",
+      "summary": "mctp_i3c_remove_device() takes mi->lock and then disables and frees the device's IBI. Both wait for an IBI handler that is already running: i3c_device_disable_ibi() waits for pending IBIs to be handled, and i3c_device_free_ibi() destroys the IBI workqueue. Since commit 2d2d4f60ed26 (\"mctp i3c: fix MCTP I3C driver multi-thread issue\"), the IBI handler takes mi->lock in mctp_i3c_read(), so removing…",
+      "tags": [
+        "驱动"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15065798,
+      "title": "[net] ipmr: Fix use-after-free when resolving queued packets",
+      "url": "https://lore.kernel.org/r/20261208070600.821420-1-idosch@nvidia.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208070600.821420-1-idosch@nvidia.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261208070600.821420-1-idosch@nvidia.com/mbox/",
+      "hash": "11b9c866376e8c4b1ee2312b07de90de5ec41e1e",
+      "commitRef": "091fd658d7b2db6de0536e994f9ad76f1dc40731",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ido Schimmel",
+      "date": "2026-12-08T07:06:00",
+      "summary": "IPv4 组播未命中 MFC 时，ipmr_cache_unresolved() 在把 sk_buff 放入未解析队列前调用 skb_dst_force() 获取路由缓存 dst 引用；失败则 kfree_skb() 并返回 -EINVAL。该改动避免套接字关闭后 dst 被释放、队列包再转发时触发 KASAN slab-use-after-free；引用获取置于全局 mfc_unres_lock 前，也减少持锁工作并避免创建无效未解析项及通知用户态。",
+      "tags": [
+        "路由",
+        "包处理",
+        "性能"
       ],
       "relevance": "high",
       "readingTime": 3,
@@ -10272,7 +10417,7 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-08T06:50:16",
-      "summary": "",
+      "summary": "Dear net maintainers, here are is a small bugfix for batman-adv which we would like to have integrated into net. Please pull or let me know of any problem! Thank you, Simon The following changes since commit a137095419b4be0b204a11af4f1cea872ea262e9: batman-adv: tt: limit local table to single TVLV response size (2026-10-30 10:11:27 +0100) are available in the Git repository at: https://git.open-me…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -10293,8 +10438,11 @@
       "state": "accepted",
       "submitter": "Narcisa Vasile",
       "date": "2026-12-08T05:41:41",
-      "summary": "",
-      "tags": [],
+      "summary": "The TX BD length field is 16 bits wide. Since BIG TCP raised tso_max_size to GSO_MAX_SIZE, skbs can exceed 64KB. A single frag can be 64KB or larger, e.g. with MSG_ZEROCOPY from a huge page or in the case of a frag filling a whole 64KB page on arm64. The driver silently truncates the length of these oversized buffers. For example, a 65536 byte frag becomes a zero length BD, so the NIC sends malfor…",
+      "tags": [
+        "TCP/IP",
+        "驱动"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -10314,7 +10462,7 @@
       "state": "accepted",
       "submitter": "Yige Jiang",
       "date": "2026-12-08T05:10:13",
-      "summary": "",
+      "summary": "tun_set_ebpf() takes a reference on the BPF program with bpf_prog_get_type() and passes it to __tun_set_ebpf(). If allocating the struct tun_prog wrapper fails there, __tun_set_ebpf() returns -ENOMEM without taking ownership of the program, and tun_set_ebpf() returns the error without dropping the reference. The program is then never freed, even after its file descriptor is closed and the device i…",
       "tags": [
         "eBPF"
       ],
@@ -10362,8 +10510,9 @@
       "state": "accepted",
       "submitter": "Pablo Neira Ayuso",
       "date": "2026-12-08T01:15:40",
-      "summary": "",
+      "summary": "From: Florian Westphal <fw@strlen.de> The rhashtable conversion removed the SET_WITH_FORCEADD eviction logic. Add mtype_remove_random() helper to look up a random key slot: a group for IP_SET_HASH_WITH_MULTI sets, or a plain element otherwise. If there is one, try to evict it and allow add of the new element just like before the rhashtable conversion. ipset \"forceadd\" documentation says: \"When set…",
       "tags": [
+        "TCP/IP",
         "Netfilter"
       ],
       "relevance": "low",
@@ -10385,7 +10534,7 @@
       "state": "accepted",
       "submitter": "Pablo Neira Ayuso",
       "date": "2026-12-08T01:15:39",
-      "summary": "",
+      "summary": "From: Florian Westphal <fw@strlen.de> Reimplement hash:net,iface set type on top of rhashtable. A net/cidr/physdev key maps to one struct mtype_group, which owns a small RCU-protected list of the actual elements. Each element holds one distinct interface/wildcard value; all elements of a group share the group's net/cidr/physdev key. An earlier attempt uses rhltable, but hash:net,iface requires con…",
       "tags": [
         "TCP/IP",
         "Netfilter"
@@ -10409,9 +10558,10 @@
       "state": "accepted",
       "submitter": "Pablo Neira Ayuso",
       "date": "2026-12-08T01:15:38",
-      "summary": "",
+      "summary": "From: Florian Westphal <fw@strlen.de> Replace ipset hash tables with rhashtable. Forced GC when set is full is removed: It is too expensive to do from packet path insertions.  Users can either enable FORCEADD or decrease the GC interval.  In case there is a requirement we could later re-add forced GC when add request comes from userspace or add a 'fast gc' similar to FORCEADD, where we probe a few…",
       "tags": [
-        "Netfilter"
+        "Netfilter",
+        "包处理"
       ],
       "relevance": "low",
       "readingTime": 3,
@@ -10432,8 +10582,9 @@
       "state": "accepted",
       "submitter": "Pablo Neira Ayuso",
       "date": "2026-12-08T01:15:37",
-      "summary": "",
+      "summary": "From: Florian Westphal <fw@strlen.de> Preparation patch.  Adds an rhashtable to the set and initialises and destroys it.  No elements are ever added to this hashtable. This change is supposed to be devoid of side effects, other than one small, unaccounted initial bucket table per set, and is separate to reduce size of the conversion patch. Signed-off-by: Florian Westphal <fw@strlen.de> Signed-off-…",
       "tags": [
+        "TCP/IP",
         "Netfilter"
       ],
       "relevance": "low",
@@ -10455,8 +10606,10 @@
       "state": "accepted",
       "submitter": "Pablo Neira Ayuso",
       "date": "2026-12-08T01:15:36",
-      "summary": "",
-      "tags": [],
+      "summary": "From: Herbert Xu <herbert@gondor.apana.org.au> This patch adds the helper rhashtable_flush_and_free and its rhltable counter-part.  The intended user is netfilter: https://sashiko.dev/#/patchset/20260828152256.8759-1-fw%40strlen.de The hash table briefly becomes NULL during the flush call in order to quiesce insertions on the old table so that ht->nelems can be reset to zero safely. The rest of th…",
+      "tags": [
+        "Netfilter"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -10476,10 +10629,54 @@
       "state": "accepted",
       "submitter": "Pablo Neira Ayuso",
       "date": "2026-12-08T01:15:35",
-      "summary": "",
+      "summary": "Hi, The following batch contains Netfilter updates for net-next: This series migrates the ipset hash types to the rhashtable, including a new rhashtable helper function to flush and destroy the hashtable. This is a rework that aims at fixing the existing resize races in the ipset hash type, which have triggered a myriad of LLM patches addressing the symptoms but not the core issue. This large so w…",
       "tags": [
         "Netfilter"
       ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15064802,
+      "title": "[net] net: usb: smsc95xx: check for a full RX header in each loop iteration",
+      "url": "https://lore.kernel.org/r/20261207-kbug-l1971-v1-1-3881e192f2a2@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-kbug-l1971-v1-1-3881e192f2a2@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-kbug-l1971-v1-1-3881e192f2a2@gmail.com/mbox/",
+      "hash": "df384db74f46582932c832709d6281a0ed021a08",
+      "commitRef": "04ac8cff9c8dd984d40a7238d85bd4e7af429945",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Zijie Zhao",
+      "date": "2026-12-07T22:12:39",
+      "summary": "From: Zijie Zhao <zzjas98@gmail.com> A short trailing fragment in the URB buffer makes smsc95xx_rx_fixup() read the next status word past the received data. If the length decoded from it is zero, no bytes are consumed and the loop spins forever in usbnet's softirq receive path. Check the remaining length before each header read. Found by a static analysis tool. Fixes: 2f7ca802bdae (\"net: Add SMSC…",
+      "tags": [
+        "驱动"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15064216,
+      "title": "[net,v6] net: stmmac: preserve RX checksum capability when offload is disabled",
+      "url": "https://lore.kernel.org/r/20261207-submit-stmmac-rx-checksum-capability-v1-v6-1-92458d03b9c9@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-submit-stmmac-rx-checksum-capability-v1-v6-1-92458d03b9c9@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207-submit-stmmac-rx-checksum-capability-v1-v6-1-92458d03b9c9@gmail.com/mbox/",
+      "hash": "8af68e431a177487447f30e9317fa67406153c47",
+      "commitRef": "3c559a33bc337437f46e73c8497ac53c50f3792e",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "James Hilliard",
+      "date": "2026-12-07T19:35:37",
+      "summary": "The GMAC, GMAC4 and XGMAC rx_ipc callbacks return whether checksum offload is enabled after programming the requested state. A zero return is therefore expected when hw->rx_csum is zero. stmmac_hw_setup() treats every zero return as a lack of hardware support and clears plat->rx_coe. Disabling RX checksum offload with ethtool and then reopening the interface loses the saved capability. Subsequent…",
+      "tags": [],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -10499,7 +10696,7 @@
       "state": "accepted",
       "submitter": "Vineet Gupta",
       "date": "2026-12-07T19:26:55",
-      "summary": "",
+      "summary": "__percpu carries BTF_TYPE_TAG(percpu), which records that a pointer points to per-cpu memory. __PCPU_ATTRS() applies __percpu to the per-cpu variable itself, so DECLARE_PER_CPU() and DEFINE_PER_CPU() put the tag in declaration specifier position on the variable's own type. arch/x86/include/asm/processor.h has DECLARE_PER_CPU_READ_MOSTLY(struct cpuinfo_x86, cpu_info); which an x86 defconfig preproc…",
       "tags": [
         "eBPF"
       ],
@@ -10522,7 +10719,7 @@
       "state": "accepted",
       "submitter": "Yuanfu Xie",
       "date": "2026-12-07T19:01:43",
-      "summary": "",
+      "summary": "smsc9420_probe() calls register_netdev() before it initializes pd->int_lock and pd->phy_lock.  register_netdev() releases RTNL before it returns, so at that point the interface is visible to user space and smsc9420_open() can run on another CPU while probe() has not reached the two spin_lock_init() calls yet.  smsc9420_open() takes pd->int_lock right away, so it then takes a lock that is still all…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -10543,7 +10740,7 @@
       "state": "accepted",
       "submitter": "Ido Schimmel",
       "date": "2026-12-07T16:01:21",
-      "summary": "",
+      "summary": "Since commit 8e5f1bb81274 (\"ipv6: Narrow down RCU critical section in inet6_rtm_newroute().\"), nothing prevents the nexthop device of a route from being moved to another netns between the time the device is looked up and the time the route is inserted into the FIB. If the route is inserted after __dev_change_net_namespace() flushed the routes using the device from the old netns, the route is left…",
       "tags": [
         "TCP/IP",
         "路由",
@@ -10579,6 +10776,27 @@
       "summarySource": "ai"
     },
     {
+      "id": 15062184,
+      "title": "[net] net/ncsi: lock the channel queue while selecting a TX channel",
+      "url": "https://lore.kernel.org/r/179664975203.59020.15320931917946647738@jaeyeong.cc",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179664975203.59020.15320931917946647738@jaeyeong.cc/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179664975203.59020.15320931917946647738@jaeyeong.cc/mbox/",
+      "hash": "d2791625be7bb669a5aa7f7b7a8cfc4c197e25cf",
+      "commitRef": "3b6d37f73f8925fe2c3ad11d9cc3398b03e7e34a",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jaeyeong Lee",
+      "date": "2026-12-07T13:22:34",
+      "summary": "ncsi_channel_is_tx() walks channel_queue without ndp->lock or an RCU read-side critical section.  Writers remove entries with list_del_init() under ndp->lock.  If a writer removes the entry currently being visited, its next pointer becomes self-referential and the configuration worker can loop forever, stopping NC-SI configuration. Protect both channel_queue walks with ndp->lock and use the regula…",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15061441,
       "title": "[net-next,v2] net: sparx5/lan969x: ignore attributes of other bridges",
       "url": "https://lore.kernel.org/r/20261207-sparx5-vlan-filtering-other-bridges-v2-1-4c34a3486ad4@microchip.com",
@@ -10593,8 +10811,10 @@
       "state": "accepted",
       "submitter": "Daniel Machon",
       "date": "2026-12-07T11:38:57",
-      "summary": "",
-      "tags": [],
+      "summary": "sparx5_port_attr_set() is called through switchdev_handle_port_attr_set(), which passes the attributes of a bridge and its ports down through the uppers of a port. It applies every attribute it handles, without checking which bridge or bridge port it comes from. The port then also takes attributes from a bridge it is not offloaded in. They reach it through a VLAN upper of the port that is a port o…",
+      "tags": [
+        "网桥"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -10614,7 +10834,7 @@
       "state": "accepted",
       "submitter": "Martin Schiller",
       "date": "2026-12-07T08:48:39",
-      "summary": "",
+      "summary": "From: Nguyen Ngoc Thang <ngocthang2710.1999@gmail.com> x25_kill_by_neigh() is reached from the receive path when the link layer goes away or the peer restarts: net_rx_action() lapbeth_napi_poll() x25_lapb_receive_frame() x25_link_terminated() / x25_link_control() x25_kill_by_neigh() lock_sock() lock_sock() may sleep, which is not allowed in softirq context: BUG: sleeping function called from inval…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -10635,9 +10855,33 @@
       "state": "accepted",
       "submitter": "Martin Schiller",
       "date": "2026-12-07T08:48:38",
-      "summary": "",
+      "summary": "x25_sendmsg(), x25_output() and x25_recvmsg() release the socket lock while they wait for memory or data, and use x25->neighbour once they own the socket again. The call may have been cleared in the meantime: x25_disconnect() drops the neighbour reference and sets x25->neighbour to NULL, for example when a CLEAR REQUEST from the peer or a link failure is processed in softirq context while the sock…",
       "tags": [
-        "Socket"
+        "Socket",
+        "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15060711,
+      "title": "[net] dpaa2-eth: defer freeing S/G table page until after Rx processing",
+      "url": "https://lore.kernel.org/r/20261207080748.3315082-1-0xbeac@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207080748.3315082-1-0xbeac@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207080748.3315082-1-0xbeac@gmail.com/mbox/",
+      "hash": "f3cdbb17872d0f62734fce07c58a6a58b1e44ac4",
+      "commitRef": "c7213c984a3c190fd40a2ea461fc222a079397f1",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Yuansheng Yang",
+      "date": "2026-12-07T08:07:48",
+      "summary": "For scatter-gather (dpaa2_fd_sg) frames, vaddr points to the RX buffer page that holds the hardware annotation (fas, ts, fapr) and the S/G table. Both dpaa2_eth_rx() and dpaa2_eth_rx_err() call free_pages((unsigned long)vaddr, 0) right after dpaa2_eth_build_frag_skb(), while later code in the same functions still reads that page or frees it on error: - In dpaa2_eth_rx(), if dpaa2_eth_build_frag_sk…",
+      "tags": [
+        "包处理"
       ],
       "relevance": "low",
       "readingTime": 3,
@@ -10658,8 +10902,10 @@
       "state": "accepted",
       "submitter": "Zxyan Zhu",
       "date": "2026-12-07T08:00:58",
-      "summary": "",
-      "tags": [],
+      "summary": "DWC_xgmac protects the safety-relevant control registers with parity: parity is generated for each write to the protected CSRs and validated on application reads and on a periodic safety read.  A mismatch is reported through the CPI bit of MAC_DPP_FSM_Interrupt_Status, which the driver already logs when it handles MAC safety interrupts. The feature is selected by DWCXG_ASP_ALL, so it is present in…",
+      "tags": [
+        "驱动"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -10679,8 +10925,10 @@
       "state": "accepted",
       "submitter": "Jiayi Zhang",
       "date": "2026-12-07T07:36:18",
-      "summary": "",
-      "tags": [],
+      "summary": "Reading /sys/kernel/debug/6lowpan/<dev>/ieee802154/short_addr can deadlock against deleting that lowpan device. lowpan_short_addr_get() takes RTNL. The lowpan device is deleted with RTNL held, either by \"ip link del\" or when the underlying wpan device goes away, and the deletion removes the device's debugfs directory. debugfs removal waits for reads that are still running on the removed files. So…",
+      "tags": [
+        "TCP/IP"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -10700,8 +10948,94 @@
       "state": "accepted",
       "submitter": "Guangshuo Li",
       "date": "2026-12-07T07:25:36",
-      "summary": "",
+      "summary": "Polling setup creates the common IRQ resources before starting its worker. If worker creation fails, probe skips the IRQ cleanup path. Release the common IRQ resources before returning the worker error. This issue was found by our static analysis tool under development. Signed-off-by: Guangshuo Li <liguangshuo@mail.sdu.edu.cn> --- v2: - Drop the Fixes tag and target net-next, as requested by Andre…",
       "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15060499,
+      "title": "[net,3/3] rtase: Release RX rings and page pool on IRQ setup failure",
+      "url": "https://lore.kernel.org/r/20261207063632.4093196-4-fuwh1120@163.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207063632.4093196-4-fuwh1120@163.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207063632.4093196-4-fuwh1120@163.com/mbox/",
+      "hash": "1f1c65bf62efb01a10acadf033ed3edadec73ce1",
+      "commitRef": "ffe082c8abc63d2d376e446a4215da2c9a29dce1",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Wanhui Fu",
+      "date": "2026-12-07T06:36:32",
+      "summary": "If request_irq() fails after rtase_init_ring() succeeds, rtase_open() calls rtase_free_desc() while the rings are still linked and the receive pages and page pool are still allocated. Call rtase_unlink_rings() and rtase_rx_clear() before rtase_free_desc() on this error path. Fixes: ea244d7d8dce (\"rtase: Implement the .ndo_open function\") Signed-off-by: Wanhui Fu <fuwh1120@163.com> ---",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15060501,
+      "title": "[net,2/3] rtase: Unlink rings when restarting or failing initialization",
+      "url": "https://lore.kernel.org/r/20261207063632.4093196-3-fuwh1120@163.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207063632.4093196-3-fuwh1120@163.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207063632.4093196-3-fuwh1120@163.com/mbox/",
+      "hash": "d555effc73d34dfa3d0ad148a963317d5bcfe118",
+      "commitRef": "b9dc7b24f33d5339402df41788d77028defa5f57",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Wanhui Fu",
+      "date": "2026-12-07T06:36:31",
+      "summary": "rtase_init_ring() can add rings that are still on the interrupt vectors' lists on resume. Entries also stay on those lists when rtase_rx_ring_fill() fails. Add rtase_unlink_rings() to clear queue bindings and remove the rings from the lists. Use it before rebuilding the rings, when rtase_rx_ring_fill() fails, and in rtase_down(). Fixes: ea244d7d8dce (\"rtase: Implement the .ndo_open function\") Sign…",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15060500,
+      "title": "[net,1/3] rtase: Make RX ring cleanup safe to retry",
+      "url": "https://lore.kernel.org/r/20261207063632.4093196-2-fuwh1120@163.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207063632.4093196-2-fuwh1120@163.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261207063632.4093196-2-fuwh1120@163.com/mbox/",
+      "hash": "40c00aa4c94518a5866edc684e1cdf715c546b1a",
+      "commitRef": "d05ade5b60b8514987048b47dfb17f3d3925ca84",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Wanhui Fu",
+      "date": "2026-12-07T06:36:30",
+      "summary": "rtase_rx_ring_clear() calls virt_to_head_page() even when a buffer slot is empty. It also leaves the old address in the slot after giving the page back with page_pool_put_full_page(). Check the slot before calling virt_to_head_page() and clear it after returning the page. Return early from rtase_rx_clear() if there is no page pool. Fixes: ea244d7d8dce (\"rtase: Implement the .ndo_open function\") Si…",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15060491,
+      "title": "[net,v2] net: phy: xpowers: prevent TX trim wraparound on AC200 and AC300",
+      "url": "https://lore.kernel.org/r/20261206-submit-acx00-ephy-tx-trim-v1-v2-1-d2c799a52f2b@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261206-submit-acx00-ephy-tx-trim-v1-v2-1-d2c799a52f2b@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261206-submit-acx00-ephy-tx-trim-v1-v2-1-d2c799a52f2b@gmail.com/mbox/",
+      "hash": "b34cad3880e3acb5a30015c73a7781e898bc81f0",
+      "commitRef": "3caa9b7e43fc622e8edefb207a69941472b46570",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "James Hilliard",
+      "date": "2026-12-07T06:35:21",
+      "summary": "On an Orange Pi Zero 2W with an AC300 fused at 0x6, the 100BASE-TX link to an ASIX AX88179 repeatedly drops when the vendor driver programs 0x9. The link stays up with the factory code. Mainline copied the vendor driver's +3 offset and four-bit mask for both packages. The TX trim field uses four-bit two's complement, so adding 3 to factory codes 5, 6 and 7 and keeping the low four bits selects -8,…",
+      "tags": [
+        "驱动"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -10721,8 +11055,11 @@
       "state": "accepted",
       "submitter": "Dave Seddon",
       "date": "2026-12-07T05:15:03",
-      "summary": "",
-      "tags": [],
+      "summary": "graph_cls_show() frees each node but leaves it on its list, so the next class show in the batch frees it again. Unlink the node first. ip link add d1 type dummy tc qdisc add dev d1 root handle 1: htb tc class add dev d1 parent 1: classid 1:1 htb rate 1mbit printf 'class show dev d1\\nclass show dev d1\\n' > b.txt tc -g -batch b.txt free(): double free detected in tcache 2 Fixes: d954b34a1f8d (\"tc cl…",
+      "tags": [
+        "TCP/IP",
+        "性能"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -10742,8 +11079,11 @@
       "state": "accepted",
       "submitter": "Dave Seddon",
       "date": "2026-12-07T05:15:02",
-      "summary": "",
-      "tags": [],
+      "summary": "graph_cls_show() frees the children of a class but leaves its right_node pointing at the last one, and graph_indent() follows it. Clear right_node once the children are freed. ip link add d1 type dummy tc qdisc add dev d1 root handle 1: htb tc class add dev d1 parent 1: classid 1:1 htb rate 1mbit tc class add dev d1 parent 1:1 classid 1:2 htb rate 1mbit tc class add dev d1 parent 1:2 classid 1:3 h…",
+      "tags": [
+        "TCP/IP",
+        "性能"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -10763,7 +11103,7 @@
       "state": "accepted",
       "submitter": "Tung Nguyen",
       "date": "2026-12-07T05:14:06",
-      "summary": "",
+      "summary": "For connection-oriented messaging, the address types that can be used are service addresses or socket addresses on the client side, and service addresses or service ranges on the server side. However, the current implementation allows a server socket that is neither SOCK_STREAM nor SOCK_SEQPACKET to receive a SYN or an implicit connection message. This violates the TIPC protocol specification. The…",
       "tags": [
         "Socket"
       ],
@@ -10786,7 +11126,7 @@
       "state": "accepted",
       "submitter": "Tung Nguyen",
       "date": "2026-12-07T05:14:05",
-      "summary": "",
+      "summary": "For connection-oriented messaging, the address types that can be used are service addresses or socket addresses on the client side, and service addresses or service ranges on the server side. However, the current implementation allows a client to send an implicit connection message using a service range. This violates the TIPC protocol specification. The issue can be reproduced as follows: 1. Run…",
       "tags": [
         "Socket"
       ],
@@ -10809,7 +11149,7 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T04:16:44",
-      "summary": "",
+      "summary": "From: Alexei Starovoitov <ast@kernel.org> Load the programs of struct_ops_arena_autobind as a light skeleton. Check that each of them gets the arena and no other map, and run the struct_ops callback. Add a program that uses other maps to check map fds that the loader stores into insns. The loader doesn't mmap the arena, so set map_extra. Signed-off-by: Alexei Starovoitov <ast@kernel.org> ---",
       "tags": [
         "eBPF"
       ],
@@ -10832,7 +11172,7 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T04:16:43",
-      "summary": "",
+      "summary": "From: Alexei Starovoitov <ast@kernel.org> struct_ops callbacks can take pointers to arena as arguments, like set_cmask() of sched_ext. The program has to be bound to an arena, even if it doesn't refer to the arena map. libbpf takes care of that: it passes the arena in fd_array of every program of the object. The loader program of a light skeleton doesn't, and the same program is rejected: arena ar…",
       "tags": [
         "eBPF"
       ],
@@ -10855,7 +11195,7 @@
       "state": "accepted",
       "submitter": "Tung Nguyen",
       "date": "2026-12-07T03:10:16",
-      "summary": "",
+      "summary": "If tipc_mcast_send_sync() fails to send a SYN message, tipc_mcast_xmit() returns without freeing the SKBs in the local queue. This issue was found through code inspection. Fix this by freeing the local queue before returning from tipc_mcast_xmit(). Fixes: dca4a17d24ee (\"tipc: fix potential hanging after b/rcast changing\") Co-developed-by: Haoxiang Li <haoxiang_li2024@163.com> Signed-off-by: Haoxia…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -10876,7 +11216,7 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T03:04:54",
-      "summary": "",
+      "summary": "From: Alexei Starovoitov <ast@kernel.org> Check that a call in tail position is a jump on x86, that it stays a call when the callee gets a pointer to the stack, and the short frame on arm64. Check that a callback loads the arena base for the subprogs that it calls, and that insns are not combined when there is a jump to the second one. Signed-off-by: Alexei Starovoitov <ast@kernel.org> ---",
       "tags": [
         "eBPF"
       ],
@@ -10899,7 +11239,7 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T03:04:53",
-      "summary": "",
+      "summary": "From: Alexei Starovoitov <ast@kernel.org> The prologue of a subprog saves registers with one pre-indexed store per pair, and each of them moves sp. It also saves the pointer to the tail call counter and the BPF frame pointer, which most subprogs don't need. For a subprog with aux->direct_calls_only that doesn't reach a tail call place the frame record and the registers below the BPF stack. Then th…",
       "tags": [
         "eBPF"
       ],
@@ -10922,7 +11262,7 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T03:04:52",
-      "summary": "",
+      "summary": "From: Alexei Starovoitov <ast@kernel.org> BPF has no flags, no three operand add and no per-cpu load, so compilers emit two or three BPF insns for what is one insn on x86: BPF                          old                     new ---------------------------  ----------------------  ------------------- w1 &= 4                      andl $4, %edi           andl $4, %edi if r1 == 0 goto L            te…",
       "tags": [
         "eBPF"
       ],
@@ -10945,7 +11285,7 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T03:04:51",
-      "summary": "",
+      "summary": "From: Alexei Starovoitov <ast@kernel.org> The ITS mitigation needs the return thunk only when 'ret' is in the lower half of a cache line. JIT emits the jump to the thunk for every return. Ask cpu_wants_rethunk_at(), as ftrace and static calls do. Pad plain 'ret' with int3 to the size of the jump. Otherwise the size of the code would depend on its address and JIT would not converge. 24 nested calls…",
       "tags": [
         "eBPF"
       ],
@@ -10968,7 +11308,7 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T03:04:50",
-      "summary": "",
+      "summary": "From: Alexei Starovoitov <ast@kernel.org> static __noinline int foo(int x) { return bar(x + 1); } foo() has nothing to do after bar() returns, but its frame stays on the stack, and bar() returns through it. Do what compilers do and emit a sibling call: run the epilogue of foo() and jump to bar(). Then bar() returns to the caller of foo(). It's done when the frame of foo() is not needed by bar(): -…",
       "tags": [
         "eBPF"
       ],
@@ -10991,7 +11331,7 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T03:04:49",
-      "summary": "",
+      "summary": "From: Alexei Starovoitov <ast@kernel.org> The prologue of a subprog has ENDBR, CFI hash and the insns for tail calls. A subprog with aux->direct_calls_only is never a target of an indirect branch and doesn't need the first two. The last one is needed only when a tail call can be reached. old: endbr64                 new: nopl (5 bytes) nopl (5 bytes)               push rbp nopl (3 bytes)…",
       "tags": [
         "eBPF"
       ],
@@ -11014,7 +11354,7 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-07T03:04:48",
-      "summary": "",
+      "summary": "From: Alexei Starovoitov <ast@kernel.org> Each function that accesses arena saves r12 on x86 or x28 on arm64, loads the arena base into it and restores it on exit. A program that is split into small functions pays for it in every call: main:                      main: call a                     push r12 a:                           r12 = base push r12                   call a r12 = base…",
       "tags": [
         "eBPF"
       ],
@@ -11037,7 +11377,7 @@
       "state": "accepted",
       "submitter": "Yu Gao",
       "date": "2026-12-07T01:48:53",
-      "summary": "",
+      "summary": "From: Yu Gao <SuperSkidder@qq.com> LAPB calls the data_transmit() callback with lapb->lock held. lapbeth passes the frame to dev_queue_xmit(), and if the underlying device is a tunnel routed back through a lapbeth device, the frame re-enters lapbeth_xmit() and LAPB under the TX lock and up_lock. syzbot reports: lapb_list_lock --> &lapb->lock --> _xmit_X25#2 lapb_list_lock --> _xmit_X25#2 --> &lapb…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11058,7 +11398,7 @@
       "state": "accepted",
       "submitter": "Yu Gao",
       "date": "2026-12-07T01:48:52",
-      "summary": "",
+      "summary": "From: Yu Gao <SuperSkidder@qq.com> lapbeth queues LAPB's indications on rx_queue and passes them up from its NAPI poll. Nothing limits that queue since the commit below, so it grows when indications are produced faster than the poll delivers them. The next patch makes that easier to hit: with it, a peer flooding SABM and DISC kept the queue growing. With this patch the queue stays bounded in that…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11079,7 +11419,7 @@
       "state": "accepted",
       "submitter": "Yu Gao",
       "date": "2026-12-07T01:48:51",
-      "summary": "",
+      "summary": "From: Yu Gao <SuperSkidder@qq.com> lapb_unregister() sleeps in usleep_range() under write_lock_bh(&lapb_list_lock) while waiting for other users of the control block, and then takes lapb->lock under that lock, which adds lapb_list_lock --> &lapb->lock to the cycle syzbot reports in lapb_connect_request(). Unlink the block and drop lapb_list_lock before waiting. Once the block is unlinked, nothing…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11100,7 +11440,7 @@
       "state": "accepted",
       "submitter": "Hangbin Liu",
       "date": "2026-12-07T01:25:16",
-      "summary": "",
+      "summary": "From: Hangbin Liu <liuhangbin@kylinos.cn> Add an End.X flavor scenario to srv6_end_flavors_test.sh that applies the same PSP policies as the End scenario, alone and combined with NEXT-C-SID, with every node bound through its adjacency (e.g. 4>2 for rt-4 towards rt-2, 2>h towards the host). Extend policy elements to <nodeid:op:act>, with <op> specifying the flavors and <act> selecting the action. E…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11121,7 +11461,7 @@
       "state": "accepted",
       "submitter": "Hangbin Liu",
       "date": "2026-12-07T01:25:15",
-      "summary": "",
+      "summary": "From: Hangbin Liu <liuhangbin@kylinos.cn> Older kernels (v6.0) can accept an End PSP route while ignoring the flavor attribute. A successful route add then lets the selftest proceed, and the PSP tests fail instead of being skipped. Read back the probe route and check that it reports the requested flavor before running the tests. Split the probe into check_kernel_support() so the follow-up End.X te…",
       "tags": [
         "路由"
       ],
@@ -11144,7 +11484,7 @@
       "state": "accepted",
       "submitter": "Hangbin Liu",
       "date": "2026-12-07T01:25:14",
-      "summary": "",
+      "summary": "From: Hangbin Liu <liuhangbin@kylinos.cn> The End PSP tests install policy and localsid state but rely on the global namespace teardown to remove it. That leaves flavor-specific state behind once more tests share this script. Use the defer helper to remove the configurations installed for the PSP tests: * cafe::1, cafe::1:e9, cafe::2, cafe::2:e9 routes and proxy neighs on rt1, rt2, and the cafe::1…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11165,7 +11505,7 @@
       "state": "accepted",
       "submitter": "Hangbin Liu",
       "date": "2026-12-07T01:25:13",
-      "summary": "",
+      "summary": "From: Hangbin Liu <liuhangbin@kylinos.cn> setup() installs both the base topology and the End PSP policies. That couples general test setup with one specific flavor scenario and makes it hard to add further flavor cases cleanly. Extract the End PSP policy setup into setup_end_flv_psp() so flavor tests can set up and later tear down independently (the matching cleanup arrives in a following patch).…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11186,7 +11526,7 @@
       "state": "accepted",
       "submitter": "Hangbin Liu",
       "date": "2026-12-07T01:25:12",
-      "summary": "",
+      "summary": "From: Hangbin Liu <liuhangbin@kylinos.cn> The End.X behavior only advertises NEXT-C-SID and falls back to plain input_action_end_x_core() for anything else, so \"End.X flavors psp\" is rejected at present. RFC 8986 defines PSP for End.X as well, and end_flv8986_core() already implements the flavor dispatch used by End. Add SEG6_LOCAL_FLV8986_SUPP_OPS to SEG6_LOCAL_END_X_FLV_SUPP_OPS and process flav…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11207,8 +11547,10 @@
       "state": "accepted",
       "submitter": "Hangbin Liu",
       "date": "2026-12-07T01:25:11",
-      "summary": "",
-      "tags": [],
+      "summary": "From: Hangbin Liu <liuhangbin@kylinos.cn> Move the final End forwarding step out of end_flv8986_core() and return success to the caller instead. Currently end_flv8986_core() performs both RFC8986 flavor processing and final End forwarding by calling input_action_end_finish(). That couples flavor handling with the End-specific forwarding path, which makes it unable to reuse the same flavor logic fo…",
+      "tags": [
+        "路由"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -11228,9 +11570,10 @@
       "state": "accepted",
       "submitter": "Kuniyuki Iwashima",
       "date": "2026-12-06T23:59:21",
-      "summary": "",
+      "summary": "When Source Routing option is set, fl6_update_dst() overwrites fl6->daddr with the next hop address and returns the original final destination address. ip6_dst_lookup_flow() receives the final daddr and restores fl6->daddr. Since the cited commit, inet6_csk_route_req() no longer calls ip6_dst_lookup_flow() if dst is not NULL. When tcp_get_cookie_sock() creates a child socket, it caches a wrong des…",
       "tags": [
         "TCP/IP",
+        "Socket",
         "路由"
       ],
       "relevance": "low",
@@ -11252,7 +11595,7 @@
       "state": "accepted",
       "submitter": "Julius Bairaktaris",
       "date": "2026-12-06T23:05:05",
-      "summary": "",
+      "summary": "With split policies every op gets a policy array of its own, sized up to the highest attribute the op takes. Every devlink op accepts DEVLINK_ATTR_INDEX, the third to last attribute of the set, so each of the 71 devlink op policies is an array of at least 185 entries, and net/devlink/netlink_gen.o carries 220 kB of read-only data, most of it zeros. Ops that take the same attributes of the same set…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11273,7 +11616,28 @@
       "state": "accepted",
       "submitter": "Ethan Nelson-Moore",
       "date": "2026-12-06T22:27:49",
-      "summary": "",
+      "summary": "Many Ethernet-related files in contain GPLv2 boilerplate text in their header comments. Replace this text with SPDX-License-Identifier comments. Also take the opportunity to remove the file path from the header of one file, which is bad form, and fix a small formatting issue. These changes were largely scripted. Signed-off-by: Ethan Nelson-Moore <enelsonmoore@gmail.com> ---",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15059582,
+      "title": "net: usb: replace GPLv2 license headers with SPDX-License-Identifier",
+      "url": "https://lore.kernel.org/r/20261206221614.307652-1-enelsonmoore@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261206221614.307652-1-enelsonmoore@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261206221614.307652-1-enelsonmoore@gmail.com/mbox/",
+      "hash": "6f4efcb364502fcab1271ebaf39bf678d29ce7ce",
+      "commitRef": "54d25dd8dab69155494e6083a4ef0ef73146a367",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ethan Nelson-Moore",
+      "date": "2026-12-06T22:15:58",
+      "summary": "A few files in drivers/net/usb contain GPLv2 boilerplate text in their header comments. Replace this text with SPDX-License-Identifier comments. These changes were largely scripted. Signed-off-by: Ethan Nelson-Moore <enelsonmoore@gmail.com> ---",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11294,8 +11658,10 @@
       "state": "accepted",
       "submitter": "John-Michael Mulesa",
       "date": "2026-12-06T20:14:53",
-      "summary": "",
-      "tags": [],
+      "summary": "From: John-Michael Mulesa <jmulesa@gmail.com> The mass production RTL8251B reports the PHY ID 0x001cc86a, unlike the RTL8251BE engineering sample (0x001cc862) the driver already supports. On the Sirivision SR-S5G3008, an RTL9303 switch with eight RTL8251B, the switch's MDIO buses run Clause 45 only and Clause 22 accesses fail. Without a matching driver the PHYs bind to the generic Clause 45 driver…",
+      "tags": [
+        "驱动"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -11315,8 +11681,10 @@
       "state": "accepted",
       "submitter": "John-Michael Mulesa",
       "date": "2026-12-06T20:14:52",
-      "summary": "",
-      "tags": [],
+      "summary": "From: John-Michael Mulesa <jmulesa@gmail.com> Commit 5befa3728b85 (\"net: phy: realtek: add support for RTL8126A-integrated 5Gbps PHY\") added the stand-alone PHY with ID 0x001cc862 as the RTL8251B. Realtek's own PHY driver, as shipped in their SDK, names this ID RTL8251BE and marks it as an engineering sample. The mass production RTL8251B reports 0x001cc86a instead. Rename the define, the Clause 45…",
+      "tags": [
+        "驱动"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -11336,8 +11704,10 @@
       "state": "accepted",
       "submitter": "Ivan Vecera",
       "date": "2026-12-06T19:46:39",
-      "summary": "",
-      "tags": [],
+      "summary": "When a pin callback fails in the frequency, embedded sync, reference sync or phase adjust set path, the DPLL core sets its own generic message: \"unable to get ...\" after the get callback and e.g. \"frequency set failed for dpll_id:N\" after the set callback. Both NL_SET_ERR_MSG() and NL_SET_ERR_MSG_FMT() replace any message set by the driver, so userspace never sees why the driver rejected the reque…",
+      "tags": [
+        "驱动"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -11357,9 +11727,10 @@
       "state": "accepted",
       "submitter": "Andrea Mayer",
       "date": "2026-12-06T18:45:13",
-      "summary": "",
+      "summary": "ipv6_rpl_srh_rcv() modifies the SRH and the IPv6 destination address without ensuring the packet data is writable. The skb may be cloned, for example by an AF_PACKET socket receiving on the ingress device. ipv6_rpl_srh_rcv() then writes into the packet data shared with the clone. A read from that socket can return the modified packet instead of the received one. Fix this by replacing the existing…",
       "tags": [
         "TCP/IP",
+        "Socket",
         "包处理"
       ],
       "relevance": "low",
@@ -11381,9 +11752,10 @@
       "state": "accepted",
       "submitter": "Andrea Mayer",
       "date": "2026-12-06T18:45:12",
-      "summary": "",
+      "summary": "With CHECKSUM_COMPLETE, ipv6_rpl_srh_rcv() does not update skb->csum correctly. It decrements Segments Left and writes the next segment into the IPv6 destination address before skb_postpull_rcsum(), which then removes the modified bytes instead of the received ones. The same happens on the loopback path, where skb->csum is not updated for the Hop Limit decrement. If the packet is then delivered on…",
       "tags": [
         "TCP/IP",
+        "Netfilter",
         "包处理"
       ],
       "relevance": "low",
@@ -11405,8 +11777,10 @@
       "state": "accepted",
       "submitter": "Tariq Toukan",
       "date": "2026-12-06T18:45:09",
-      "summary": "",
-      "tags": [],
+      "summary": "From: Moshe Shemesh <moshe@nvidia.com> Add the sw_roce_monitor_matched_packets counter to the vnic health reporter diagnose. - sw_roce_monitor_matched_packets number of packets generated by the Ethernet SQs of the vNIC that matched the configured SW RoCE monitor classifier. The classifier is currently set to RoCEv2 only, so when enabled the counter collects statistics of software-generated RoCEv2…",
+      "tags": [
+        "驱动"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -11426,7 +11800,7 @@
       "state": "accepted",
       "submitter": "Tariq Toukan",
       "date": "2026-12-06T18:45:08",
-      "summary": "",
+      "summary": "From: Moshe Shemesh <moshe@nvidia.com> The QUERY_VNIC_ENV command output buffer is 528 bytes, too large to keep on the stack of mlx5_reporter_vnic_diagnose_counters(). It is the largest contributor to the stack frame of this function and leaves little room for reporting new counters. Allocate the buffer dynamically instead, reducing the stack usage of this function by 520 bytes. Signed-off-by: Mos…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11447,8 +11821,10 @@
       "state": "accepted",
       "submitter": "Tariq Toukan",
       "date": "2026-12-06T18:40:52",
-      "summary": "",
-      "tags": [],
+      "summary": "From: Shay Drory <shayd@nvidia.com> A single-port Socket-Direct board (BF4 Lilly) has two ECPFs, one per PCIe link, but only one uplink. The SD group still needs its software shared FDB, so the FW-silent ECPF can reach the wire and its representors can load. That FDB is built in the primary's ldev, but the LAG layer only accepts functions with at least two LAG ports, so the primary never gets one…",
+      "tags": [
+        "Socket"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -11468,8 +11844,10 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:54",
-      "summary": "",
-      "tags": [],
+      "summary": "From: Sven Eckelmann <sven@narfation.org> Many \"Return:\" sections no longer describe what the functions return. They were copied from similar functions or not updated when the code changed. Correct them, e.g.: * Dump functions which return the message length or an error code. * Functions which can return NULL. * Functions which return true in more cases than documented. Signed-off-by: Sven Eckelma…",
+      "tags": [
+        "网桥"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -11489,8 +11867,10 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:53",
-      "summary": "",
-      "tags": [],
+      "summary": "From: Sven Eckelmann <sven@narfation.org> Fix spelling mistakes and wrong words in kernel-doc comments, e.g. \"reproadcasted\", \"indepentend\", \"100kpbs\" and \"callee\" instead of \"caller\". Signed-off-by: Sven Eckelmann <sven@narfation.org> Signed-off-by: Simon Wunderlich <sw@simonwunderlich.de> ---",
+      "tags": [
+        "网桥"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -11510,7 +11890,7 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:52",
-      "summary": "",
+      "summary": "From: Sven Eckelmann <sven@narfation.org> The kernel-doc of the functions which return an object with an increased refcounter was unified to \"The returned object has an increased refcounter.\" by commit 07b98ba7d5de (\"batman-adv: document refcount of returned objects\"). But the functions which already documented it as \"The object is returned with refcounter increased by 1.\" were left untouched. Con…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11531,7 +11911,7 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:51",
-      "summary": "",
+      "summary": "From: Sven Eckelmann <sven@narfation.org> The kernel-doc of batadv_tt_local_remove_entry() only names batadv_tt_local_commit_change() as concurrent context which can remove the entry. But batadv_tt_local_purge_pending_clients() removes BATADV_TT_CLIENT_PENDING entries too. It is called by batadv_tt_local_resize_to_mtu() under the commit_lock. This lock is not taken by batadv_tt_local_remove_entry(…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11552,7 +11932,7 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:50",
-      "summary": "",
+      "summary": "From: Sven Eckelmann <sven@narfation.org> The comment in batadv_tt_local_unhash() states that an entry with BATADV_TT_CLIENT_NEW was never counted. But batadv_tt_local_commit_change() can bring an already counted entry back into the BATADV_TT_CLIENT_NEW state and uncounts it. The flag only means that the entry is currently not counted. Reported-by: Sashiko <sashiko-bot@kernel.org> Closes: https://…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11573,7 +11953,7 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:49",
-      "summary": "",
+      "summary": "From: Sven Eckelmann <sven@narfation.org> batadv_tt_local_unhash_pending() removes the entry via batadv_tt_local_unhash() and therefore inherits its requirements. But its kernel-doc only asks for the hash bucket list_lock and the flags_lock. Sync it with the kernel-doc of batadv_tt_local_unhash(): the caller must have checked that the entry is still part of the local table and has to drop the refe…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11594,8 +11974,10 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:48",
-      "summary": "",
-      "tags": [],
+      "summary": "From: Sven Eckelmann <sven@narfation.org> The kernel-doc for want_lists_lock only mentions the unsnoopables, ipv4 and ipv6 want lists. But batadv_mcast_want_rtr4_update() and batadv_mcast_want_rtr6_update() also hold this lock when modifying want_all_rtr4_list and want_all_rtr6_list. Document the two additional lists protected by this lock. Reported-by: Sashiko <sashiko-bot@kernel.org> Closes: htt…",
+      "tags": [
+        "TCP/IP"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -11615,7 +11997,7 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:47",
-      "summary": "",
+      "summary": "From: Sven Eckelmann <sven@narfation.org> batadv_v_neigh_cmp() returns the difference of two u32 throughput values as int. A difference of more than INT_MAX changes the sign of the result: throughput1 = 3000000000, throughput2 = 0 3000000000 - 0 = 3000000000 -> (int)-1294967296 The neighbor with the lower throughput is then seen as the better one by batadv_find_best_neighbor() and batadv_transtabl…",
       "tags": [
         "性能"
       ],
@@ -11638,8 +12020,10 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:46",
-      "summary": "",
-      "tags": [],
+      "summary": "From: Sven Eckelmann <sven@narfation.org> The tvlv_len of a unicast TVLV packet covers the TVLV header and the TVLV content. It is only 16 bit wide. batadv_tvlv_unicast_send() stores the sum of both in it without a check. A content of more than 65531 bytes results in a packet with a truncated tvlv_len. The callers are expected to limit the content to a valid size. But a packet which can't be parse…",
+      "tags": [
+        "包处理"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -11659,8 +12043,10 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:45",
-      "summary": "",
-      "tags": [],
+      "summary": "From: Sven Eckelmann <sven@narfation.org> batadv_send_other_tt_response() answers a TT request on behalf of another originator. It only checks the unicast TVLV header and the TT TVLV against packet_size_max. The check has two problems: * The TVLV header (struct batadv_tvlv_hdr) is not counted. The response can be 4 bytes larger than packet_size_max. * The tvlv_len of the unicast TVLV packet covers…",
+      "tags": [
+        "包处理"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -11680,7 +12066,7 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:44",
-      "summary": "",
+      "summary": "From: Sven Eckelmann <sven@narfation.org> batadv_tt_local_refresh() stores a changed WIFI or ISOLA flag in an already announced local entry right away. The other nodes only learn about it when the queued ADD is committed. But the CRC and the full table responses use the current flags of the entry: CPU0 (commit)                          CPU1 (tx) batadv_tt_local_commit_changes_nolock() |-takes the…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11701,7 +12087,7 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:43",
-      "summary": "",
+      "summary": "From: Sven Eckelmann <sven@narfation.org> The kernel-doc document a return value of 0 on success - which the code contradicts because it returns a 1 on success. This doesn't change the overall behavior because batadv_mesh_init() only checks for negative error values to detect problems. Signed-off-by: Sven Eckelmann <sven@narfation.org> Signed-off-by: Simon Wunderlich <sw@simonwunderlich.de> ---",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11722,7 +12108,7 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:42",
-      "summary": "",
+      "summary": "From: Sven Eckelmann <sven@narfation.org> __batadv_tt_local_event() allocates the new change before it searches changes_list for an already queued change of the same client. But the new change is only needed when no such change was found. For ADD+ADD, DEL+DEL, DEL+ADD and ADD+DEL, only the flags of the queued change are replaced and the just allocated change is freed again. A failed allocation the…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11743,7 +12129,7 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:41",
-      "summary": "",
+      "summary": "From: Sven Eckelmann <sven@narfation.org> The commit aff6f5a68b92 (\"batman-adv: Drop deprecated debugfs support\") removed batadv_debug_log_setup() and batadv_debug_log_cleanup(). Their declarations and the inline stubs for !CONFIG_BATMAN_ADV_DEBUG were kept in log.h. Nothing uses them anymore. Remove them. Signed-off-by: Sven Eckelmann <sven@narfation.org> Signed-off-by: Simon Wunderlich <sw@simon…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11764,7 +12150,7 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:40",
-      "summary": "",
+      "summary": "From: Sven Eckelmann <sven@narfation.org> This reverts commit a859ae9d28de739ad791a5f83482808665d706f9. The reverted commit assumed that the other nodes never heard about a client whose initial ADD is still queued. This is wrong for a roamed client. The previous originator already got a ROAMING_ADV when the local entry was inserted: Node A                                 Node C (previous originato…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11785,7 +12171,7 @@
       "state": "accepted",
       "submitter": "Simon Wunderlich",
       "date": "2026-12-06T16:39:39",
-      "summary": "",
+      "summary": "Dear net maintainers, here is another cleanup pull request of batman-adv to go into net-next. Please pull or let me know of any problem! Thank you, Simon The following changes since commit a859ae9d28de739ad791a5f83482808665d706f9: batman-adv: tt: drop ADD+DEL events of never announced clients (2026-11-20 08:33:06 +0100) are available in the Git repository at: https://git.open-mesh.org/batadv.git t…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11806,8 +12192,33 @@
       "state": "accepted",
       "submitter": "Ido Schimmel",
       "date": "2026-12-06T16:30:29",
-      "summary": "",
-      "tags": [],
+      "summary": "Nothing serializes writes to the psample \"enable\" debugfs file. Two concurrent writers can both pass the is_active check and either take two references on the psample group or drop the reference twice. The latter results in a use-after-free [1] when the group is still in use by others. Fix by serializing enable / disable operations with a dedicated mutex. The devlink instance lock cannot be used a…",
+      "tags": [
+        "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15058943,
+      "title": "[net-next,v7] net: sfp: probe RollBall bridge with one MDIO read before the PHY probe",
+      "url": "https://lore.kernel.org/r/20261206140711.2753350-1-pawlik.dan@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261206140711.2753350-1-pawlik.dan@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261206140711.2753350-1-pawlik.dan@gmail.com/mbox/",
+      "hash": "8e2e66ee9d063f1498e0417b69c59d4eacba0380",
+      "commitRef": "a53bed0517b24acc34c90244e81c675f9afa6056",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Daniel Pawlik",
+      "date": "2026-12-06T14:07:11",
+      "summary": "Modules without a RollBall I2C-to-MDIO bridge time out on every RollBall command, but the quirks for such modules force MDIO_I2C_ROLLBALL. The PHY probe then retries 25 times at ~21 seconds per attempt, i.e. for over nine minutes, before the module links up without a PHY. Each attempt runs from sfp_timeout() with rtnl_lock held, so for the whole window every rtnl user on the system stalls in ~21 s…",
+      "tags": [
+        "网桥"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -11924,8 +12335,85 @@
       "state": "accepted",
       "submitter": "Minxi Hou",
       "date": "2026-12-06T09:29:27",
-      "summary": "",
-      "tags": [],
+      "summary": "ovs_netns_spawn_daemon() records only the PID of the process it starts. A daemon such as socat with the fork option can leave children behind when cleanup terminates that PID. Deleting the namespace name does not terminate the remaining processes, so a live child can keep the network namespace alive after the test exits. Send SIGTERM to the processes in each test namespace and use the existing bou…",
+      "tags": [
+        "TCP/IP",
+        "容器网络"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15058655,
+      "title": "[net,v2,3/3] net: gso: count the SCTP header of encapsulated SCTP GSO packets",
+      "url": "https://lore.kernel.org/r/ff8be6c888c6a45940d53ea4cd241583abeefe60.1796548830.git.julius@bairaktaris.de",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/ff8be6c888c6a45940d53ea4cd241583abeefe60.1796548830.git.julius@bairaktaris.de/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/ff8be6c888c6a45940d53ea4cd241583abeefe60.1796548830.git.julius@bairaktaris.de/mbox/",
+      "hash": "7de5eb85cd74d9315940adaf07d5440e57793b24",
+      "commitRef": "e5058a30a2464eb3a06fb4a3623b373427058f69",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Julius Bairaktaris",
+      "date": "2026-12-06T09:23:27",
+      "summary": "skb_gso_transport_seglen() 在封装 SCTP GSO 分支新增 sizeof(struct sctphdr)，修正每个分片少计 12 字节，令 ip_forward()、ip6_forward() 和输出路径的 MTU 检查覆盖真实段长。1500 字节路径 MTU 转发到 1496 字节出口时，原测试两次运行放行 20 个 IPv4、28 个 IPv6 GSO 包；修复后均拒绝并计入 FragFails/Ip6InTooBigErrors，5 次运行含一次 KASAN。",
+      "tags": [
+        "TCP/IP",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15058654,
+      "title": "[net,v2,2/3] net: gso: count the inner UDP header of encapsulated UDP GSO packets",
+      "url": "https://lore.kernel.org/r/d35328b48278de27eafce89a6bbb0172aceac8bd.1796548830.git.julius@bairaktaris.de",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/d35328b48278de27eafce89a6bbb0172aceac8bd.1796548830.git.julius@bairaktaris.de/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/d35328b48278de27eafce89a6bbb0172aceac8bd.1796548830.git.julius@bairaktaris.de/mbox/",
+      "hash": "bbe3896f80e653407d2622c18d743547aeeeb7f1",
+      "commitRef": "ebffc248aff5ff6dd489223c6aa31cf6338ff722",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Julius Bairaktaris",
+      "date": "2026-12-06T09:23:26",
+      "summary": "在 skb_gso_transport_seglen() 的封装分支中，为 SKB_GSO_UDP_L4 补加 sizeof(struct udphdr)，使 UDP GSO 的 gso_size 所覆盖载荷之外再计入 8 字节内层 UDP 头。修正 ip_forward()、ip6_forward()、ip_finish_output_gso() 和 ip6_finish_output_gso() 的 MTU 判定，避免隧道 GRO 或 UDP_SEGMENT/VXLAN 分片最多超限 8 字节仍被放行。",
+      "tags": [
+        "TCP/IP",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15058653,
+      "title": "[net,v2,1/3] net: gro: set the inner transport header of encapsulated fraglist packets",
+      "url": "https://lore.kernel.org/r/8ed3779da909096d09806cc2f87d79a5c4b89bf6.1796548830.git.julius@bairaktaris.de",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/8ed3779da909096d09806cc2f87d79a5c4b89bf6.1796548830.git.julius@bairaktaris.de/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/8ed3779da909096d09806cc2f87d79a5c4b89bf6.1796548830.git.julius@bairaktaris.de/mbox/",
+      "hash": "0a8e7727a4a762f84635b5626cd7d3e8184f721c",
+      "commitRef": "3acf14a8d26d0a39d691ec8b8ac385b5c0da51b9",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Julius Bairaktaris",
+      "date": "2026-12-06T09:23:25",
+      "summary": "The fraglist branches of tcp4_gro_complete() and tcp6_gro_complete() return before tcp_gro_complete(), and those of udp4_gro_complete() and udp6_gro_complete() before udp_gro_complete_segment(). Only the latter two set skb->inner_transport_header when skb->encapsulation is set: commit d51c5907e980 (\"net, gro: Set inner transport header offset in tcp/udp GRO hook\") added it to the regular branches…",
+      "tags": [
+        "TCP/IP",
+        "包处理"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -11970,7 +12458,7 @@
       "state": "accepted",
       "submitter": "Roshan Kumar",
       "date": "2026-12-06T08:00:36",
-      "summary": "",
+      "summary": "hwsim_add_one() stores the initial PIB locally before publishing it through phy->pib. ieee802154_register_hw() publishes the PHY before creating its default interface. A concurrent request using NL802154_CMD_SET_CHANNEL can replace phy->pib before registration fails and queue the initial object for RCU freeing. The err_subscribe path can also replace the PIB through callbacks run by ieee802154_unr…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -11991,8 +12479,10 @@
       "state": "accepted",
       "submitter": "Roshan Kumar",
       "date": "2026-12-06T08:00:35",
-      "summary": "",
-      "tags": [],
+      "summary": "From: Yousef Alhouseen <alhouseenyousef@gmail.com> hwsim_del() queues the currently published PIB for RCU freeing before unregistering the hardware. The unregister path can still invoke driver callbacks, including set_promiscuous_mode(), after that grace period has started. Depending on timing, a callback can consequently dereference the freed PIB or queue the same object for RCU freeing twice. Un…",
+      "tags": [
+        "驱动"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -12086,7 +12576,7 @@
       "state": "accepted",
       "submitter": "Kuniyuki Iwashima",
       "date": "2026-12-06T00:30:46",
-      "summary": "",
+      "summary": "tcp_xa_pool_refill() calls __xa_alloc() with GFP_KERNEL under xa_lock_bh(&sk->sk_user_frags), and the same applies to __xa_cmpxchg() in tcp_xa_pool_commit_locked(). When __xa_alloc() or __xa_cmpxchg() reaches __xas_nomem(), gfpflags_allow_blocking() returns true. Then, the lock is released with xas_unlock_type(), and memory is allocated with kmem_cache_alloc_lru(), which may sleep. However, sk->sk…",
       "tags": [
         "TCP/IP"
       ],
@@ -12109,7 +12599,7 @@
       "state": "accepted",
       "submitter": "Mehmet Rıfat Özkal",
       "date": "2026-12-05T21:19:38",
-      "summary": "",
+      "summary": "elf_resolve_syms_offsets() looks up the symbols in .dynsym and then in .symtab, and skips a table the binary does not have. When .symtab is missing, as in stripped binaries and in the shared libraries most distributions ship, the -ENOENT that elf_sym_iter_new() returns for it is left in err. If every symbol was already found in .dynsym, the function then frees the offsets and returns -ENOENT anywa…",
       "tags": [
         "eBPF"
       ],
@@ -12548,8 +13038,10 @@
       "state": "accepted",
       "submitter": "Ivan Vecera",
       "date": "2026-12-05T08:39:00",
-      "summary": "",
-      "tags": [],
+      "summary": "The ZL3073x chips can perform a full device reset that reboots the firmware and reloads the whole configuration from flash. Expose it through the devlink 'fw_activate' reload action using the previously added zl3073x_dev_hw_reset() helper. reload_down() stops normal operation for both DRIVER_REINIT and FW_ACTIVATE. reload_up() additionally resets the device for FW_ACTIVATE before restarting normal…",
+      "tags": [
+        "驱动"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -12617,8 +13109,10 @@
       "state": "accepted",
       "submitter": "Jiayi Zhang",
       "date": "2026-12-05T08:26:48",
-      "summary": "",
-      "tags": [],
+      "summary": "syzbot reports a possible deadlock when a listening SMC socket is closed: WARNING: possible circular locking dependency detected ... is trying to acquire lock: ((work_completion)(&new_smc->smc_listen_work)), at: __flush_work but task is already holding lock: (sk_lock-AF_SMC/1), at: smc_release+0x3a5/0x620 net/smc/af_smc.c:353 ... -> #1 (sk_lock-AF_SMC/1): lock_sock_nested+0x41/0xf0 net/core/sock.c…",
+      "tags": [
+        "Socket"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -12737,7 +13231,7 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-05T03:37:58",
-      "summary": "",
+      "summary": "From: Alexei Starovoitov <ast@kernel.org> may_goto takes 10 insns with a load and a store of the count. Turn it into: sub r11, 0x800000 jl  slow There is no free callee saved register, so use %r11. Spill it around helpers, kfuncs and the few insns that need it, like division by a constant. Other users of %r11 switch to %r10 in progs with may_goto. Trampolines preserve %r11 when they are attached t…",
       "tags": [
         "eBPF"
       ],
@@ -12760,7 +13254,7 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-05T03:37:57",
-      "summary": "",
+      "summary": "From: Alexei Starovoitov <ast@kernel.org> may_goto keeps the count of iterations and the start time in per-cpu memory of the prog. Each invocation resets them at entry, also when it preempts another one: task A                          task B reset count and time while (can_loop) ... preempted       ->      reset count and time while (can_loop) ... runs again      <-      preempted A goes on with…",
       "tags": [
         "eBPF"
       ],
@@ -12855,7 +13349,7 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-05T01:05:19",
-      "summary": "",
+      "summary": "From: Alexei Starovoitov <ast@kernel.org> Load a signed light skeleton with an arena, struct_ops, and programs and maps that are not loaded. Signed-off-by: Alexei Starovoitov <ast@kernel.org> ---",
       "tags": [
         "eBPF"
       ],
@@ -12936,6 +13430,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15056349,
+      "title": "[net] net: usb: qmi_wwan: unlink mux devices outside the RCU read-side section",
+      "url": "https://lore.kernel.org/r/20261204222419.1869694-1-praneethb2002@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204222419.1869694-1-praneethb2002@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204222419.1869694-1-praneethb2002@gmail.com/mbox/",
+      "hash": "741b867ae9b6f9b34e9d01a25553f764145fd7a7",
+      "commitRef": "81bb8cf1ab49c549afab0eb0194710d06ccc52ad",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Praneeth Balasubramanian",
+      "date": "2026-12-04T22:24:19",
+      "summary": "qmi_wwan_disconnect() 在 RCU 读侧临界区内经 netdev_upper_dev_unlink() 执行可睡眠的 sysfs 删除及 NETDEV_CHANGEUPPER 通知，触发 DEBUG_ATOMIC_SLEEP 和 lockdep 告警，并可能使遍历对象提前释放。修改在遍历时仅收集待注销的复用 mux 设备，退出 RCU 临界区后仍在 RTNL 保护下解绑并注销，修复睡眠锁上下文及并发正确性问题。",
+      "tags": [
+        "驱动",
+        "Linux内核网络",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15056219,
       "title": "[net-next,10/10] selftests: mptcp: print stats before socket closure",
       "url": "https://lore.kernel.org/r/20261204-net-next-mptcp-misc-feat-7-5-v1-10-1449de51adae@kernel.org",
@@ -12999,7 +13518,7 @@
       "state": "accepted",
       "submitter": "Matthieu Baerts",
       "date": "2026-12-04T21:44:40",
-      "summary": "",
+      "summary": "From: Quanye Yang <quanyeyang@proton.me> connect_one_server() sets eof when read() returns 0, then immediately checks total != len. The receive loop only observes EOF while total is still below len, so that check always fires and xerror() terminates the process. The later if (eof) block that increments total for DATA_FIN is therefore unreachable. The client also does not wait for the peer to close…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -13045,8 +13564,10 @@
       "state": "accepted",
       "submitter": "Matthieu Baerts",
       "date": "2026-12-04T21:44:38",
-      "summary": "",
-      "tags": [],
+      "summary": "This fixes a typo when dumping stats to print the right netns. Indeed, the client netns was hardcoded instead of taking the netns given in argument. Fixing that to avoid confusions when debugging issues. Fixes: 658e53141780 (\"selftests: mptcp: join: dump stats from history\") Reviewed-by: Geliang Tang <geliang@kernel.org> Signed-off-by: Matthieu Baerts (NGI0) <matttbe@kernel.org> ---",
+      "tags": [
+        "容器网络"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -13066,7 +13587,7 @@
       "state": "accepted",
       "submitter": "Matthieu Baerts",
       "date": "2026-12-04T21:44:37",
-      "summary": "",
+      "summary": "From: Quanye Yang <quanyeyang@proton.me> mptcp_rcv_rtt_update() writes msk->scaling_ratio from BH while holding the msk data lock (sk->sk_lock.slock). mptcp_cleanup_rbuf() reads the same byte via mptcp_win_from_space() after mptcp_release_cb() drops that lock, so it can run concurrently with the RX path. KCSAN reports: BUG: KCSAN: data-race in mptcp_cleanup_rbuf / mptcp_data_ready write to 0xffff8…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -13112,7 +13633,7 @@
       "state": "accepted",
       "submitter": "Matthieu Baerts",
       "date": "2026-12-04T21:44:35",
-      "summary": "",
+      "summary": "From: Josef Bacik <josef@toxicpanda.com> mptcp_pm_remove_addr() gives up, and counts RmAddrTxDrop, if any bit of pm.addr_signal is set. That dates from the time when the byte was cleared as a whole after a signal had been sent. Since commit 119c022096f5 (\"mptcp: fix ADD_ADDR and RM_ADDR maybe flush addr_signal each other\") an ADD_ADDR, an echo and an RM_ADDR each clear their own bit, and they have…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -13133,7 +13654,7 @@
       "state": "accepted",
       "submitter": "Matthieu Baerts",
       "date": "2026-12-04T21:44:34",
-      "summary": "",
+      "summary": "From: Josef Bacik <josef@toxicpanda.com> There is room for one received list of address ids.  An RM_ADDR that arrives before the worker has taken the previous one is counted as RmAddrDrop and forgotten, although the netlink events for its ids have been sent already.  Two options follow each other at once if, for instance, the path manager in user space of the peer removes two of its addresses.  Th…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -13275,8 +13796,173 @@
       "state": "accepted",
       "submitter": "Dickson Wu",
       "date": "2026-12-04T20:27:14",
-      "summary": "",
+      "summary": "From: Dickson Wu <dickson.wu@certik.com> A leaf qdisc can drop its last queued packet from its dequeue callback. The resulting backlog notification deactivates the HTB class while htb_dequeue_tree() still holds it as the start of its scan. If another class in the row is not ready, the scan cannot return to the removed start and spins with the root qdisc lock held. An unprivileged user can trigger…",
+      "tags": [
+        "包处理",
+        "性能"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15056056,
+      "title": "[net,v2,6/6] idpf: release PTP before freeing vports on the init task error path",
+      "url": "https://lore.kernel.org/r/20261204194642.3048406-7-anthony.l.nguyen@intel.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204194642.3048406-7-anthony.l.nguyen@intel.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204194642.3048406-7-anthony.l.nguyen@intel.com/mbox/",
+      "hash": "0c7a442593c76bdaa7236adfe4d88594d0fff4d4",
+      "commitRef": "2d63b57b3d829555ae8f91c97364069d4a5d067a",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tony Nguyen",
+      "date": "2026-12-04T19:46:41",
+      "summary": "在 drivers/net/ethernet/intel/idpf/idpf_lib.c 的 idpf_init_task() 失败回滚路径中，将 idpf_ptp_release(adapter) 前移到 vport 释放之前，先取消 PTP 辅助工作线程，再由 idpf_vport_dealloc() 回收 vport。该顺序避免 idpf_ptp_update_cached_phctime() 通过 aux worker 读取已释放但非 NULL 的 vport 槽位并解引用，修复驱动加载时后续 vport 初始化失败触发的 KASAN slab-use-after-free。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15056055,
+      "title": "[net,v2,5/6] idpf: fix use-after-free in the PTP auxiliary worker",
+      "url": "https://lore.kernel.org/r/20261204194642.3048406-6-anthony.l.nguyen@intel.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204194642.3048406-6-anthony.l.nguyen@intel.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204194642.3048406-6-anthony.l.nguyen@intel.com/mbox/",
+      "hash": "962b068ed1cdac52ceb628ca2a0f548e8b6ef8e0",
+      "commitRef": "a190340ae1fb379b6ff34d9501ead9316e8b9022",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tony Nguyen",
+      "date": "2026-12-04T19:46:40",
+      "summary": "From: Emil Tantilov <emil.s.tantilov@intel.com> idpf_ptp_update_cached_phctime() runs from the PTP auxiliary worker and walks the Rx queues of every vport to refresh rxq->cached_phc_time. There is a small window on down that can result in use-after-free, detected by KASAN: BUG: KASAN: slab-use-after-free in idpf_ptp_update_cached_phctime+0x367/0x4a0 [idpf] Write of size 8 at addr ff11002146c2a4a0…",
       "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15056054,
+      "title": "[net,v2,4/6] idpf: keep the mailbox up while tearing down vports on shutdown",
+      "url": "https://lore.kernel.org/r/20261204194642.3048406-5-anthony.l.nguyen@intel.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204194642.3048406-5-anthony.l.nguyen@intel.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204194642.3048406-5-anthony.l.nguyen@intel.com/mbox/",
+      "hash": "e3eeaae728fdb78055712168b41ff453070b5cc8",
+      "commitRef": "2d03acea61cb79ce97a2a3ea32f5f44695130b13",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tony Nguyen",
+      "date": "2026-12-04T19:46:39",
+      "summary": "在 idpf_shutdown() 起始处设置 IDPF_REMOVE_IN_PROG，阻止事件任务重新入队，并让 libie_ctlq_xn_shutdown() 在 vport、队列销毁完成后才关闭 virtchnl mailbox。修复热重启后队列残留、旧 completion ring 写入引发 IOMMU fault及页面破坏；该故障约在启动后 19 秒出现。",
+      "tags": [
+        "驱动",
+        "虚拟化",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15056053,
+      "title": "[net,v2,3/6] idpf: ignore link events once removal has started",
+      "url": "https://lore.kernel.org/r/20261204194642.3048406-4-anthony.l.nguyen@intel.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204194642.3048406-4-anthony.l.nguyen@intel.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204194642.3048406-4-anthony.l.nguyen@intel.com/mbox/",
+      "hash": "a9e2f7dae9188d7cd001388c205b51692bc2ee0c",
+      "commitRef": "4ab1095faaae0f63334423b8044727c6ac5808d7",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tony Nguyen",
+      "date": "2026-12-04T19:46:38",
+      "summary": "From: Tian Xun Ng <tianxun.ng@bytedance.com> mbx_task keeps handling mailbox events while idpf_deinit_task() releases the vports: it requeues itself, or is queued from the mailbox interrupt, until idpf_vc_core_deinit() cancels it once the vports are gone. A VIRTCHNL2_EVENT_LINK_CHANGE event handled in that window looks its vport up in adapter->vports[] without a lock, and idpf_vport_dealloc() rele…",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15056057,
+      "title": "[net,v2,2/6] idpf: ignore Tx timestamp replies once removal has started",
+      "url": "https://lore.kernel.org/r/20261204194642.3048406-3-anthony.l.nguyen@intel.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204194642.3048406-3-anthony.l.nguyen@intel.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204194642.3048406-3-anthony.l.nguyen@intel.com/mbox/",
+      "hash": "bbd4401bd3daaab9e0b859c2d09d362a60212cf0",
+      "commitRef": "e2f982de55b0eeeb8df05412f39158c169ea99e2",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tony Nguyen",
+      "date": "2026-12-04T19:46:37",
+      "summary": "idpf_vc_core_deinit() 在 IDPF_REMOVE_IN_PROG 已置位时，先同步取消 mbx_task，等待可能执行中的异步回调结束，再立即重新排队；idpf_ptp_get_tx_tstamp_async_handler() 检测到移除状态后直接返回，避免 idpf_ptp_release() 释放 Tx 时间戳跟踪器及 vport->tx_tstamp_caps 锁后仍被访问，修复拆卸阶段的释放后使用竞态。同步事务仍可接收匹配响应，保证 vport 正常拆除。",
+      "tags": [
+        "驱动",
+        "虚拟化"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15056052,
+      "title": "[net,v2,1/6] idpf: Fix vport IRQ name leak on request failure",
+      "url": "https://lore.kernel.org/r/20261204194642.3048406-2-anthony.l.nguyen@intel.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204194642.3048406-2-anthony.l.nguyen@intel.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204194642.3048406-2-anthony.l.nguyen@intel.com/mbox/",
+      "hash": "8a38de75ad2bb8f5572501b45ef5e2aaaa61487a",
+      "commitRef": "968c6a5a7d832ded607e56632f7e6cc101c6e142",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tony Nguyen",
+      "date": "2026-12-04T19:46:36",
+      "summary": "idpf_vport_intr_req_irq() 为每个 vport 向量 IRQ 使用 kasprintf() 分配名称；新增分配失败检查并返回 -ENOMEM，同时在 request_irq() 失败分支调用 kfree(name)，避免错误回滚时泄漏该名称。改动修复 Intel idpf 驱动 IRQ 申请失败路径的内存泄漏，并防止名称分配失败后继续初始化无名 IRQ，提升资源释放与错误处理的正确性。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15055985,
+      "title": "[net] net: phy: motorcomm: Take the MDIO bus lock in the YT8521 LED callbacks",
+      "url": "https://lore.kernel.org/r/20261204184945.1687040-1-praneethb2002@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204184945.1687040-1-praneethb2002@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261204184945.1687040-1-praneethb2002@gmail.com/mbox/",
+      "hash": "102d3f2e16fcd37586259ac664a4681094082c6d",
+      "commitRef": "070d6fa73041e55af7fba1ca6ab40b3ae9151d77",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Praneeth Balasubramanian",
+      "date": "2026-12-04T18:49:45",
+      "summary": "ytphy_read_ext() and ytphy_write_ext() access an extended register by writing its number to YTPHY_PAGE_SELECT and then reading or writing YTPHY_PAGE_DATA. Their comments say that the caller must hold the MDIO bus lock, so that no other access to the PHY lands between the two steps. yt8521_led_hw_control_set() and yt8521_led_hw_control_get() call them without it: phy_led_hw_control_set() and phy_le…",
+      "tags": [
+        "驱动"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -13296,8 +13982,10 @@
       "state": "accepted",
       "submitter": "Andrew Stellman",
       "date": "2026-12-04T18:43:02",
-      "summary": "",
-      "tags": [],
+      "summary": "From: Andrew Stellman <astellman@stellman-greene.com> mctp_sk_hash() hashes an unconnected socket and one connected to MCTP_ADDR_ANY into the same bucket, and mctp_lookup_bind_details() matches both against any source EID. The duplicate check treats them as different peers, so a second bind() with the same net, local EID and type succeeds when only one socket is connected to ANY. Compare effective…",
+      "tags": [
+        "Socket"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -13317,10 +14005,11 @@
       "state": "accepted",
       "submitter": "Andrew Stellman",
       "date": "2026-12-04T18:42:58",
-      "summary": "",
+      "summary": "From: Andrew Stellman <astellman@stellman-greene.com> Add a KUnit case for the zero-refcount socket path in mctp_key_alloc(). Send a start-of-message packet without EOM while the bound socket is RCU-visible with no references, and check that its count stays zero. The issue was found by Claude Opus 5.5 and Claude Fable 5.2 running Quality Playbook, an LLM-driven code review tool: https://github.com…",
       "tags": [
         "Socket",
-        "路由"
+        "路由",
+        "包处理"
       ],
       "relevance": "low",
       "readingTime": 3,
@@ -13341,7 +14030,7 @@
       "state": "accepted",
       "submitter": "Andrew Stellman",
       "date": "2026-12-04T18:42:57",
-      "summary": "",
+      "summary": "From: Andrew Stellman <astellman@stellman-greene.com> mctp_dst_input() finds the bound socket with mctp_lookup_bind() under RCU only, without holding a reference. If a concurrent close drops the last reference after that lookup, mctp_key_alloc() calls sock_hold() on a zero refcount, which saturates it and warns, and mctp_key_unref() later underflows it. Take the reference with refcount_inc_not_zer…",
       "tags": [
         "Socket"
       ],
