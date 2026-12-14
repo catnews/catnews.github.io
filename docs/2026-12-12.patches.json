@@ -1,12 +1,12 @@
 {
   "date": "2026-12-12",
-  "fetchedAt": "2026-12-14T02:52:47+0800",
+  "fetchedAt": "2026-12-14T16:54:16+0800",
   "totals": {
-    "inReview": 279,
+    "inReview": 280,
     "merged": 187,
     "rfc": 23,
     "aiSummaries": 115,
-    "excerpts": 351
+    "excerpts": 352
   },
   "inReview": [
     {
@@ -425,7 +425,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Haishuang Yan",
       "date": "2026-12-12T14:06:41",
       "summary": "virtnet_freeze() drops the XDP program with the receive queues, and virtnet_restore() never installs it again. After resume packets bypass the program, so e.g. an XDP_DROP filter stops dropping. Detaching it then leaves vi->xdp_enabled set, and \"ethtool -K eth0 rx-gro-hw off\" fails with -EBUSY. Keep a reference to the program at freeze and install it on all queues before the device is opened at re…",
@@ -449,7 +449,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Haishuang Yan",
       "date": "2026-12-12T14:06:40",
       "summary": "drivers/net/virtio_net.c 的 virtnet_restore_up() 在 netif_device_attach() 后、释放 RTNL 前调用 vlan_get_rx_ctag_filter_info(vi->dev)，重新下发被挂起重置清空的 802.1Q VLAN 过滤表，并避免恢复后 VLAN 删除竞态。QEMU 中 s2idle 后 VLAN 100 的 ARP 原本无响应；修复后均获回复，且覆盖 eth0 挂起时关闭、S3、休眠及 virtio_net selftest，802.1ad VLAN 不会被添加。",
@@ -474,7 +474,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Haishuang Yan",
       "date": "2026-12-12T14:06:39",
       "summary": "Suspend resets the device, which puts its MAC address back to the default. virtnet_restore() doesn't send the user's address again, so the device drops unicast packets for the interface. Since commit 123470748205 (\"virtio_net: atomically disable rx mode work\") this shows up right after resume; before, QEMU's device stayed promiscuous until the next rx mode update and hid it. Send the address again…",
@@ -5256,6 +5256,27 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15088146,
+      "title": "[net-next,v2] net/sched: fq_codel: choose random fat flow to drop from, if multiple are equal",
+      "url": "https://lore.kernel.org/r/20261211181054.3255-1-carina.deaconu@ens-lyon.fr",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261211181054.3255-1-carina.deaconu@ens-lyon.fr/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261211181054.3255-1-carina.deaconu@ens-lyon.fr/mbox/",
+      "hash": "eb30701df9ea7b4bc48a01cd183c089e6b3cfd6f",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "new",
+      "submitter": "Andreea-Carina Deaconu",
+      "date": "2026-12-11T18:10:54",
+      "summary": "From: Andreea-Carina Deaconu <carina.deaconu@ens-lyon.fr> Original bias: When the FQ Codel queue capacity is reached and we proceed in fq_codel_drop() to drop packets from the \"fat flow\" (the flow with the biggest size), if there are two or more equal \"fat flows\", we always drop from the first flow found (the flow with the lowest index). Fix: When searching for the \"fat flow\", keep a candidate cou…",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15081345,
       "title": "[6.1.y] netlink: reset skb headers before unicast and multicast filtering",
       "url": "https://lore.kernel.org/r/20261211-netlink-filter-61-v1-1-fa758a05c754@certik.com",
@@ -9355,7 +9376,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Zxyan Zhu",
+      "submitter": "zhu xin",
       "date": "2026-12-07T08:00:58",
       "summary": "",
       "tags": [],

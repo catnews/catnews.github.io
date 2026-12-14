@@ -983,5 +983,302 @@
     "r": "high",
     "m": 3,
     "d": "2026-12-14"
+  },
+  "15086095": {
+    "s": "为 Realtek RTL8365MB DSA 驱动的 family D 硬件新增 rtl8365mb_d_ext_config_forcemode()，并经 struct rtl8365mb_family_info 的 ext_config_forcemode 指针调用。强制模式改写每端口 0x12c0+port 寄存器：LINK、DUPLEX、暂停及速度低位沿用原布局，新增 3 位速度编码（2500M 取 5），高位写入 13:12 的 FORCE_SPEED2；同时向 0x12c8+port 写 0xFFFF 强制 MAC，解决 family D 无法按 C 芯片方式配置 2.5G 链路的问题。",
+    "t": [
+      "驱动",
+      "网桥",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-14"
+  },
+  "15086092": {
+    "s": "修改 Documentation/devicetree/bindings/net/dsa/realtek.yaml 中 realtek,rtl8365mb 的兼容型号列表，新增 RTL8367S-VB；其芯片 ID 寄存器值为 0x6642，可由 rtl8365mb 驱动通过芯片 ID 识别，因此无需增加独立 compatible。该改动更新 DSA Realtek 设备树绑定元数据，不涉及运行时逻辑；正文未提供测试数据、性能数据或正确性验证。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 1,
+    "d": "2026-12-14"
+  },
+  "15086035": {
+    "s": "drivers/ptp/ptp_clock.c 中 ptp_clock_register() 调整初始化顺序：把 debugfs_create_dir() 创建 ptp->debugfs_root 的动作从 posix_clock_register() 之后前移到之前。由于 posix_clock_register() 会先经 cdev_device_add() 暴露 /dev/ptpN，旧的时序下用户态可能提前 open 触发 ptp_open()，读到尚未初始化或并发写的 ptp->debugfs_root，导致每读者 debugfs 目录被创建在 debugfs 顶层而非 /sys/kernel/debug/ptpN/ 下。前移后若 posix_clock_register() 失败，put_device() 会调用 ptp_clock_release() 清理已建的 debugfs_root，不会泄漏目录。测试在 QEMU/KVM 的 linux-next 上以 CONFIG_PROVE_LOCKING=y、CONFIG_FAILSLAB=y 完成，确认条目正确位于 ptpN/ 下、open/unregister 无顶层泄漏，且 failslab 注入的虚拟时钟注册失败路径也无残留目录。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-14"
+  },
+  "15086001": {
+    "s": "在 rt-link.yaml 的 attribute-sets 中新增 linkinfo-lisp-attrs，描述 LISP 链路经 rtnetlink 暴露的 IFLA_LISP_* 属性及约束：id 为 24 位实例标识，最大值 16777215，与 collect-metadata 互斥且至少提供一个；collect-metadata 从隧道元数据取得实例 ID；local 使用大端序 u32 表示并带 IPv4 显示提示。该改动仅补充 Netlink 接口规范，未修改内核对象或执行路径，主要用于明确用户态配置和校验语义。",
+    "t": [
+      "路由",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-14"
+  },
+  "15085989": {
+    "s": "kernel/bpf/lpm_trie.c 的 trie_free() 改为单次迭代遍历，释放 struct lpm_trie_node 时对双子节点复用 child[0] 串联待处理的右子树，并以 pending 保存栈顶；单子节点和叶节点在下降时直接释放，避免反复从根节点查找叶子导致最坏二次复杂度。销毁无需递归或额外分配，时间降至 O(n)、辅助空间为 O(1)；原实现释放 2,049 个节点需超过二百万次节点访问。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-14"
+  },
+  "15085956": {
+    "s": "将 ping.c 中 AF_INET 专用的报文发送路径及 ping_prot 定义迁移到新文件 net/ipv4/ping_ipv4.c，包括 ping_pre_connect 等 IPv4 绑定与发包逻辑；net/ipv4/Makefile 改为仅在 CONFIG_IPV4=y 时编译该对象。通用 ping 基础设施与 IPv4 实现由此解耦，使 INET 子系统可在禁用 IPv4 时独立编译，避免配置依赖和构建错误；补丁正文未提供运行时性能或正确性测试数据。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-14"
+  },
+  "15085962": {
+    "s": "将 ICMP 的 IPv4 专属报文处理、错误处理等逻辑从 net/ipv4/icmp.c 迁移至新建的 net/ipv4/icmp_ipv4.c，并在 include/net/icmp.h 声明 __init icmp_init_ipv4()；net/ipv4/Makefile 调整编译规则，仅在 CONFIG_IPV4 启用时构建该文件，同时保留通用 ICMP 基础设施。这使未启用 IPv4 的 INET 配置能够排除相关代码，提高配置构建的正确性与代码边界清晰度；正文未提供性能测试数据。",
+    "t": [
+      "TCP/IP",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-14"
+  },
+  "15085824": {
+    "s": "drivers/net/mctp/mctp-i3c.c 的 mctp_i3c_remove() 将 i3c_device 的 drvdata 读取移入 busdevs_lock 保护区，再按需调用 mctp_i3c_remove_device()，并移除加锁前的空指针检查。I3C_NOTIFY_BUS_REMOVE 与驱动解绑并发时，通知路径可能在原实现读取 mi 后将其清除并释放，导致 use-after-free；调整后读取与释放在同一锁下，要么获得有效对象，要么得到 NULL，从而消除竞态。改动仅通过 W=1 编译验证，未复现并发且未做硬件测试。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-14"
+  },
+  "15085590": {
+    "s": "新增 brcm,bcm47622-systemport 设备树绑定 schema，描述 BCM47622/BCM6755 SoC 的 SYSTEMPORT 以太网控制器，并继承 ethernet-controller.yaml 的通用属性。该 UniMAC 虽与 brcm,systemport 相同，但 DMA 引擎不同，因此使用独立 compatible，避免驱动误匹配。绑定还约束单段 reg，并说明内部中断路由及 RDMA/TDMA 事件到五个 INTRL2 输出的选择方式，使内核能够准确完成设备识别和中断资源配置。补丁正文未提供测试数据或性能基准。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-14"
+  },
+  "15085587": {
+    "s": "drivers/net/ethernet/pensando/ionic 的 ionic_lif_qcq_deinit() 先检查 qcq->napi.state 的 NAPI_STATE_LISTED，再调用 netif_napi_del()，仅删除已加入设备列表的 NAPI；中断屏蔽仍受 IONIC_QCQ_F_INTR 限制。这样可避免 ionic_qcq_enable() 失败并释放队列后遗留 NAPI，以及 threaded NAPI 线程访问已释放队列导致的生命周期风险，同时兼容 combined 模式中未注册的 TX NAPI。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-14"
+  },
+  "15085402": {
+    "s": "在 mlx5e 的 SHAMPO HW GRO 接收路径中，mlx5e_shampo_complete_rx_cqe() 原本对 skb_flow_dissect_flow_keys() 解析失败的首包直接调用 napi_gro_receive()，导致 skb 保留非零 gso_size 但 gso_type 为 0；转发时 validate_xmit_skb() 触发 skb_mac_gso_segment() 返回 -EPROTONOSUPPORT 而丢包。修改将该分支改为走 mlx5e_shampo_flush_skb(rq, cqe, false)，清除 gso_size 并将最后一个分片的 truesize 按 stride 向上取整，与会话尾包路径行为一致。问题在 ConnectX-7 上以开启 HW GRO 的网桥转发 PPPoE discovery 帧复现，修复后验证通过。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 5,
+    "d": "2026-12-14"
+  },
+  "15084851": {
+    "s": "在 kernel/bpf/btf.c 中将 sysfs_btf_add() 暴露的 vmlinux.inline 与模块级 .inline 文件统一改名为 .extra，并同步 btf_vmlinux_inline_lazy_init()、btf_module_notify() 及 BPF 自测用例。BTF 数据格式与内容不变，仅调整用户空间可见接口名，避免该 sysfs 路径发布后因承载更多元数据再次改名。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-14"
+  },
+  "15084832": {
+    "s": "修复 DSA QCA8K 端口 PVID 残留：qca8k_port_vlan_add() 记录每端口 PVID，qca8k_port_set_default_vid() 仅在 VLAN 过滤开启时写入 QCA8K_EGRESS_VLAN 与 PORT_VLAN_CTRL0 的 CVID/SVID；无 PVID 时写 VID 0，关闭过滤则保持 QCA8K_PORT_VID_DEF，避免未标记帧进入旧 VLAN。验证使用 UML 模拟 QCA8337 寄存器，未进行实际转发测试。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-14"
+  },
+  "15084824": {
+    "s": "IBM EMAC 的 mal_poll() 无锁遍历 mal->poll_list，与 emac_open()/emac_close() 中的 mal_poll_add()/mal_poll_del() 存在 SMP 并发。poll_list 改用 list_add_tail_rcu()/list_del_rcu()，删除 commac 后调用 synchronize_net() 等待 NAPI 轮询退出，避免链表 next 指针竞态及 TX 描述符清理后 emac_poll_tx() 继续运行造成 skb 双重释放。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-14"
+  },
+  "15084816": {
+    "s": "IBM EMAC RX 环改用 page_pool：emac_alloc_rx_buf() 通过 page_pool_alloc_va() 获取页，收到帧后由 napi_build_skb() 构建 skb，多 BD 帧直接挂接分页片段并限制 BD 大小以适配单页，替代预分配 skb 与 dma_map_single()；销毁及 MTU 重分配时停用共享 NAPI。Meraki MX60 上 iperf3 三次中位数由 588/508 提升至 614/528 Mbit/s。",
+    "t": [
+      "驱动",
+      "性能",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-14"
+  },
+  "15084810": {
+    "s": "mlx5 的 create_comp_eq() 在 mlx5_eq_enable() 成功但 xa_store(table->comp_eqs) 失败时，未登记的 completion EQ 无法被 mlx5_eq_table_destroy() 回收。现在将 enable 与 xa_store 失败路径统一跳转到 destroy_eq，调用 destroy_unmap_eq() 释放固件 EQ 及其缓冲区，再清理软件对象，避免固件资源与内核内存泄漏。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-14"
+  },
+  "15084589": {
+    "s": "Cortina Gemini 驱动新增 freeq_buf_order，将 RX 描述符环几何与实际页缓冲预算解耦；geth_fill_freeq() 按配置端口环限制已投递占用、页面分配及补充量，并据此设置页元数据和 NAPI 阈值，避免保留硬件读指针时要求 order-15 队列。保留指针 16384、缓冲 order 10 时，描述符仍为 512 KiB，RX 页由 65532 KiB 降至 2044 KiB，修复低内存系统分配失败后 DMA 无法推进的问题。",
+    "t": [
+      "驱动",
+      "性能",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-14"
+  },
+  "15084533": {
+    "s": "新增 Documentation/networking/quic.rst，并在 networking 文档索引及 MAINTAINERS 中登记。文档说明基于 UDP 的内核 QUIC 接口、高层 API 调用顺序、流操作，以及 UAPI 选项 QUIC_SOCKOPT_STREAM_STOP_SENDING，并介绍 SMB、NFS 使用场景。未修改 sk_buff、tcp_sock 等内核对象或函数；补丁正文未提供完整 API 列表、测试数据或 benchmark，因此仅改善使用参考，不改变运行性能与正确性。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-14"
+  },
+  "15084487": {
+    "s": "为DSA Motorcomm YT921x交换芯片新增受限的cls_flower流量统计：注册yt921x_dsa_cls_flower_stats回调，并在yt921x_priv中加入64项flowstats_map及flowstats_last状态。可满足硬件计数器条件时为规则分配计数器，拒绝无法满足统计配置的skip_sw规则；非skip_sw规则不拒绝也不分配。当前采用包模式并保留字节模式，使硬件转发帧计数可用于规则统计且避免错误计数。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-14"
+  },
+  "15084454": {
+    "s": "在 rxrpc_process_event() 的 init_connection_security() 失败路径中，先用 WRITE_ONCE(conn->key, NULL) 清空连接保存的密钥，再对局部 key 执行 key_put()，修复密钥引用计数泄漏及悬空指针问题。rxrpc_get_server_data_key() 改用 smp_store_release() 发布 conn->key，rxrpc_connection_seq_show() 则在 rcu_read_lock() 内读取其序列号，修正并发发布与错误回退下的密钥生命周期。",
+    "t": [
+      "Socket",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-14"
+  },
+  "15084448": {
+    "s": "改动位于 security/keys 的密钥回收路径：在 struct key_type 中新增 nr_keys、gc_pending 原子计数，并提供 key_gc_flush()，在模块卸载前排空 RCU 回调并同步回收该类型已无引用的 key，避免 delete_module() 因残留模块引用失败；同时以 acquire 语义检查 KEY_FLAG_USER_ALIVE 后再读取 restrict_link。该改动属于通用密钥管理，不涉及网络协议栈。",
+    "t": [],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-14"
+  },
+  "15084309": {
+    "s": "在 Documentation/devicetree/bindings/net/dsa/mediatek,mt7530.yaml 中新增 compatible mediatek,mt7620-switch，描述 MT7620A/N 集成交换芯片：内存映射寄存器、内部 MDIO 总线上的 5 个 10/100 PHY、链路中断、独立的 switch 与 PHY 复位，以及 mediatek,sysc 系统控制器 phandle（引脚与 PHY 模式寄存器）；其余 compatible 仍沿用单一 mcm 复位。并补充该芯片依赖 DMA 描述符元数据标记 CPU 端口、含 16 个 VLAN 表项（1 个保留给 VLAN-unaware 桥接）。",
+    "t": [
+      "驱动",
+      "网桥"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-14"
+  },
+  "15084314": {
+    "s": "在 drivers/net/ethernet/mediatek/mtk_eth_soc.c 中为 MT7620 增加 DMA 描述符与 DSA out-of-band 元数据的双向转换：发送时把端口目的映射写入 TXD4（新增 MT7620_TX_DMA_FP_BMAP、MT7620_TX_DMA_LAST_PORT 宏），接收时把 RXD4 报告的源端口作为 METADATA_HW_PORT_MUX 附加到 sk_buff；每端口元数据目的地址的分配移入 helper，在 PHY 连接与 DMA 启动前完成，失败时按 open 失败路径回滚，并把目的保留在已发送 skb 上，使元数据存活至驱动发送路径。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-14"
+  },
+  "15084308": {
+    "s": "新增 net/dsa/tag_mtk_oob.c，以 tagger 形式支持 MT7620 帧引擎帧内不携带交换机端口信息的情况：include/net/dsa.h 新增 DSA_TAG_PROTO_MTK_OOB_VALUE 39 及对应枚举项，并更新 Kconfig、Makefile 与 MAINTAINERS。发送时为每端口附加 METADATA_HW_PORT_MUX 目的元数据（由 conduit 驱动翻译为描述符字段），接收时 DSA 核心依元数据直接分发，tagger 接收钩子仅处理无元数据帧并丢弃；每端口目的在连接交换机时分配、断开时释放，已发送 skb 持引用以应对 netpoll 越过 RCU 段。",
+    "t": [
+      "网桥",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-14"
+  },
+  "15084313": {
+    "s": "新增 drivers/net/phy/mediatek/mt7620-ephy.c 驱动 MT7620 内嵌的 5 个 10/100 PHY，通过 MT7620_EPHY 配置项与 PHY_PACKAGE 依赖接入：调用 phy_package_init_once() 按 SoC 封装一次性写入 PHY 地址 1 之后的全局模拟调谐寄存器，持 MDIO 总线锁完成页选择与恢复，并以 package 锁串行化流程使各端口结果一致（含 MDIO 出错情形），逐端口用 phylib paged 访问器调谐。调谐值取自 Ralink 初始化序列，PHY ID 仅在 MT7620A ECO 6 上验证。",
+    "t": [
+      "驱动"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-14"
+  },
+  "15084299": {
+    "s": "修正 drivers/nfc/nfcmrvl/usb.c 中 nfcmrvl_bulk_complete() 与 nfcmrvl_resume() 的标志位判断：NFCMRVL_NCI_RUNNING 应从 drv_data->priv->flags 读取，而非 drv_data->flags（后者 bit 1 实为 NFCMRVL_USB_BULK_RUNNING）。当 nfcmrvl_submit_bulk_urb() 在 resume 中失败时，BULK_RUNNING 被清除但 NCI 设备仍保持打开，原判断会跳过 nfcmrvl_play_deferred()，导致挂起期间延迟的 TX URB 一直滞留在 anchor 上直至设备关闭；改动仅经 W=1 与 sparse 编译测试。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-14"
+  },
+  "15084298": {
+    "s": "在 drivers/nfc/nfcmrvl/usb.c 的 nfcmrvl_usb_nci_open() 开头新增 drv_data->priv = priv 赋值。此前 probe 只在 nfcmrvl_nci_register_dev() 返回后才设置 drv_data->priv，而 nci_register_device() 已注册 NFC 设备，用户态可能在该窗口 bring up 设备并触发 bulk URB 提交，完成回调 nfcmrvl_bulk_complete() 解引用 drv_data->priv 时可能为 NULL。open 在提交任何 URB 前赋值，resume 经 usb_get_intfdata() 取得 drv_data，probe 中的赋值保留供 nfcmrvl_disconnect() 使用。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-14"
+  },
+  "15084166": {
+    "s": "修改 drivers/net/pse-pd/pd692x0.c 中 pd692x0_fw_prepare()：在 priv->pcdev.lock 互斥锁保护下读取 last_fw_state，并将 priv->fw_state 设置为 PD692X0_FW_PREPARE，再启动控制器编程模式，避免 ethtool 等并发操作在固件握手中途发送命令而破坏升级。后续操作看到新状态后返回 -EBUSY，从而修复固件更新与运行时访问之间的竞态；补丁正文未提供性能或 benchmark 数据。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-14"
+  },
+  "15084167": {
+    "s": "在 drivers/net/pse-pd/pd692x0.c 的 pd692x0_pi_get_pw_limit() 中，于发送 GET_PORT_PARAM 消息前新增 pd692x0_fw_unavailable() 状态检查；固件不可用时直接返回错误，避免 sysfs 读取 PI 限流值时向控制器下发命令并导致固件更新失败。正文同时说明该检查仍可能与更新启动竞态，需配套在 PSE 锁下设置固件状态的改动解决。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-14"
   }
 }
