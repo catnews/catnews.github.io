@@ -1,0 +1,170 @@
+{
+  "date": "2026-12-18",
+  "categories": {
+    "papers": [
+      {
+        "title": "What Does a NetworkPolicy Cost? An Interleaved Measurement of an iptables Data Path and Cilium's eBPF Data Path on a Small Virtualized Kubernetes Cluster",
+        "url": "https://doi.org/10.5281/zenodo.25126414",
+        "summary": "研究问题是在小规模虚拟化 Kubernetes 集群中，NetworkPolicy 的 netfilter/iptables 与 Cilium 内核 eBPF 数据面分别付出多少代价。测试床为共享 hypervisor 上的双节点 K3s、每节点2 vCPU；默认栈包含 flannel VXLAN、iptables 模式 kube-proxy 和 kube-router，对照为 Cilium 1.20.5。夜间交错测试0、10、100、1000条策略及500 requests/s，并剔除 steal time≥5%的争用会话。无争用时，eBPF 相对无策略 iptables 的 HTTP 中位延迟高4.1%、最大吞吐低11.9%；持久连接增至1000条策略时，两条路径均无可测减速。Cilium 服务端和客户端 CPU 分别多6.1、4.2个百分点，控制面及工作节点内存多301、348 MiB。1000条策略时，allow/revoke 生效时间为963/885 ms，iptables 为1803/1727 ms，优势集中在控制面。跨会话波动远大于数据路径差异，12天前同配置吞吐不足一半；原始数据、脚本和分析均公开。局限是仅覆盖双节点小集群，摘要未给出 CPU 型号、请求大小分布及显著性检验。",
+        "summary_en": "Operators choosing between an iptables-based and an eBPF-based implementation of Kubernetes NetworkPolicy are usually told that eBPF is faster and scales better. We measured both on a deliberately modest test bed: a two-node K3s cluster of 2-vCPU virtual machines on a shared hypervisor, comparing the default K3s stack (flannel VXLAN, kube-proxy in iptables mode, kube-router policy controller) with Cilium 1.20.5 as eBPF kube-proxy replacement, for 0, 10, 100 and 1000 policies selecting the server pod. Sessions of the two configurations were interleaved in one night, with the cluster reinstalled...",
+        "source": "OpenAlex",
+        "tags": [
+          "Netfilter",
+          "eBPF",
+          "容器网络",
+          "NetworkPolicy"
+        ],
+        "readingTime": 6,
+        "relevance": "high",
+        "innovationScore": 4
+      },
+      {
+        "title": "INSANE: Cloud-Native Kernel-Bypass Networking Made Easy",
+        "url": "https://doi.org/10.1109/tpds.2026.3754137",
+        "summary": "面向云应用难以使用内核旁路的问题，INSANE 以 sidecar 架构统一承载 eBPF XDP、DPDK、RDMA：多个应用共享一个用户态 runtime，由其重实现核心 OS 服务，并按通信流选择最合适的网络栈，通过 agnostic、zero-copy 数据路径传输。它不要求特权硬件访问、自定义内核模块或硬件专用隔离机制；对外同时提供带 per-flow QoS 的消息 API，以及可透明加速未修改二进制程序的 POSIX 兼容层。标准云测试床中，相对内核网络吞吐最高提升6倍、延迟降至1/5.6，典型云消息延迟较广泛使用的 pub/sub 系统最多降低4.8倍，未修改 Redis 吞吐最多提升84%，并达到或超过需要大量代码修改的现有旁路系统。价值在于把 XDP、DPDK、RDMA 纳入云原生部署和多租户共享流程。限制是摘要未提供测试床规格、流量分布、并发度、CPU/网卡型号、pub/sub 系统名称及长期稳定性数据。",
+        "summary_en": "Cloud applications increasingly demand high-performance communication, yet kernel-bypass networking options remain often inaccessible in cloud-native environments: they require extensive application rewriting, demand dedicated resources, and integrate poorly with standard deployment workflows. Delivering heterogeneous kernel-bypass stacks under standard OS isolation, on off-the-shelf hardware, and at multi-tenant density thus remains an open problem. This paper introduces INSANE, a cloud-native communication platform that makes these stacks (eBPF XDP, DPDK, RDMA) accessible to cloud users thro...",
+        "source": "OpenAlex",
+        "tags": [
+          "内核旁路",
+          "eBPF XDP",
+          "旁路",
+          "RDMA"
+        ],
+        "readingTime": 5,
+        "relevance": "medium",
+        "innovationScore": 9
+      },
+      {
+        "title": "Lauberhorn: Bypassing kernel bypass for flexible, ultra-low-overhead RPC",
+        "url": "https://arxiv.org/abs/2612.14617",
+        "summary": "针对微服务 RPC 的 CPU-NIC DMA、dispatch、marshalling，以及服务共置造成的调度开销，Lauberhorn 以 cache-coherent smartNIC 接管低延迟路径，并深度接入 OS scheduler，避免传统旁路加核心绑定的灵活性损失。机制上，handler trampoline 将 RPC dispatch 压缩到3条 CPU 指令；NIC 侧按调度策略协作式重分配 worker cores，无需专用调度核心，同时保留请求粒度调度。系统在接入 OS 调度器的 CPU-FPGA 研究平台上实现原型：小请求延迟为现有内核旁路网络的一半，核心按需重分配速度超过 Caladan 等系统两倍，并在中位和尾部延迟上优于微秒级任务调度器，还可承载复杂 RPC 和非 RPC 应用。其意义属于智能网卡卸载与旁路高速网络，而非修改 Linux TCP/IP 栈。限制是原型依赖 cache-coherent CPU-FPGA 平台，摘要未给出硬件规模、RPC 框架、网络介质、负载分布及与 DPDK、UCX 的逐项结果。",
+        "summary_en": "Remote procedure call (RPC) is the backbone of microservices and serverless computing. RPC systems suffer numerous CPU overheads, the data center tax, in addition to executing the desired remote function: CPU-NIC DMA costs, RPC dispatch, marshalling, and scheduler costs due to the need to colocate services. These overheads add latency, cost energy, and limit efficiency in hyperscale data centers, and disproportionately impact small requests -- the common case at hyperscale. In response, production systems use kernel-bypass networking and core pinning to avoid context-switch costs, trading flex...",
+        "source": "OpenAlex",
+        "tags": [
+          "智能网卡",
+          "内核旁路",
+          "RPC",
+          "请求级调度"
+        ],
+        "readingTime": 5,
+        "relevance": "medium",
+        "innovationScore": 1
+      },
+      {
+        "title": "PlanPi: In-Network Machine Learning via p4c-dpdk",
+        "url": "https://doi.org/10.1145/3843192.3856170",
+        "summary": "针对低成本 ARM 边缘设备上 BMv2 处理能力不足、在网络机器学习难以达到线速的问题，PlanPi 将 Planter 与 p4c-dpdk 后端集成到 Raspberry Pi 5/P4Pi 平台，使训练后的网络内机器学习模型作为 DPDK SWX 流水线运行。实验以 BMv2 为主要对比基线，并检查 Planter 模型分类效果：PlanPi 的无损包处理速率最高达到 BMv2 的 22.1 倍，同时保持相近的机器学习分类性能。该方案绕开传统 Linux 内核网络数据面，以用户态可编程数据面承载 P4 处理，为移动边缘与教学平台提供便携、低成本部署路径。其限制在于摘要未给出具体包速率、分类准确率、时延、CPU 占用及模型开销；维护者还需评估 DPDK 轮询、内存与设备队列配置对通用网络功能的影响。",
+        "summary_en": "In-network machine learning is increasingly adopted across a range of programmable data planes. While ASIC devices natively support line-rate processing, in-network machine learning on low-end devices has been limited by BMv2 performance. In this paper, we introduce PlanPi, an integration of Planter with the p4c-dpdk backend on a Raspberry Pi 5/P4Pi platform. PlanPi enables trained in-network machine learning models to run as DPDK SWX pipelines on resource-constrained ARM edge platforms, providing a portable deployment path for practical in-network machine learning on low-cost mobile edge and ...",
+        "source": "OpenAlex",
+        "tags": [
+          "PlanPi",
+          "p4c-dpdk",
+          "DPDK SWX",
+          "网络内机器学习"
+        ],
+        "readingTime": 5,
+        "relevance": "medium",
+        "innovationScore": 0
+      },
+      {
+        "title": "Poster: Mitigating Serverless LLM Cold Starts via Zero-Copy Memory Sharing",
+        "url": "https://doi.org/10.5281/zenodo.24904880",
+        "summary": "无服务器平台为每个新容器重复加载大模型权重，导致LLM推理出现严重冷启动。方案以零拷贝内存共享绕过传统存储栈，使同一裸金属节点上的多个serverless MicroVM能够安全映射并共享存放预加载权重的只读内存块，避免每个MicroVM再次从存储复制完整模型。摘要给出的约680 MB模型测试中，权重加载时间由2014毫秒降至14毫秒，冷启动延迟改善99.3%。原摘要未提供数据集规模、与其他内存复用或快照方案的系统对比，也未报告吞吐、并发、内存占用及安全开销，因此结果主要体现单次加载时延收益。该研究面向serverless LLM应用与MicroVM内存管理，不涉及Linux内核网络栈、socket、netlink、XDP、DPDK或RDMA，对内核网络维护者参考价值有限；落地时仍需验证共享映射的安全隔离、权重更新一致性和多租户资源争用。",
+        "summary_en": "In this era of handling large models, serving Large Language Models (LLMs) or Generative Artificial Intelligence (AI) models from a serverless platform leads to a massive performance impact as the massive model weights have to be loaded into the memory for every container spawned. This leads to a huge recurring cold start on the serverless environment. This poster proposes a zero-copy memory sharing based approach to bypass the traditional storage stack in the serverless environment allowing multiple serverless MicroVMs on the bare-metal node to securely map and share read-only memory blocks c...",
+        "source": "OpenAlex",
+        "tags": [
+          "Serverless",
+          "LLM推理",
+          "零拷贝内存共享",
+          "沙箱"
+        ],
+        "readingTime": 1,
+        "relevance": "low",
+        "innovationScore": 2
+      },
+      {
+        "title": "Proceedings of the 8th European P4 Workshop",
+        "url": "https://doi.org/10.1145/3843192",
+        "summary": "作为会议欢迎与程序集概览，内容聚焦P4可编程数据平面的研究生态：收录7篇技术论文和2项海报/演示，分成流量测量、控制与网络基础设施，P4验证与编译，以及网内机器学习三个技术议题。具体方法包括贝叶斯流大小估计、基于MPLS Network Actions的出口保护、SCION-IP转换、有状态P4程序的验证与调试、面向可热插拔网络功能阶段的编译、X2交换机编程接口XNA，以及TFTG的多流流量生成与信用整形。其与Linux内核网络的联系主要位于P4的software target、end-host networking及SmartNIC/交换机生态；原摘要未说明是否落到XDP、eBPF、tc或具体内核接口，也未提供各工作的数据集、对比基线、实验指标和实现细节。作为会议概览，它不足以证明内核代码贡献或实际性能收益。",
+        "summary_en": "EuroP4 2026 Program Chairs' Welcome Message We are delighted to welcome you to the 8th European P4 Workshop (EuroP4 '26), co-located with ACM CoNEXT 2026 in Utrecht, the Netherlands. EuroP4 brings together networking researchers and practitioners from Europe and around the world to discuss research ideas, share practical experience, and explore opportunities for innovation enabled by the P4 language and its ecosystem. Since its introduction in 2014, P4 has helped advance network programmability by giving developers greater control over packet processing. Its ecosystem now spans programmable sw...",
+        "source": "OpenAlex",
+        "tags": [
+          "P4",
+          "可编程数据平面",
+          "SmartNIC",
+          "网络流量测量"
+        ],
+        "readingTime": 4,
+        "relevance": "medium",
+        "innovationScore": 2
+      },
+      {
+        "title": "Selective synchrony for reliable and efficient datacenter coordination",
+        "url": "https://doi.org/10.1145/3801925.3862756",
+        "summary": "针对云数据中心分布式应用在异步假设下为应对网络抖动与资源竞争而承担高昂复杂度的问题，研究提出“选择性同步”：利用可编程、低延迟且延迟可预测的SmartNIC、FPGA等数据中心链路，仅为一组选定进程及交互建立快速、超稳定的同步通信，并与原有best-effort异步栈并存。给出的系统方向覆盖故障检测、共识和状态机复制，并探索把同步机制用于CXL解耦内存。该工作属于硬件旁路或卸载型高速互联，区别于修改Linux tcp/ip、netfilter或socket栈；但原摘要未提供具体同步协议、故障模型、数据集、对比基线以及吞吐、尾延迟和故障检测数值。落地时仍需验证硬件可编程性、同步保证、故障容忍能力与部署成本，且现有信息不足以判断Linux内核集成方式。",
+        "summary_en": "A large and growing number of distributed applications runs on cloud datacenters, commonly requiring efficient coordination in order to provide consistency and fault tolerance. Traditionally, co-ordination services, e.g., state-machine replication, assume interactions to be asynchronous to cope with unpredictable network delays and jitter-prone processing times at endhosts caused by resource contention. Alas, asynchrony results in costly and complex solutions, which, to this day, the community accepts as the “cost of doing business”, largely focusing on improving efficiency through acceleratio...",
+        "source": "OpenAlex",
+        "tags": [
+          "选择性同步",
+          "SmartNIC",
+          "FPGA",
+          "数据中心协调"
+        ],
+        "readingTime": 4,
+        "relevance": "medium",
+        "innovationScore": 2
+      }
+    ],
+    "news": [
+      {
+        "title": "LWN.net Weekly Edition for December 10, 2026",
+        "url": "https://lwn.net/Articles/1111140/bigpage",
+        "abstract": "Welcome to the LWN.net Weekly Edition for December 10, 2026 This edition contains the following feature content: A native API for Linux configuration: varlink + systemd : a talk at OSS Europe on using varlink and systemd to configure and monitor Linux systems. Debian APT may obsolete some repository configurations in 2027 : cleaning up the APT package manager to remove legacy formats may impact existing repositories. A step toward scatterlist removal : a longtime kernel data structure is slowly making its way toward the exit. More debate around the hierarchical bandwidth server : discussion of a tradeoff between finer-grained control and more intuitive behavior in the configuration settings for realtime scheduling. Publii: a headless CMS for static web sites : an alternative to heavyweight content-management systems that avoids the stream of vulnerabilities being found these days by creating a static site. This week's edition also includes these inner pages: Brief items : Brief news items from throughout the community. Announcements : Newsletters, conferences, security updates, patches, and more. Please enjoy this week's edition, and, as always, thank you for supporting LWN.net. Co",
+        "summary": "⚠️ 此论文 AI 中文总结暂未生成（LLM 调用失败或被限流），请直接查看下方原文摘要。",
+        "keyPoints": [],
+        "source": "LWN.net",
+        "tags": [
+          "TCP/IP",
+          "Socket",
+          "网桥",
+          "驱动"
+        ],
+        "readingTime": 3,
+        "relevance": "high",
+        "access": "free"
+      }
+    ]
+  },
+  "tagStats": {
+    "Netfilter": 1,
+    "eBPF": 1,
+    "容器网络": 1,
+    "NetworkPolicy": 1,
+    "内核旁路": 2,
+    "eBPF XDP": 1,
+    "旁路": 1,
+    "RDMA": 1,
+    "智能网卡": 1,
+    "RPC": 1,
+    "请求级调度": 1,
+    "PlanPi": 1,
+    "p4c-dpdk": 1,
+    "DPDK SWX": 1,
+    "网络内机器学习": 1,
+    "Serverless": 1,
+    "LLM推理": 1,
+    "零拷贝内存共享": 1,
+    "沙箱": 1,
+    "P4": 1,
+    "可编程数据平面": 1,
+    "SmartNIC": 2,
+    "网络流量测量": 1,
+    "选择性同步": 1,
+    "FPGA": 1,
+    "数据中心协调": 1,
+    "TCP/IP": 1,
+    "Socket": 1,
+    "网桥": 1,
+    "驱动": 1
+  }
+}
