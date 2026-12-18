@@ -1,12 +1,12 @@
 {
   "date": "2026-12-16",
-  "fetchedAt": "2026-12-19T01:23:35+0800",
+  "fetchedAt": "2026-12-19T05:35:48+0800",
   "totals": {
-    "inReview": 307,
-    "merged": 167,
+    "inReview": 306,
+    "merged": 172,
     "rfc": 14,
-    "aiSummaries": 226,
-    "excerpts": 248
+    "aiSummaries": 228,
+    "excerpts": 250
   },
   "inReview": [
     {
@@ -2704,31 +2704,6 @@
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
-    },
-    {
-      "id": 15096401,
-      "title": "pull request (net-next): ipsec-next 2026-12-16",
-      "url": "https://lore.kernel.org/r/20261216082134.3557581-1-steffen.klassert@secunet.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216082134.3557581-1-steffen.klassert@secunet.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216082134.3557581-1-steffen.klassert@secunet.com/mbox/",
-      "hash": null,
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Steffen Klassert",
-      "date": "2026-12-16T08:21:22",
-      "summary": "改动涉及 XFRM/IPsec 子系统：在 xfrm_state_find() 中将 state 有效性检查移入锁保护范围，避免无效状态进入 output cache，消除并发查找导致的正确性风险；移除三把注册流程专用 spinlock，改由已有 RCU 保护对象，降低锁竞争与开销；同步修正文档中的两个异步事件 sysctl 路径。正文未提供测试数据或 benchmark 数值。",
-      "tags": [
-        "Netfilter",
-        "Linux内核网络",
-        "性能"
-      ],
-      "relevance": "high",
-      "readingTime": 2,
-      "summarySource": "ai"
     },
     {
       "id": 15096156,
@@ -5978,7 +5953,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Mohamed Khalfella",
       "date": "2026-12-15T19:52:56",
       "summary": "aRFS rules forward matching packets to the channel's direct TIR. Direct TIRs are created with rx_hash_fn = INVERTED_XOR8 and no hash fields, so the CQE of a steered packet carries no RSS hash. mlx5e then leaves skb->hash unset and the stack computes a software flow hash, which differs from the Toeplitz hash the same flow had on its RSS queue. RFS indexes its per-queue flow table by skb->hash. The…",
@@ -6838,7 +6813,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:14",
       "summary": "From: Chris Mason <mason@kernel.org> An established MPTCP connection that falls back to TCP after a zero window probe or a reinjection can stall in one direction, so that recv() returns neither the remaining data nor end of file. After a fallback, subflow_check_data_avail() gives each skb a dummy mapping, at the data sequence number (DSN) iasn + SSN - 1, where iasn is the DSN of the peer's first b…",
       "tags": [
@@ -6862,7 +6837,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:13",
       "summary": "The listener that the in-kernel path manager creates for a \"signal\" endpoint with a port is not counted in the \"sockets\" column of the MPTCP or MPTCPv6 row of /proc/net/protocols, but it is uncounted when it is closed. Each removal of such an endpoint then hides one MPTCP socket of the same family from this column, for the lifetime of the netns. mptcp_check_listen_stop() decrements this counter fo…",
       "tags": [
@@ -6887,7 +6862,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:12",
       "summary": "From: Geliang Tang <tanggeliang@kylinos.cn> On passive TFO, the map_seq of the skb carrying the data from the SYN is set to -skb->len, computed on 32 bits, then shifted by ack_seq at the 3rd ACK until commit f03afb3aeb9d (\"mptcp: drop __mptcp_fastopen_gen_msk_ackseq()\"). Either way, \"ack_seq - map_seq\" in mptcp_inq_hint() is above INT_MAX while this skb is queued, and SIOCINQ/FIONREAD/TCP_CM_INQ r…",
       "tags": [
@@ -6911,7 +6886,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:11",
       "summary": "After a fallback to TCP, once an orphaned MPTCP socket has given all its data and the FIN to the subflow, the rest of the transfer is in the hands of TCP. But when the close timeout expired, the subflow was reset, and the data it still had was lost, e.g. with a peer reading slowly, while TCP sends it, within the limits set for its orphans. Close the MPTCP socket without reset in this case: the sub…",
       "tags": [
@@ -6935,7 +6910,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:10",
       "summary": "After an MP_FAIL, the infinite mapping is sent with the next data. If the MPTCP socket falls back to TCP in the meantime, e.g. after having received data without DSS, the size of the next skb is computed without room for the DSS option, as no MPTCP options are sent after a fallback. But this skb still carries the infinite mapping, with its DSS option: its segments are then bigger than the MTU, and…",
       "tags": [
@@ -6960,7 +6935,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:09",
       "summary": "After a fallback to TCP, or during the MPC connection, an error on a subflow is propagated to the MPTCP socket, which moves to TCP_CLOSE. But sk_shutdown was not updated, while tcp_done() does it. A thread blocked in send() was then only woken up by the socket error: if another thread consumed it first, the sender went back to sleep, for good. Set SEND_SHUTDOWN here too, after the error, as tcp_do…",
       "tags": [
@@ -6984,7 +6959,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:08",
       "summary": "From: Chris Mason <mason@kernel.org> After a fallback to TCP, an MPTCP connection can stay stalled once TCP memory use is back below the hard limit of net.ipv4.tcp_mem, and above that limit send() on an idle MPTCP socket can leave its data unsent. A push moves data from the write queue of the MPTCP socket to a subflow, and charges the subflow twice: for a new skb in __mptcp_alloc_tx_skb() and for…",
       "tags": [
@@ -7009,7 +6984,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:07",
       "summary": "A DATA_FIN received in a DSS option with a data mapping, or without data in the middle of a mapping, is recorded by get_mapping_status(), but its processing was left to the code moving the mapped data to the MPTCP socket. If this data is old, e.g. the last data retransmitted at the MPTCP level with the DATA_FIN, it is discarded at the subflow level, and never moved to the MPTCP socket: the DATA_FI…",
       "tags": [
@@ -7032,7 +7007,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:06",
       "summary": "An MPTCP option contains at least the kind, the length, and the subtype. With a shorter option, the subtype -- and for a DSS, the flags -- were read from the next option, or after the TCP options, possibly past the end of the packet. These bytes only steered the parsing until the option got ignored due to its size: no other consequences than reading outside the option. Still, better to address it…",
       "tags": [
@@ -7968,6 +7943,31 @@
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
+    },
+    {
+      "id": 15096401,
+      "title": "pull request (net-next): ipsec-next 2026-12-16",
+      "url": "https://lore.kernel.org/r/20261216082134.3557581-1-steffen.klassert@secunet.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216082134.3557581-1-steffen.klassert@secunet.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216082134.3557581-1-steffen.klassert@secunet.com/mbox/",
+      "hash": null,
+      "commitRef": "a9a61c11ba4c00b5fcc6097d7b288dba889828c0",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Steffen Klassert",
+      "date": "2026-12-16T08:21:22",
+      "summary": "改动涉及 XFRM/IPsec 子系统：在 xfrm_state_find() 中将 state 有效性检查移入锁保护范围，避免无效状态进入 output cache，消除并发查找导致的正确性风险；移除三把注册流程专用 spinlock，改由已有 RCU 保护对象，降低锁竞争与开销；同步修正文档中的两个异步事件 sysctl 路径。正文未提供测试数据或 benchmark 数值。",
+      "tags": [
+        "Netfilter",
+        "Linux内核网络",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15096296,
@@ -9564,6 +9564,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15083476,
+      "title": "[net] net: dsa: qca8k: hide multicast addresses from \"bridge fdb show\"",
+      "url": "https://lore.kernel.org/r/179707898833.2592380.187092426537116975@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179707898833.2592380.187092426537116975@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179707898833.2592380.187092426537116975@gmail.com/mbox/",
+      "hash": "6ac9e0bd93a0e3ab6a8620e2bac8262a140d3074",
+      "commitRef": "88d6fba86ab58cb5a480895004b402a621cf60ce",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Alex Guo",
+      "date": "2026-12-12T12:36:28",
+      "summary": "在 drivers/net/dsa/qca/qca8k-common.c 的 qca8k_port_fdb_dump() 中，利用 is_multicast_ether_addr() 跳过共享 ATU 内的组播 MDB 项，仅通过回调输出单播 FDB 项。这样由 bridge mdb add 或 IGMP/MLD snooping 写入的组播地址不再误显为静态 FDB，也可避免 bridge fdb del 误删硬件 MDB 项；未提供性能数据，但修正了转储语义与删除正确性。",
+      "tags": [
+        "网桥",
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15083474,
       "title": "[net] net: dsa: netc: Hide multicast entries from FDB dump",
       "url": "https://lore.kernel.org/r/179707892888.2591688.1855358136182186576@gmail.com",
@@ -9635,6 +9660,29 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15082817,
+      "title": "[net] bna: Keep debugfs accesses within the device resource lifetime",
+      "url": "https://lore.kernel.org/r/20261212071241.166589-1-23159100078@stu.xidian.edu.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261212071241.166589-1-23159100078@stu.xidian.edu.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261212071241.166589-1-23159100078@stu.xidian.edu.cn/mbox/",
+      "hash": "8621a71e5598139ade6965ab82f4a52feba2be44",
+      "commitRef": "d1f0612dcc2976d10c477ba091b4e28c2db7f8da",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Shuo Qin",
+      "date": "2026-12-12T07:12:41",
+      "summary": "调整 drivers/net/ethernet/brocade/bna/bnad.c 的 debugfs 生命周期：把 bnad_debugfs_init() 从 bnad_pci_probe() 前段移到成功路径（含 bnad_ioceth_enable() 失败的 probe_success_unlock 分支之后），并在 bnad_pci_remove() 释放 IOC 缓冲区与寄存器之前移除 debugfs 条目，避免 bfa_nw_ioc_debug_fwsave() 等回调在设备拆除时访问已释放资源造成 use-after-free（KASAN 报告）；同时在等待活动回调结束期间不持有 conf_mutex，防止与驱动信息回调死锁。",
+      "tags": [
+        "驱动"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15082624,
       "title": "[net-next] mlx5: Propagate data direct notifier registration errors",
       "url": "https://lore.kernel.org/r/20261212042819.1872-1-lirongqing@baidu.com",
@@ -9658,6 +9706,50 @@
       "relevance": "high",
       "readingTime": 2,
       "summarySource": "ai"
+    },
+    {
+      "id": 15082330,
+      "title": "[net-next,v3,2/2] net: stmmac: dwmac-socfpga: route the auxiliary snapshot trigger from the FPGA",
+      "url": "https://lore.kernel.org/r/d92d24a3bb46b3534e693fd1042194f899eb8fa2.1797033254.git.jjc@jclark.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/d92d24a3bb46b3534e693fd1042194f899eb8fa2.1797033254.git.jjc@jclark.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/d92d24a3bb46b3534e693fd1042194f899eb8fa2.1797033254.git.jjc@jclark.com/mbox/",
+      "hash": "d1e4b8124cd55afda63547abfa419461354e0f7a",
+      "commitRef": "06d88ff060db35c81aea82ed861060f1292e80f0",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "James Clark",
+      "date": "2026-12-12T00:29:04",
+      "summary": "",
+      "tags": [
+        "路由"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15082329,
+      "title": "[net-next,v3,1/2] dt-bindings: net: altr,socfpga-stmmac: add altr,f2h-ptp-aux-trig",
+      "url": "https://lore.kernel.org/r/4c662383153b4c2a9045a70d50da90ea60f55743.1797033254.git.jjc@jclark.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/4c662383153b4c2a9045a70d50da90ea60f55743.1797033254.git.jjc@jclark.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/4c662383153b4c2a9045a70d50da90ea60f55743.1797033254.git.jjc@jclark.com/mbox/",
+      "hash": "d49825f266d0a9fb83c3aa49c88d3d54bc26b7f3",
+      "commitRef": "85bce15f95dde216d9d35edf7b7de9c03abdbd88",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "James Clark",
+      "date": "2026-12-12T00:29:03",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
     },
     {
       "id": 15082300,

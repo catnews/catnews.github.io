@@ -1,11 +1,11 @@
 {
   "date": "2026-12-17",
-  "fetchedAt": "2026-12-19T01:23:35+0800",
+  "fetchedAt": "2026-12-19T05:35:48+0800",
   "totals": {
-    "inReview": 277,
-    "merged": 125,
+    "inReview": 273,
+    "merged": 130,
     "rfc": 35,
-    "aiSummaries": 258,
+    "aiSummaries": 259,
     "excerpts": 144
   },
   "inReview": [
@@ -1789,56 +1789,6 @@
       "summarySource": "excerpt"
     },
     {
-      "id": 15105316,
-      "title": "[v6,2/2] netfilter: nf_flow_table: Fix stale outer UDP checksum in the fastpath",
-      "url": "https://lore.kernel.org/r/20261217112931.303806-3-lvjunyu@cmss.chinamobile.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217112931.303806-3-lvjunyu@cmss.chinamobile.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217112931.303806-3-lvjunyu@cmss.chinamobile.com/mbox/",
-      "hash": "5f59c3d992b182e70e231aff00a056f60e02d17e",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "lvjunyu",
-      "date": "2026-12-17T11:29:31",
-      "summary": "为 nf_flow_table 的软件 fastpath 修复外层 UDP 校验和 stale 问题。新增 include/net/netfilter/nf_flow_table.h 中的 nf_flow_skb_lco() 判定函数，依据 skb->ip_summed == CHECKSUM_PARTIAL、非 GSO 且 skb_checksum_start(skb)+skb->csum_offset 不指向 udphdr->check 来识别本地生成封装包的 LCO 状态。nf_flow_nat_ip()、nf_flow_nat_ipv6() 及 nf_flow_nat_port_udp()/nf_flow_snat_port()/nf_flow_dnat_port() 在该状态下改用 inet_proto_csum_replace2() 正确施加端口增量、避免伪首部地址增量符号错误，防止 VXLAN/Geneve 流被卸载后每个后续包外层 UDP 校验和被破坏导致对端丢包、内层 TCP 流停滞。",
-      "tags": [
-        "Netfilter",
-        "TCP/IP",
-        "包处理"
-      ],
-      "relevance": "high",
-      "readingTime": 6,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15105315,
-      "title": "[v6,1/2] netfilter: nf_nat: Fix stale outer UDP checksum on VXLAN encapsulated packets",
-      "url": "https://lore.kernel.org/r/20261217112931.303806-2-lvjunyu@cmss.chinamobile.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217112931.303806-2-lvjunyu@cmss.chinamobile.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217112931.303806-2-lvjunyu@cmss.chinamobile.com/mbox/",
-      "hash": "d7645f963f499a7f010b4a2063fd70b4682241b0",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "lvjunyu",
-      "date": "2026-12-17T11:29:30",
-      "summary": "When MASQUERADE --random-fully rewrites the outer UDP source port and address of a VXLAN-encapsulated packet whose inner header has CHECKSUM_PARTIAL, the outer UDP checksum is not updated correctly. udp_set_csum() takes the LCO (Local Checksum Offload) branch for encapsulated CHECKSUM_PARTIAL non-GSO packets, writing a complete (folded and complemented) checksum into uh->check while leaving csum_s…",
-      "tags": [
-        "TCP/IP",
-        "Netfilter",
-        "包处理"
-      ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
-    },
-    {
       "id": 15102089,
       "title": "[net] ptp: vmclock: prevent read-only mappings from becoming writable",
       "url": "https://lore.kernel.org/r/6b23c783.5a7bf041.188c97.0766@mx.google.com",
@@ -3600,53 +3550,6 @@
       "relevance": "high",
       "readingTime": 4,
       "summarySource": "ai"
-    },
-    {
-      "id": 15101225,
-      "title": "[net,2/2] net: dsa: ignore the ageing time of ports outside of a bridge",
-      "url": "https://lore.kernel.org/r/20261217-dsa-ageing-v1-2-d6f460b1b42f@dev.tdt.de",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217-dsa-ageing-v1-2-d6f460b1b42f@dev.tdt.de/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217-dsa-ageing-v1-2-d6f460b1b42f@dev.tdt.de/mbox/",
-      "hash": "bba952fd82569c7606aacc89527f8a13163840be",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Martin Schiller",
-      "date": "2026-12-17T07:02:50",
-      "summary": "dsa_switch_fastest_ageing_time() 改为只统计 dp->bridge 非空且 dp->ageing_time 有效的端口，避免端口离桥后保留的陈旧老化时间继续限制交换芯片上的所有网桥；仍汇总全部在桥端口。UML dsa_loop 以 lan1=60 秒、lan2=10 秒且 lan2 离桥复现，陈旧值将在下次老化时间变更或端口重新入桥时消除。",
-      "tags": [
-        "网桥",
-        "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 3,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15101226,
-      "title": "[net,1/2] net: dsa: let a longer ageing time take effect",
-      "url": "https://lore.kernel.org/r/20261217-dsa-ageing-v1-1-d6f460b1b42f@dev.tdt.de",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217-dsa-ageing-v1-1-d6f460b1b42f@dev.tdt.de/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217-dsa-ageing-v1-1-d6f460b1b42f@dev.tdt.de/mbox/",
-      "hash": "4f68dcf4223ca578bdfa78546bde17d8d9497066",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Martin Schiller",
-      "date": "2026-12-17T07:02:49",
-      "summary": "A switch gets the fastest ageing time of all its ports, so that a bridge which ages fast, as after a topology change, keeps doing so next to a bridge that ages slowly. Since commit 77b61365ecef (\"net: dsa: remove the transactional logic from ageing time notifiers\"), dsa_port_ageing_time() stores the new ageing time of the port only after the notification, so dsa_switch_fastest_ageing_time() still…",
-      "tags": [
-        "网桥"
-      ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
     },
     {
       "id": 15101213,
@@ -7382,6 +7285,31 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15096401,
+      "title": "pull request (net-next): ipsec-next 2026-12-16",
+      "url": "https://lore.kernel.org/r/20261216082134.3557581-1-steffen.klassert@secunet.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216082134.3557581-1-steffen.klassert@secunet.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216082134.3557581-1-steffen.klassert@secunet.com/mbox/",
+      "hash": null,
+      "commitRef": "a9a61c11ba4c00b5fcc6097d7b288dba889828c0",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Steffen Klassert",
+      "date": "2026-12-16T08:21:22",
+      "summary": "改动涉及 XFRM/IPsec 子系统：在 xfrm_state_find() 中将 state 有效性检查移入锁保护范围，避免无效状态进入 output cache，消除并发查找导致的正确性风险；移除三把注册流程专用 spinlock，改由已有 RCU 保护对象，降低锁竞争与开销；同步修正文档中的两个异步事件 sysctl 路径。正文未提供测试数据或 benchmark 数值。",
+      "tags": [
+        "Netfilter",
+        "Linux内核网络",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
       "id": 15096296,
       "title": "[net,v3] ipv4: ignore ICMP errors for IPv6 sockets that never send IPv4",
       "url": "https://lore.kernel.org/r/20261216080634.11985-1-juanagusnicco@gmail.com",
@@ -8976,6 +8904,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15083476,
+      "title": "[net] net: dsa: qca8k: hide multicast addresses from \"bridge fdb show\"",
+      "url": "https://lore.kernel.org/r/179707898833.2592380.187092426537116975@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179707898833.2592380.187092426537116975@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179707898833.2592380.187092426537116975@gmail.com/mbox/",
+      "hash": "6ac9e0bd93a0e3ab6a8620e2bac8262a140d3074",
+      "commitRef": "88d6fba86ab58cb5a480895004b402a621cf60ce",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Alex Guo",
+      "date": "2026-12-12T12:36:28",
+      "summary": "在 drivers/net/dsa/qca/qca8k-common.c 的 qca8k_port_fdb_dump() 中，利用 is_multicast_ether_addr() 跳过共享 ATU 内的组播 MDB 项，仅通过回调输出单播 FDB 项。这样由 bridge mdb add 或 IGMP/MLD snooping 写入的组播地址不再误显为静态 FDB，也可避免 bridge fdb del 误删硬件 MDB 项；未提供性能数据，但修正了转储语义与删除正确性。",
+      "tags": [
+        "网桥",
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15083474,
       "title": "[net] net: dsa: netc: Hide multicast entries from FDB dump",
       "url": "https://lore.kernel.org/r/179707892888.2591688.1855358136182186576@gmail.com",
@@ -9047,6 +9000,29 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15082817,
+      "title": "[net] bna: Keep debugfs accesses within the device resource lifetime",
+      "url": "https://lore.kernel.org/r/20261212071241.166589-1-23159100078@stu.xidian.edu.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261212071241.166589-1-23159100078@stu.xidian.edu.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261212071241.166589-1-23159100078@stu.xidian.edu.cn/mbox/",
+      "hash": "8621a71e5598139ade6965ab82f4a52feba2be44",
+      "commitRef": "d1f0612dcc2976d10c477ba091b4e28c2db7f8da",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Shuo Qin",
+      "date": "2026-12-12T07:12:41",
+      "summary": "调整 drivers/net/ethernet/brocade/bna/bnad.c 的 debugfs 生命周期：把 bnad_debugfs_init() 从 bnad_pci_probe() 前段移到成功路径（含 bnad_ioceth_enable() 失败的 probe_success_unlock 分支之后），并在 bnad_pci_remove() 释放 IOC 缓冲区与寄存器之前移除 debugfs 条目，避免 bfa_nw_ioc_debug_fwsave() 等回调在设备拆除时访问已释放资源造成 use-after-free（KASAN 报告）；同时在等待活动回调结束期间不持有 conf_mutex，防止与驱动信息回调死锁。",
+      "tags": [
+        "驱动"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15082624,
       "title": "[net-next] mlx5: Propagate data direct notifier registration errors",
       "url": "https://lore.kernel.org/r/20261212042819.1872-1-lirongqing@baidu.com",
@@ -9070,6 +9046,50 @@
       "relevance": "high",
       "readingTime": 2,
       "summarySource": "ai"
+    },
+    {
+      "id": 15082330,
+      "title": "[net-next,v3,2/2] net: stmmac: dwmac-socfpga: route the auxiliary snapshot trigger from the FPGA",
+      "url": "https://lore.kernel.org/r/d92d24a3bb46b3534e693fd1042194f899eb8fa2.1797033254.git.jjc@jclark.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/d92d24a3bb46b3534e693fd1042194f899eb8fa2.1797033254.git.jjc@jclark.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/d92d24a3bb46b3534e693fd1042194f899eb8fa2.1797033254.git.jjc@jclark.com/mbox/",
+      "hash": "d1e4b8124cd55afda63547abfa419461354e0f7a",
+      "commitRef": "06d88ff060db35c81aea82ed861060f1292e80f0",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "James Clark",
+      "date": "2026-12-12T00:29:04",
+      "summary": "",
+      "tags": [
+        "路由"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15082329,
+      "title": "[net-next,v3,1/2] dt-bindings: net: altr,socfpga-stmmac: add altr,f2h-ptp-aux-trig",
+      "url": "https://lore.kernel.org/r/4c662383153b4c2a9045a70d50da90ea60f55743.1797033254.git.jjc@jclark.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/4c662383153b4c2a9045a70d50da90ea60f55743.1797033254.git.jjc@jclark.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/4c662383153b4c2a9045a70d50da90ea60f55743.1797033254.git.jjc@jclark.com/mbox/",
+      "hash": "d49825f266d0a9fb83c3aa49c88d3d54bc26b7f3",
+      "commitRef": "85bce15f95dde216d9d35edf7b7de9c03abdbd88",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "James Clark",
+      "date": "2026-12-12T00:29:03",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
     },
     {
       "id": 15082300,
