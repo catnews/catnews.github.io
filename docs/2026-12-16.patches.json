@@ -1,12 +1,12 @@
 {
   "date": "2026-12-16",
-  "fetchedAt": "2026-12-18T05:46:57+0800",
+  "fetchedAt": "2026-12-18T09:12:50+0800",
   "totals": {
     "inReview": 307,
-    "merged": 148,
+    "merged": 151,
     "rfc": 14,
-    "aiSummaries": 192,
-    "excerpts": 263
+    "aiSummaries": 204,
+    "excerpts": 254
   },
   "inReview": [
     {
@@ -7337,11 +7337,14 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-16T22:13:33",
-      "summary": "",
-      "tags": [],
+      "summary": "修改的是 lib/escape.c 中的 esc_ctl()，校验 UTF-8 首字节所声明长度内的后续字节必须为 0x80..0xbf，异常时转义整个字符串，并将双字节 C1 控制字符 U+0080..U+009F 替换为问号。该逻辑服务于 ss 进程名输出，不涉及 sk_buff、tcp_sock、Netfilter、eBPF/XDP 或其他内核网络对象，因此不属于 Linux 内核网络子系统。",
+      "tags": [
+        "Socket",
+        "Linux内核网络"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15100085,
@@ -7358,11 +7361,14 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-16T22:10:36",
-      "summary": "",
-      "tags": [],
+      "summary": "改动仅涉及 iproute2 用户态工具 misc/ss.c：mptcp_show() 与 sctp_show() 调用 inet_show_netlink() 后不再检查返回值，也移除 sock_diag_error() 报错，避免 SCTP 或 MPTCP 模块未加载时输出错误信息；未修改任何 Linux 内核网络对象或数据路径。",
+      "tags": [
+        "Socket",
+        "TCP/IP"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15098970,
@@ -7379,11 +7385,14 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-16T19:28:54",
-      "summary": "",
-      "tags": [],
+      "summary": "改动位于 iproute2 用户态 lib/utils.c，将 hostname 反向查询缓存的 NHASH_BITS 从 5 增至 8，槽位由 32 增至 256，NPROBE 保持为 4。该缓存供 ip -r monitor 长时间运行时复用地址解析，避免繁忙网络中单个 /24 即溢出旧表、导致条目反复淘汰和重复查询。每项约 280 字节，静态表约占 70K BSS，乘法哈希可将顺序地址分散至各桶。此改动不涉及 Linux 内核网络代码。",
+      "tags": [
+        "路由",
+        "性能"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15098563,
@@ -7634,14 +7643,14 @@
       "state": "accepted",
       "submitter": "Kuniyuki Iwashima",
       "date": "2026-12-16T05:43:28",
-      "summary": "",
+      "summary": "在 net/ipv4/tcp_input.c 的 bpf_tcp_ops_parse_hdr() 中，通过 tcp_sk(sk)->fastopen_rsk 判断被动 TFO 场景：处于 TCP_SYN_RECV 时仅在该指针为空时跳过，否则继续执行 BPF TCP 头部解析流程。修复三次握手 ACK 未进入 bpf_tcp_ops_parse_hdr()、导致自定义 TCP 头部及选项解析钩子失效的问题，保障 cgroup BPF 协议栈处理正确性。",
       "tags": [
         "eBPF",
         "TCP/IP"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15095862,
@@ -7658,14 +7667,15 @@
       "state": "accepted",
       "submitter": "Kuniyuki Iwashima",
       "date": "2026-12-16T05:43:27",
-      "summary": "",
+      "summary": "修改 net/ipv4/tcp_input.c 的 bpf_skops_parse_hdr()：当 sk_state 为 TCP_SYN_RECV 时，仅在 tcp_sock 的 fastopen_rsk 为空时跳过解析；存在 fastopen_rsk 则继续解析 sk_buff。由于 tcp_rcv_synrecv_state_fastopen() 不会再次调用 bpf_skops_established()，此改动可避免被动 TFO 的三次握手 ACK 绕过 BPF socket 钩子，确保相关程序正确解析该报文头。",
       "tags": [
         "eBPF",
-        "TCP/IP"
+        "TCP/IP",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15093837,
@@ -7682,13 +7692,14 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-15T16:51:08",
-      "summary": "",
+      "summary": "修改 iproute2 用户态工具 ip/ipseg6.c，在 SEG6 HMAC 密钥设置流程中检查 getpass() 返回值；当读取失败为 NULL 时输出错误并返回失败，避免继续调用 strlen() 导致崩溃。空密钥仍被保留为删除密钥的合法输入。该改动不涉及 Linux 内核网络对象或内核代码。",
       "tags": [
-        "TCP/IP"
+        "路由",
+        "Linux内核网络"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15093182,
@@ -7705,13 +7716,14 @@
       "state": "accepted",
       "submitter": "Alexis Lothoré (eBPF Foundation)",
       "date": "2026-12-15T13:57:58",
-      "summary": "",
+      "summary": "移除 samples/bpf 下的 sampleip 示例：删除内核侧 sampleip_kern.c（38 行）与用户态 sampleip_user.c（234 行），并从 samples/bpf/Makefile 的 tprogs-y、sampleip-objs 及 .gitignore 中去掉对应项，共 276 行删除。该示例原本演示通过 perf_event_open 挂载 perf_event 类型的 bpf_prog、利用 perf_event_stackmap 采集函数栈以及读取 PT_REGS_IP 寄存器。移除理由是其功能已被 selftests 覆盖：perf_event_stackmap 用例已包含 perf_event 程序，PT_REGS_IP 在 test_perf_skip、bpf_iter_tasks、rc_read_lock 中被使用，而 map 的增删改操作并非 perf_event 专属。改动只影响示例代码与构建，不触及 eBPF 核心运行时的行为或网络数据路径的正确性与性能。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "medium",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15093181,
@@ -7820,13 +7832,62 @@
       "state": "accepted",
       "submitter": "Alexis Lothoré (eBPF Foundation)",
       "date": "2026-12-15T13:57:53",
-      "summary": "",
+      "summary": "在 samples/bpf 构建体系中移除已删除测试程序 test_overhead 遗留的 Makefile 对象规则 test_overhead-objs，并同步删除 .gitignore 中的 test_overhead 条目。该改动只清理 eBPF 示例的构建与忽略配置，不涉及 bpf_prog、map、sock_filter 等运行时代码或网络数据路径；补丁正文未提供测试数据、benchmark 或性能数值，因此不会改变 BPF 加载、执行及网络处理性能。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
       "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15093034,
+      "title": "[net-next,v8,2/2] net: stmmac: Add glue layer for Synaptics SL2610 SoC",
+      "url": "https://lore.kernel.org/r/20261215130541.17085-3-jszhang@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215130541.17085-3-jszhang@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215130541.17085-3-jszhang@kernel.org/mbox/",
+      "hash": "418faa81a3b49a183e7464779e5c013837a71956",
+      "commitRef": "74620ee3189055884abb6f395e91bc6c6ef5d36d",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jisheng Zhang",
+      "date": "2026-12-15T13:05:41",
+      "summary": "新增面向 Synaptics SL2610 的 stmmac 平台 glue 驱动，通过 syscon 配置 PHY 接口及共享 MDC/MDIO 路由，并以 phy-handle 关联非总线提供者的 PHY。探测时校验 Ethernet 接口控制偏移以识别硬件实例；原子声明保证共享总线仅有一个提供者，重复提供者返回 -EINVAL，失败或移除时在注销 MDIO 总线后释放，休眠恢复时仍能正确设置路由。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
+    },
+    {
+      "id": 15093033,
+      "title": "[net-next,v8,1/2] dt-bindings: net: Add Synaptics SL2610 DWMAC",
+      "url": "https://lore.kernel.org/r/20261215130541.17085-2-jszhang@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215130541.17085-2-jszhang@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215130541.17085-2-jszhang@kernel.org/mbox/",
+      "hash": "42fe100e5932e94fbb2be26864863450f205294f",
+      "commitRef": "d01dbe76fed3b2aa40562535b6c3b050534c4bb5",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jisheng Zhang",
+      "date": "2026-12-15T13:05:40",
+      "summary": "新增 syna,sl2610-dwmac 设备树绑定，并在 snps,dwmac.yaml 的 compatible 列表中加入该型号。绑定描述 Synaptics SL2610 与 DesignWare Ethernet MAC 5.40a 的集成：通过系统控制器寄存器配置 PHY 接口模式及共享 MDC/MDIO 信号路由，示例展示 PHY 接入 MAC1 的 MDIO 总线。改动仅完善驱动平台匹配和硬件拓扑描述，未涉及运行时代码或性能数据。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15092582,
@@ -7913,11 +7974,15 @@
       "state": "accepted",
       "submitter": "Tung Quang Nguyen",
       "date": "2026-12-15T04:07:58",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "net/tipc/name_table.c 的 tipc_service_delete() 在释放自节点的 TIPC_NODE_STATE publication 前，依据 p->sr、p->key 与 p->sk 条件识别目标，并在 nt->cluster_scope_lock 写锁保护下执行 list_del(&p->binding_node)，随后再调用 kfree_rcu(p)。该清理避免网络命名空间销毁时 cluster_scope 链表残留已释放 publication 的悬空节点，降低链表遍历访问无效内存及列表损坏风险。",
+      "tags": [
+        "TCP/IP",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15089109,
@@ -9974,6 +10039,31 @@
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
+    },
+    {
+      "id": 15078137,
+      "title": "selftests: bonding: fix shebang of bond-break-lacpdu-tx.sh",
+      "url": "https://lore.kernel.org/r/20261211053509.544014-1-wangyan01@kylinos.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261211053509.544014-1-wangyan01@kylinos.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261211053509.544014-1-wangyan01@kylinos.cn/mbox/",
+      "hash": "8d66332f6a5227cd87bec6fda09f911f6fa03abe",
+      "commitRef": "4ff805cf4b87a56b4ba4cf2f50df50ed9391edbd",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Wang Yan",
+      "date": "2026-12-11T05:35:09",
+      "summary": "将 tools/testing/selftests/drivers/net/bonding/bond-break-lacpdu-tx.sh 的解释器从 /bin/sh 改为 /bin/bash。脚本调用依赖关联数组的 net/forwarding/lib.sh，并使用 bash 专属的 &> 重定向；dash 下 source 无法加载库，且 &> 被错误解析，导致 if 条件恒真并产生假 PASS。修正后避免执行失败和测试误报，提升 bonding LACP 发送检查的正确性；正文未提供性能数据。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15078112,
