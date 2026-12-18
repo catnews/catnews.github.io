@@ -2047,5 +2047,361 @@
     "r": "high",
     "m": 3,
     "d": "2026-12-18"
+  },
+  "15102941": {
+    "s": "igb 驱动新增 igb_set_real_num_queues()，在 igb_sw_init() 阶段通过 xsk_get_pool_from_qid() 遍历 netdev->real_num_rx_queues 以下的队列，若某个队列仍绑定带 dev 的零拷贝 XSK pool（xsk_buff_pool），就把内核 real_num_rx_queues 保持到该队列号，随后调用 netif_set_real_num_queues() 设置真实队列数，并依赖下一次 open 时再下调。改动动机是当驱动因 VF 使能或从 MSI-X 回退到 MSI 而自行减少队列数时，被移除队列上的 AF_XDP socket 无法再通过 qid 找到 pool，导致关闭时 \"Failed to disable zero-copy!\" 且 DMA 映射泄漏；Tx 队列数仍跟随设备，因为 pool 总是同时绑定 Rx/Tx 并通过 Rx 队列查找。测试基于 QEMU 模拟 82576 与零拷贝 AF_XDP socket，分别在启用 VF（绑定 queue 2）和 runtime resume 回退到 MSI（绑定 queue 1）场景验证，关闭 socket 不再告警与泄漏。",
+    "t": [
+      "eBPF",
+      "驱动",
+      "虚拟化"
+    ],
+    "r": "high",
+    "m": 5,
+    "d": "2026-12-18"
+  },
+  "15102886": {
+    "s": "drivers/net/ethernet/rocker/rocker_ofdpa.c 中，ofdpa_fdb_cleanup() 通过 READ_ONCE() 读取 ofdpa->ageing_time 和 ofdpa_port->ageing_time，ofdpa_port_attr_bridge_ageing_time_set() 使用 WRITE_ONCE() 更新相关 ageing 字段，并将换算后的值保存在局部变量中，避免定时器回调与桥配置更新并发时出现数据竞争和撕裂读取，提升 FDB 老化定时及过期判断的并发安全性和正确性。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "路由"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-18"
+  },
+  "15103549": {
+    "s": "net/ipv4/route.c 的 ipv4_confirm_neigh() 改用 rcu_read_lock() 包裹的 dst_dev_rcu(dst) 获取 net_device，并以 goto out 统一解锁，覆盖 IPv6 邻居确认及提前返回路径，避免路由拆除并发释放设备后查询邻居造成 UAF。KASAN 测试在 UDP MSG_CONFIRM|MSG_PROBE 与设备删除竞态中复现了 8 字节 slab-use-after-free；修复后该确认路径不再读取已释放设备。",
+    "t": [
+      "TCP/IP",
+      "路由"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-18"
+  },
+  "15102587": {
+    "s": "在 net/core/dev.c 新增 dev_xdp_installed() 与 dev_xdp_is_active()：XDP_MODE_SKB 从 dev->xdp_prog 获取驱动中已安装的包装程序，原生模式仍读取 dev->xdp_state[mode].prog。单缓冲区计数和 dispatcher 更新据此判断 XDP 活动状态，rtnetlink 上报 ID 时也采用已安装程序，避免包装程序无 ID 造成状态误判；补丁声明无功能变化。",
+    "t": [
+      "XDP",
+      "eBPF",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-18"
+  },
+  "15102495": {
+    "s": "net/tls/tls_main.c 新增 tls_install_crypto_info()，按 tx 方向在已加锁的 sock 上安装 TLS 密钥：以 tls_crypto_info 替换 tls_context 中当前的 TLS 1.3 密钥，首次安装则取 crypto_send/crypto_recv，并优先下发设备卸载，否则走软件路径。tls.h 同步导出接口，使后续 KeyUpdate 可复用 TLS_TX/TLS_RX 的处理流程；现有功能不变。",
+    "t": [
+      "Socket",
+      "TCP/IP",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-18"
+  },
+  "15105316": {
+    "s": "为 nf_flow_table 的软件 fastpath 修复外层 UDP 校验和 stale 问题。新增 include/net/netfilter/nf_flow_table.h 中的 nf_flow_skb_lco() 判定函数，依据 skb->ip_summed == CHECKSUM_PARTIAL、非 GSO 且 skb_checksum_start(skb)+skb->csum_offset 不指向 udphdr->check 来识别本地生成封装包的 LCO 状态。nf_flow_nat_ip()、nf_flow_nat_ipv6() 及 nf_flow_nat_port_udp()/nf_flow_snat_port()/nf_flow_dnat_port() 在该状态下改用 inet_proto_csum_replace2() 正确施加端口增量、避免伪首部地址增量符号错误，防止 VXLAN/Geneve 流被卸载后每个后续包外层 UDP 校验和被破坏导致对端丢包、内层 TCP 流停滞。",
+    "t": [
+      "Netfilter",
+      "TCP/IP",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 6,
+    "d": "2026-12-18"
+  },
+  "15101824": {
+    "s": "tc-queue-filters.rst 新增 mlx5 TC flower 入队过滤说明：通过 gtpu_teid 掩码划分 TEID 空间，利用 queue_mapping 将一组 GTP-U 会话定向至指定 RX queue，解决 RSS 哈希字段变化不足导致的流量集中；同时说明 mlx5 offload 位置，以及队列 channel 移除后相关 filter 流量被丢弃直至恢复的行为。改动仅涉及文档。",
+    "t": [
+      "包处理",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-18"
+  },
+  "15101825": {
+    "s": "mlx5e 驱动的 __parse_cls_flower 新增 FLOW_DISSECTOR_KEY_GTPU 匹配，将 GTP-U TEID 和版本写入 misc parameters 3，供 NIC flex parser 解析；仅 NIC flow 支持该键，可配合 skbedit queue_mapping 将命中会话分流至指定 RX 队列，增强硬件卸载与队列调度能力。测试环境为 ConnectX-7、固件 28.48.1000，GTP-U 需 flex parser profile 3。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-18"
+  },
+  "15101826": {
+    "s": "mlx5e TC 新增 rx_queue 动作及 act 注册和构建项，将 skbedit queue_mapping 下卸载至 NIC flow：通过 direct TIR 指向接收通道并绕过 VLAN、MAC 过滤。动作被限制为末项，不得位于 ok、goto、mirred 等终止动作之后；新增规则使用 real_num_rx_queues 校验范围，避免并发复制 num_channels 导致读取撕裂。通道移除期间相关流量会中断，已在 ConnectX-7、固件 28.48.1000 上验证。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-18"
+  },
+  "15101211": {
+    "s": "改动集中于 cgroup 内存控制器、mem_cgroup_calculate_protection()、page_counter 及 bpf_memcg_ops，通过 low_request 回调仲裁 memory.low 保护额度；正文未涉及网络栈、网络 eBPF、网卡或数据包处理，因此不属于 Linux 内核网络子系统。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-18"
+  },
+  "15100801": {
+    "s": "net/ipv4/tcp_input.c 的 tcp_mark_skb_lost() 在 skb 再次判失时检查 TCPCB_SACKED_RETRANS，清除该标志并按 tcp_skb_pcount(skb) 扣减 tcp_sock 的 tp->retrans_out，同时更新 LINUX_MIB_TCPLOSTRETRANSMIT。该处理移除虚假 RTO 撤销遗留的旧计数，避免同一报文重传时重复累加、清理队列后计数泄漏及 retrans_stamp 未复位，进而防止非 SACK 连接过早触发 ETIMEDOUT。",
+    "t": [
+      "TCP/IP",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-18"
+  },
+  "15100672": {
+    "s": "在 net/bridge/br_multicast.c 的 br_multicast_leave_group() 中，将最终缩短组定时器的匹配由仅比较端口号改为调用 br_port_group_equal()，同时校验源 MAC，避免多播转单播场景下某主机的 Leave 误缩短其他成员的 last-member 定时器。Ubuntu 7.0.0-42 的 veth 测试中，两个成员剩余约 600 秒的定时器均降至约 2 秒并过期；修复后仅离开者过期，Linux 6.8.12 QEMU 环境结果一致。",
+    "t": [
+      "网桥",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-18"
+  },
+  "15100251": {
+    "s": "net/core/skbuff.c 的 skb_pp_cow_data() 将 truesize 改为 SKB_HEAD_ALIGN(size + headroom)，使 page_pool 中 skb_shared_info 按 SMP_CACHE_BYTES 对齐。bpf_xdp_adjust_head(ctx, -14) 令 headroom 变为242字节时，旧逻辑会失去对齐；新逻辑可避免缓存行错位。XDP_PACKET_HEADROOM 场景下 truesize 不变，且仍保持在 PAGE_SIZE 内。",
+    "t": [
+      "XDP",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-18"
+  },
+  "15099510": {
+    "s": "新增 open file description（OFD）文件封印功能的自测试，覆盖 F_OFD_SEAL_REOPEN、FLAGS、META 和 IOCTL 对重开、标志修改、元数据修改及 ioctl 操作的限制。改动仅涉及 tools/testing/selftests 下的测试程序和构建配置，不涉及 TCP/IP、eBPF、XDP、Netfilter、路由、网桥或网络驱动。",
+    "t": [],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-18"
+  },
+  "15099509": {
+    "s": "新增 open file description seals 的用户空间 API 文档，说明添加 seal 的权限、具体类型及覆盖范围。内容面向通用文件描述操作，虽以 listening socket 举例，但未修改 socket、网络协议栈、eBPF、XDP、Netfilter 或网络驱动相关对象与实现。",
+    "t": [
+      "Socket",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-18"
+  },
+  "15099506": {
+    "s": "在UAPI中新增F_OFD_SEAL_ADDR，并由ofd_seals.c为Unix套接字配置OFD_SEALS_SOCK；net/socket.c据此限制bind、connect、listen、向指定地址发送及监听套接字的shutdown操作，使其返回EPERM，accept()返回的套接字也继承该封印，从而防止socket持有者擅自变更共享连接的对端地址或停止监听，增强描述符委派场景下的安全性和地址绑定正确性。",
+    "t": [
+      "Socket",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-18"
+  },
+  "15098926": {
+    "s": "igb_xdp_xmit_back() 调用 xdp_convert_buff_to_frame() 后，通过 MEM_TYPE_XSK_BUFF_POOL 识别 AF_XDP 零拷贝帧；新增 out 清理分支，在缺少 TX ring 或 igb_xmit_xdp_ring() 发送失败时释放复制得到的 xdp_frame，避免页帧副本泄漏。该修改不改变成功发送流程，修复 igb AF_XDP 零拷贝 XDP_TX 异常路径的资源管理问题。",
+    "t": [
+      "XDP",
+      "驱动",
+      "eBPF"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-18"
+  },
+  "15098888": {
+    "s": "修改 drivers/net/mctp/mctp-serial.c 中 mctp_serial_tx_work() 的发送状态机：在 STATE_START 分支里于首次写 tty 之前就把 dev->txstate 切到 STATE_HEADER（此前每次进入 STATE_START 都会把 dev->txpos 清零，导致头部只写入一两个字节后下一个 work item 从第 0 字节重发，帧头被重复写入）；在 STATE_ESCAPE 分支中，当转义字节只部分写完且仍有剩余负载时，把状态置回 STATE_DATA，使后续字节不再被 ~0x20 掩码而免去前导转义字节、并被正确计入 FCS。修复了短写导致的 MCTP-over-serial 帧损坏与 FCS 计算错误。补丁正文未提供测试数据或 benchmark 数值。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-18"
+  },
+  "15098878": {
+    "s": "inet_rtm_getroute() 在 rt_fill_info() 完成后、退出 RCU 临界区前，将复用回复 sk_buff 的 skb->dev 置空，并通过 skb_dst_drop() 释放 ip_route_input_rcu() 挂载且未计引用的 dst，避免二者随 netlink 回复逃逸 RCU 保护。修复设备注销后 classic BPF/eBPF 套接字过滤器读取 skb->dev 导致的 KASAN slab-use-after-free（4 字节读取），提升路由查询正确性。",
+    "t": [
+      "路由",
+      "eBPF",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-18"
+  },
+  "15098849": {
+    "s": "xilinx_tsn_ep 为每个 MAC 的 TUSER 端口预分配 METADATA_HW_PORT_MUX，并在 RX 完成路径按 port_id 将端口元数据写入 skb，供 DSA 判定 swpN 用户端口；仅在 netdev_uses_dsa() 成立时执行。由于 __netif_rx() 在 softirq 中经 backlog 移交帧，代码用 dst_hold() 与 skb_dst_set() 保持附加 dst 的引用，避免提前释放导致悬空，提升 TSN/DSA 收包正确性。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-18"
+  },
+  "15098852": {
+    "s": "在 xilinx_tsn_ep.c 的 ep_start_xmit() 与 TX 完成回调中新增 tx_lock，以 spin_lock_irqsave() 串行化 skb_ring 的 ring_head/ring_tail；按逻辑队列选择 tx_chans[] 通道，DMA 映射后提交，队列满则停止、腾出槽位后唤醒。关闭时先 netif_tx_disable() 并丢弃新帧，终止通道后再次停队列；提交前调用 skb_tx_timestamp()，避免完成中断先释放 skb 导致竞态。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-18"
+  },
+  "15098382": {
+    "s": "TI ICSSG/PRUETH以太网驱动新增icssg_qos.o，以prueth_qos_iet跟踪FPE使能、激活及固件校验状态。icssg_config_ietfpe()按ethtool MAC Merge参数配置固件，最多轮询3次，失败则禁用FPE并保留FAILED状态供get_mm()报告。MQPRIO默认队列均为express，可由preemptible_tcs掩码覆盖；新增fpe_lock串行化ethtool、qdisc和链路事件的状态修改，并遵循phydev->lock→fpe_lock顺序避免竞态。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-18"
+  },
+  "15104760": {
+    "s": "在 selftests/bpf 的 bpf_tcp_ops.c 中扩展 test_query()：将 query_opts.type_id 置 0 后调用 bpf_prog_query_opts()，以 BPF_STRUCT_OPS 查询 cgroup 已挂载的 bpf_tcp_ops，并断言返回数量为 2、map_ids 依次匹配 map1_id 与 map2_id。该测试验证省略 type_id 时可枚举全部 struct_ops 类型及其映射，防止查询接口回归；改动仅涉及测试，未提供性能数据。",
+    "t": [
+      "eBPF",
+      "TCP/IP",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-18"
+  },
+  "15104759": {
+    "s": "在 kernel/bpf/cgroup.c 的 __cgroup_bpf_query() 中扩展 BPF_STRUCT_OPS 查询：当 query.type_id 为 0 时，遍历全部 cgroup struct_ops 挂载类型并返回对应的 map ID，而不再因缺少类型号返回 -ENOENT；调用者可从 map info 获取具体类型。该机制使 bpftool 能枚举 cgroup 上的所有 struct_ops，提升可观测性，同时保留按指定 type_id 查询的行为。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-18"
+  },
+  "15092581": {
+    "s": "在 kernel/bpf/verifier.c 的 check_ld_abs() 中新增 is_pointer_value() 校验，BPF_LD_IND 的源寄存器若保存指针便以 -EACCES 拒绝。该修复封堵套接字过滤器借有效偏移探测内核栈、映射值或 skb 低32位地址的侧信道；文中称KVM中每组地址需108至11055次加载与发包，少于2秒即可恢复。",
+    "t": [
+      "eBPF",
+      "包处理",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-18"
+  },
+  "15087107": {
+    "s": "改动位于 iproute2 用户态工具的 ip/ipseg6.c，在 do_seg6() 处理 SEG6_CMD_SETHMAC 时比较 strlen(opts.pass) 与 SEG6_HMAC_SECRET_LEN，超过 64 字节即报错退出，避免 u8 长度回绕导致删除 HMAC 密钥或仅保存截断内容。该改动不属于 Linux 内核代码。",
+    "t": [
+      "路由",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-18"
+  },
+  "15087104": {
+    "s": "改动位于 iproute2 用户态的 ip/iproute_lwtunnel.c：parse_encap_seg6() 与 parse_encap_seg6local() 现在检查 get_u32() 返回值，非法 hmac 键 ID 会经 invarg() 拒绝；hmac 0 仍表示不启用 HMAC。测试中 x、5x、空值和 4294967296 被拒绝，0、5、0x10、4294967295 正常。提交不涉及 Linux 内核代码。",
+    "t": [
+      "路由",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-18"
+  },
+  "15087064": {
+    "s": "resolve_btfids 新增 fmodret_deny.list，构建时生成 fmodret_deny.h 并接入 fmodret_calls.o，替代 fmodret.c 中 excluded_by_name() 的硬编码。名单函数不再获得 BTF ID tag；若其返回被调用者的 errno，还会取消被调用者的 tag，但入口点除外，规则也适用于模块。新增63个函数以避免不安全跳过导致崩溃、挂起或WARN；x86-64 clang 下共移除17031个tag中的64个，仅限制tag生成，不阻止通过 CONFIG_FUNCTION_ERROR_INJECTION 附加程序。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-18"
+  },
+  "15087055": {
+    "s": "resolve_btfids 新增 fmodret_calls.c，沿调用者追踪 f() 返回值的使用方式：若所有路径都丢弃返回值则删除 f() 的 fmod_ret 标签，并递归删除返回被忽略 errno 的被调函数；syscall、security_*() 与 ALLOW_ERROR_INJECTION() 函数例外，仅检查单一 errno（如 == -EBUSY）不足以保留标签。该启发式不跨模块，-vv 可打印触发删除的调用点；x86-64 clang 下从 21613 个标签中移除 2691 个。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-18"
+  },
+  "15087054": {
+    "s": "tools/bpf/resolve_btfids 新增 enum text_cmp_result（TEXT_EQ、TEXT_LT_BELOW、TEXT_LT_ABOVE、TEXT_GT_BELOW、TEXT_GT_ABOVE），并在 text_insn 中增加 sets_flags 与 cond 字段；text_mc.cpp 及 text_mc_x86.c、text_mc_arm64.c 后端解码 test/cmp 指令并解析 js/je/jne 跳转条件，将“errno 小于 0”类比较映射为分支真值集合，供后续沿调用者追踪 errno 使用；本步 fmod_ret 标签不变。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-18"
+  },
+  "15087053": {
+    "s": "resolve_btfids 的 fmodret_scan 改为多线程并行解码函数：vmlinux 按可用 CPU 启线程（上限 8 个），模块单线程（make 已并行构建模块），每线程持有独立 LLVM 反汇编器以避开反汇编器共享状态；text_mc.cpp 改为 per-thread 架构状态，fmodret_scan.h 新增 scan->arch 字段替代 scan_arch()，Makefile 链接 -lpthread。此改动为后续解码调用者函数做准备，避免内核构建变慢，fmod_ret 标签不变。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-18"
+  },
+  "15087052": {
+    "s": "image.c 的 read_funcs() 遍历 ELF 符号时跳过 __pfx_、__cfi_ 前缀条目，即 x86 上函数之前的 CFI padding 符号，避免同一函数被当作两个函数条目参与排序与二分查找，缩小需排序搜索的数组规模，并为后续全量解码函数去除冗余；fmod_ret 标签结果保持不变。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-18"
+  },
+  "15086705": {
+    "s": "iproute2 在 include/libnetlink.h 新增 SND_BUF_SIZE(32*1024)，ip/ip_common.h 新增 FLUSH_BUF_SIZE(4096-512) 与 ROUTE_FLUSH_BUF_SIZE(2*SND_BUF_SIZE-512)，路由 flush 改用更大栈上批量缓冲；此前约 110 个 IPv6 网关 nexthop 时 netlink 消息会超出栈缓冲造成溢出。内核将 netlink 发送缓冲翻倍，单条消息不可超过 2*SND_BUF_SIZE；邻居、地址与 metrics 消息大小有界仍用小缓冲。",
+    "t": [
+      "路由",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-18"
+  },
+  "15086704": {
+    "s": "ip/xfrm_policy.c 与 ip/xfrm_state.c 各删除一行注释掉的旧 NLMSG_DELETEALL_BUF_SIZE (4096-512) 定义，实际生效的 8192 宏保持不变，属纯注释清理，不影响 xfrm 策略/状态批量删除消息大小及内核 netlink 行为；补丁正文未提供其他功能性改动信息。",
+    "t": [
+      "Linux内核网络",
+      "路由"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-18"
   }
 }
