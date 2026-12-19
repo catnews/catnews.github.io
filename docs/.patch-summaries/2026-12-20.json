@@ -969,5 +969,556 @@
     "r": "high",
     "m": 3,
     "d": "2026-12-20"
+  },
+  "15111562": {
+    "s": "drivers/net/arcnet/rfc1201.c 的 rx() 新增长度门禁：当 arcnet_rx() 依据偏移字节计算的帧长小于 sizeof(pkt->soft) 时，增加 rx_errors、rx_length_errors 计数并直接丢弃，避免复制 struct archdr 时越界写 sk_buff、拆分路径长度减 RFC1201_HDR_SIZE 下溢，以及 MS-DOS ARP 修正读取 arphdr 越界，提升接收路径正确性与安全性。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15111094": {
+    "s": "在 drivers/ptp/ptp_sysfs.c 的 extts_enable_store()、period_store() 和 pps_enable_store() 中，为调用 ops->enable() 新增 ptp->pincfg_mux 可中断互斥锁保护。sysfs 配置由此与持锁的 ioctl 路径串行化，避免驱动 enable 回调调用 ptp_find_pin() 时因未持锁而死锁；锁等待被信号中断时返回 -ERESTARTSYS，原有参数校验、权限检查和错误处理保持不变。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15111089": {
+    "s": "af_iucv 的 iucv_sock_connect() 在 iucv_sever_path() 后新增状态校准：若并发 connack 已将 sk_state 置为 IUCV_CONNECTED，则改回 IUCV_DISCONN 并调用 sk_state_change()。修复路径拆除后仍宣称已连接、继而使 sendmsg() 或 poll() 经 iucv_below_msglim() 解引用空路径的问题；验证环境为 s390x/QEMU TCG 双 vCPU、-icount。",
+    "t": [
+      "Socket",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15110590": {
+    "s": "net/smc 的 smc_cdc_cursor_to_host() 新增 max_count 参数，在 smcr_cdc_msg_to_host()、smcd_cdc_msg_to_host() 导入对端生产者游标时，将 count 限制为 rmb_desc->len；消费者游标保持不变，避免错误扣减 peer_rmbe_space 导致发送停滞。该修复阻止 smc_cdc_handle_urg_data_arrival() 越界读取 RMB，并避免 recv(MSG_OOB) 向应用暴露越界字节；bytes_to_rcv 引发的 recv()/splice() 越界风险仍未解决。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15109711": {
+    "s": "ixgbe_run_xdp_zc() 在 ixgbe_xmit_xdp_ring() 返回 IXGBE_XDP_CONSUMED 的失败路径中新增 xdp_return_frame(xdpf)，释放由 xdp_convert_buff_to_frame() 复制得到但未发送成功的零拷贝帧，修复每次 XDP_TX 失败泄漏一个页的问题。测试使用 82599（X520）经 loopback plug 溢出 Tx ring，修复前每次失败泄漏一页，修复后无泄漏，提升失败路径的内存正确性与长期稳定性。",
+    "t": [
+      "XDP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15109709": {
+    "s": "在 drivers/net/ethernet/intel/i40e/i40e_txrx.c 中，i40e_xmit_xdp_ring() 处理 XDP 帧 DMA 映射失败时未清除 tx_head->xdpf；调用者释放帧后，环清理或 AF_XDP 重用槽位会再次释放同一对象。新增 tx_head->xdpf = NULL，在返回 I40E_XDP_CONSUMED 前解除槽位引用，避免 double free 和潜在 UAF，提升驱动正确性。正文仅说明通过编译测试，未提供运行时测试或性能数据。",
+    "t": [
+      "XDP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15109682": {
+    "s": "hix5hd2_net_xmit() 检查 skb_shinfo(skb)->nr_frags；当 MAX_SKB_FRAGS 大于芯片支持的 SG_MAX_SKB_FRAGS 且片段超限时，调用 skb_linearize() 合并 sk_buff，再交给 hix5hd2_fill_sg_desc()，防止写入 desc->frags[] 越界。线性化或描述符填充失败统一进入 drop 路径，释放 skb 并计入 tx_dropped，修复潜在的内存破坏问题。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15109442": {
+    "s": "改动位于通用文件与管道 I/O 路径 fs/splice.c：移除 pipe_clear_nowait() 及 __do_splice() 对管道 FMODE_NOWAIT 的清除，仅保留管道输入输出偏移的 -ESPIPE 校验。修改恢复 RWF_NOWAIT 管道读写语义，不涉及 TCP/IP、eBPF、XDP、Netfilter、路由、网桥或网络驱动。",
+    "t": [],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15109372": {
+    "s": "改动位于 FUSE 设备层及 Linux 管道基础设施，不属于 TCP/IP、eBPF、XDP、Netfilter 或网络驱动等网络子系统。其在 fuse_dev_splice_write() 中引入分批管道缓冲区认领与消费机制，以避免 root 场景下一次持有最多 65536 个 pipe_buffer 所需的锁内处理，但与网络协议栈无直接关系。",
+    "t": [
+      "Linux内核网络",
+      "性能"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15109371": {
+    "s": "为 struct pipe_buf_operations 的 ->release() 明确禁止在持有 pipe 锁时睡眠；保持 pipe_buf_release() 内联，仅在 CONFIG_DEBUG_ATOMIC_SLEEP 下由 __pipe_buf_release_nosleep() 用 non_block_start()/non_block_end() 包裹回调，检测潜在阻塞。涉及 SMC 的 smc_rx_pipe_buf_release() 等释放路径，避免读者长期占锁阻塞其他管道任务，并为后续将 pipe 锁改为 spinlock 消除睡眠点。",
+    "t": [
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15109368": {
+    "s": "watch_queue_set_size() 先在未持锁状态分配 watch_queue 所需的 ring、notes 页数组、每页 notes 内存及位图，再获取 pipe 锁完成状态检查与安装；pipe_ioctl() 的 IOC_WATCH_QUEUE_SET_SIZE 分支不再预先 __pipe_lock()，并以 READ_ONCE(wqueue->notes) 在锁内复核 -EBUSY。失败路径释放未使用内存，避免分配睡眠发生在管道锁内，为锁转 spinlock 做准备。",
+    "t": [
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15109365": {
+    "s": "pipe_fasync() 将 fasync_helper() 调用期间的保护从 pipe_inode_info 的 __pipe_lock()/__pipe_unlock() 改为 file_inode(filp) 的 inode_lock()/inode_unlock()，继续串行化同一文件读写端的 fasync_readers 与 fasync_writers 列表。由于 fasync_helper() 可能分配内存、kill_fasync() 依 RCU 遍历，迁移到 inode 锁可释放 pipe 锁，避免读写管道任务被无关的异步通知配置阻塞。",
+    "t": [
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15109362": {
+    "s": "fs/splice.c 新增 splice_confirm_tail()：复制 pipe->tail 的 pipe_buffer，pipe_claim() 后释放 pipe 锁执行 pipe_buf_confirm()，再重新加锁并 unclaim。splice_from_pipe_feed() 仅在锁内先做 pipe_buf_try_confirm()；iter_file_splice_write() 与 splice_to_socket() 改由 splice_batch_fill()/splice_batch_unlock() 在写入前确认。确认失败时，文件 splice 会先写出此前缓冲区再停止，避免等待确认时占锁并统一行为。",
+    "t": [
+      "性能",
+      "包处理"
+    ],
+    "r": "low",
+    "m": 4,
+    "d": "2026-12-20"
+  },
+  "15109363": {
+    "s": "fs/splice.c 引入 struct splice_batch（nr、tail、len）与 splice_batch_fill()，由 iter_file_splice_write() 和 splice_to_socket() 共用：从 pipe 尾部收集最多 max 个 bio_vec 段，限制在 sd->total_len 与 sd->end 内，跳过零长度缓冲区并逐个确认。该重构消除两处重复的批次收集逻辑，不改变写入与失败处理行为，为随后移出 pipe 锁进行确认提供统一结构。",
+    "t": [
+      "性能",
+      "包处理"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15109360": {
+    "s": "pipe_claim_tail() 不再在持有 pipe 锁时调用 page-cache pipe_buf_confirm()，而是先 claim 尾批缓冲区，再依据栈上的 pipe_buffer 副本逐个解锁确认，避免 folio_wait_bit_common() 等待 folio 锁时阻塞管道上的所有读写者；确认失败仍在该处结束读取。vmsplice() 复用相同路径，管道环扩容也不影响副本确认。",
+    "t": [
+      "性能",
+      "包处理"
+    ],
+    "r": "low",
+    "m": 4,
+    "d": "2026-12-20"
+  },
+  "15109357": {
+    "s": "anon_pipe_write() 持有 pipe mutex 时从用户态拷贝数据，若源页被回收会触发缺页而长期持锁（FUSE 场景栈为 anon_pipe_write → copy_page_from_iter → exc_page_fault → filemap_fault → fuse_iomap_read_folio_range_async → fuse_chan_send）。改动新增 PIPE_PAGE_GFP 宏统一 alloc_page 的 GFP_HIGHUSER|__GFP_ACCOUNT，并引入 pipe_write_unlock()：拷贝时关闭缺页处理，缺页则释放 pipe 锁后重试，完成后用 wake_up_interruptible_sync_poll 与 kill_fasync 唤醒写者，保持整次写入原子可见。",
+    "t": [
+      "Linux内核网络",
+      "包处理"
+    ],
+    "r": "low",
+    "m": 4,
+    "d": "2026-12-20"
+  },
+  "15109358": {
+    "s": "在 fs/pipe.c 中新增 anon_pipe_merge_buf() 辅助函数，把 anon_pipe_write() 里判断管道末个 pipe_buffer 能否并入本次写入的逻辑抽出：检查 PIPE_BUF_FLAG_CAN_MERGE 标志、offset+len 是否超出 PAGE_SIZE，并调用 pipe_buf_confirm() 确认缓冲。确认失败时不再让 write() 返回错误，而是返回 NULL 使数据写入独立 buffer（该 buffer 无 ->confirm 回调）。为后续写路径在无锁阶段二次检查管道做准备，无功能性变化。",
+    "t": [
+      "Linux内核网络",
+      "包处理"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15109356": {
+    "s": "新增 struct pipe_write_state，包含 pipe、filp、from、ret、was_empty、wake_next_writer 字段，将 anon_pipe_write() 原先分散在栈上的局部变量（已写入字节数、管道是否为空、是否独占唤醒下一个写者）收敛进该结构，与既有的 pipe_read_state 相对称。anon_pipe_write() 改用 wr.ret、wr.was_empty、wr.wake_next_writer 访问状态，为后续拆分需要全部状态的辅助函数（释放锁、唤醒）铺路，声明为无功能变化。",
+    "t": [
+      "Linux内核网络",
+      "包处理"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15109355": {
+    "s": "anon_pipe_write() 原先每向管道加入一个 page 就立即写回 pipe->head，导致无锁读取 head 的 poll() 与等待条件看到尚不可读的 buffer。改动把 head 改为局部变量，仅在写入完成或需要等待空间时才一次性存入 pipe->head（配合 anon_pipe_prefill_and_lock 后的 pipe->head 初始取值），从而保证新增 buffer 只有在可读时才对外可见。这是为写过程中释放 pipe 锁且不暴露部分写入结果做准备。",
+    "t": [
+      "Linux内核网络",
+      "包处理"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15109353": {
+    "s": "anon_pipe_read() 持 pipe 锁向用户态拷贝时若目标页需缺页，会被 FUSE 服务器响应时长阻塞（栈含 filemap_fault → fuse_iomap_read_folio_range_async → fuse_chan_send → request_wait_answer）。改动新增 pipe_wake_writers() 与 pipe_read_unlock()，扩展 pipe_read_state 引入 end/unlocked 字段；拷贝走 pipe_buf_copy_nofault()/pipe_copy_to_iter_nofault()，即在关闭缺页状态下执行 copy_page_to_iter（因未做 hardened usercopy 检查），缺页时先释放 pipe 锁再重试。",
+    "t": [
+      "Linux内核网络",
+      "包处理"
+    ],
+    "r": "low",
+    "m": 4,
+    "d": "2026-12-20"
+  },
+  "15109351": {
+    "s": "把 watch queue 丢失通知的注入逻辑从 anon_pipe_read() 主循环抽到新函数 __anon_pipe_read_loss()：以 struct watch_notification 构造 WATCH_TYPE_META/WATCH_META_LOSS_NOTIFICATION 消息，total_len 不足 8 字节返回 -ENOBUFS，copy_to_iter 失败返回 -EFAULT，成功后累加 rd->ret、扣减 total_len 并清除 pipe->note_loss。anon_pipe_read_loss() 作为 __always_inline 包装在无丢失通知时直接返回 true，未启用 CONFIG_WATCH_QUEUE 时编译为恒真 stub，使循环不再需要 #ifdef，为后续读路径释放锁拷贝做准备。",
+    "t": [
+      "Linux内核网络",
+      "包处理"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15109152": {
+    "s": "改动位于通用 Linux 管道实现 fs/splice.c：opipe_prep() 删去手写的满管道等待与 SIGPIPE、EPIPE、EAGAIN、ERESTARTSYS 处理循环，改用 pipe 内部的 wait_for_space() 辅助函数，保持原有阻塞、非阻塞及无读者场景的行为不变，不涉及网络协议栈或网络设备。",
+    "t": [
+      "包处理",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-20"
+  },
+  "15109150": {
+    "s": "改动位于通用 Linux 管道与 splice 基础设施：新增 pipe_is_private()，通过判断 !pipe->files 识别任务私有管道，并让 pipe_lock()、pipe_unlock() 及 splice 路径复用该语义。正文明确说明没有功能变化；未涉及 TCP/IP、eBPF、XDP、Netfilter、路由、网桥或网络驱动，不属于内核网络子系统。",
+    "t": [
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15109139": {
+    "s": "该改动不属于 Linux 内核网络子系统。它在 include/linux/pipe_fs_i.h 中新增 pipe_is_empty_lockless() 与 pipe_is_full_lockless()，通过一次性读取 pipe 的 head、tail 避免分别取值产生不一致状态，并在 fs/splice.c 的 ipipe_prep()、opipe_prep() 中替换原有检查，以无 pipe mutex 的方式完成推测性判断；主要影响文件系统 pipe/splice 的并发正确性，补丁正文未提供测试数据或性能数值。",
+    "t": [
+      "Linux内核网络",
+      "性能"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15109138": {
+    "s": "改动位于 fs/fuse/dev.c 的 fuse_dev_splice_write()：记录管道是否已满，并在 splice 写入提取 reply 的 pipe_buffer 后，唤醒等待空间的写者并发送 SIGIO，修复仅经 splice 消费 /dev/fuse 管道时写者永久休眠的问题。该改动属于 FUSE 管道同步机制，不涉及 TCP/IP、eBPF、XDP、Netfilter 或网络驱动。",
+    "t": [],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-20"
+  },
+  "15108952": {
+    "s": "在 include/linux/skbuff.h 中为 skb_pull_data() 加上 __must_check，使忽略失败返回值能够被编译诊断；drivers/net/gtp.c 的 gtp0_send_echo_resp() 改用 skb_pull() 拉取 GTP/UDP 头，因调用者已通过 pskb_may_pull() 完成线性化且无需旧数据指针。此举避免失败后游标未移动却被误判成功，增强 sk_buff 操作及 GTP echo 响应的正确性。",
+    "t": [
+      "包处理",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15108710": {
+    "s": "在 TI CPSW 驱动双 MAC 模式下，调整 ALE 的 Unknown VLAN 成员列表与泛洪掩码：promiscuous 端口不再因 ALE_PORT_DROP_UNKNOWN_VLAN 丢弃未知 VID 帧，未知 VLAN 组播仅向 host 端口泛洪，非 promiscuous 端口仍保留 VLAN 过滤。切换 switch 模式时复位 Unknown VLAN 寄存器，并重新应用运行端口 rx 模式，避免 ALE 复位后丢失混杂状态。修复 DSA/LAN9303 以 VID 编码源端口时帧无法上送的丢包问题；两端口均混杂时未知单播可能在端口间转发，已补充文档说明。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15108670": {
+    "s": "rvu_mbox_handler_npc_read_base_steer_rule()及CN20K对应处理函数将nix_get_nixlf()前移到mcam->lock之外，仅在无目标VF转向规则时处理查找错误，避免mcam->lock与rvu->rsrc_lock反向嵌套导致AF死锁。锁序反转由slockdep检出，并在x86_64 VM的lockdep测试中确认；CN20K修改仅完成构建验证。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15108532": {
+    "s": "在 drivers/net/pse-pd/pse_core.c 的 pse_ethtool_get_status() 中，依据 pi->pw_d 的软件供电控制、pi->admin_state_enabled 及驱动返回的 disabled 状态，将已启用但尚无 PD 分类、实际未上电的 PI 状态改为 searching，避免与管理员禁用混淆并符合 IEEE 802.3-2022 语义。测试使用 Linux 6.18、MT7988A 板卡和两个 Si3474，验证无 PD 时显示 searching，禁用后显示 disabled，重新启用并接入 PD 后显示 delivering power。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15108530": {
+    "s": "seg6_iptunnel.c 的 set_tun_src() 改为返回整数，并检查 ipv6_dev_get_saddr() 的选址结果；在 skb_cow_head()、skb_push() 推入外层 IPv6 头前完成选源，失败即返回错误，避免 skb headroom 中的旧字节被误作外层源地址。lwtunnel 和 seg6local 据此丢包，BPF 封装路径向程序传播 -EADDRNOTAVAIL，使本地 sendmsg() 不再误报发送成功。",
+    "t": [
+      "eBPF",
+      "路由",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15108529": {
+    "s": "net/ipv6/ioam6_iptunnel.c 的 ioam6_do_encap() 现在检查 ipv6_dev_get_saddr() 返回值；未配置隧道源地址且选源失败时立即返回错误并丢弃 sk_buff，不再沿用内层 IPv6 头的源地址。sendmsg() 因而由原先成功改为返回 -EADDRNOTAVAIL，避免报文携带不属于本机的外层地址，修正 IOAM6 IPv6-in-IPv6 封装语义与正确性。",
+    "t": [
+      "TCP/IP",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15110584": {
+    "s": "在 net/netfilter/ipset/ip_set_hash_gen.h 的 IPSET_TOKEN(HTYPE, _create) 创建路径中，将 IPSET_ATTR_HASHSIZE 的上限由 INT_MAX 收紧为 1U << 30，超限时返回 -ENOMEM。hashsize 超过 2^30 时 fls(hashsize - 1) 会得到 31，进而使 mtype_head() 报告 2^31，超过 INT_MAX，导致 ipset save/restore 失败；限制后保存结果可重新用于创建，修复哈希集合恢复的 -ENOMEM 问题。",
+    "t": [
+      "Netfilter",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15110583": {
+    "s": "在 net/netfilter/nft_ct.c 的 nft_ct_set_ops 中新增 .validate 回调 nft_ct_set_zone_validate()，对 \"ct zone set\" 表达式做加载期校验：按 ctx->family 限定钩子位（IPv4/IPv6/inet 仅允许 PRE_ROUTING 与 LOCAL_OUT，bridge 只允许 prerouting），并要求基链优先级早于 conntrack 钩子、链类型非 NAT，inet ingress 因优先级未与 conntrack 钩子排序而被拒绝，其他 family 一律报错。原因是 nft_ct_set_zone_eval() 依赖在 skb 上挂载共享的 per-cpu 模板 conntrack 项，若规则在 NAT 链或 conntrack 之后执行，skb 已带真实 conntrack 项，该表达式会静默失效；此举对齐 xtables CT target 行为，把原本\"加载成功但无效果\"的错误前移到规则安装阶段，避免 conntrack zone 分配错误导致的跟踪与 NAT 行为异常。补丁正文未提供具体测试数据或性能数值。",
+    "t": [
+      "Netfilter",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15110581": {
+    "s": "在 struct flow_offload_tuple 的输出路径 union 中删除仅含 ifidx 的冗余匿名结构，转而复用现有输出结构；flow_offload_fill_route() 及 nf_flow_table_ip.c 中的赋值改为 flow_tuple->out.ifidx。该整理消除重复定义并统一输出接口访问方式，不改变 XMIT_NEIGH、XMIT_DIRECT 的转发行为，对性能和正确性无实际影响，属于后续调整的准备。",
+    "t": [
+      "Netfilter",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15110578": {
+    "s": "为 netfilter conntrack 的 sysctl 变量补齐并发注解：include/net/netfilter/nf_conntrack_acct.h 中 nf_ct_acct_ext_add() 与 nf_ct_acct_enabled() 改用 READ_ONCE() 读取 net->ct.sysctl_acct，nf_ct_set_acct() 改用 WRITE_ONCE() 写入；nf_conntrack_timestamp.h、net/netfilter/nf_conntrack_core.c 中对 nf_conntrack_acct、nf_conntrack_events、nf_conntrack_timestamp、nf_conntrack_checksum、nf_conntrack_log_invalid、nf_conntrack_max、nf_conntrack_expect_max 的读取同样改为 READ_ONCE()。此前这些值由 proc_dou8vec_minmax 经 WRITE_ONCE 更新，却在包处理路径被普通读，KCSAN 报告 nf_conntrack_icmpv4_error 中读 nf_conntrack_checksum（0x00 -> 0x01）与 sysctl 写并发。加注解后读写两侧匹配，编译器不再合并或重排访问，消除数据竞争与撕裂读风险，不改变功能语义，仅带来极小的内存屏障开销。",
+    "t": [
+      "Netfilter",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15110575": {
+    "s": "net/netfilter/nf_conntrack_standalone.c 中的 nf_conntrack_hash_sysctl() 移除全局临时变量 nf_conntrack_htable_size_user，改用栈上 htable_size 和复制后的 ctl_table tmp 解析 nf_conntrack_buckets sysctl，写入后调用 nf_conntrack_hash_resize() 调整并回写实际表大小。由此消除并发读写共享缓冲区造成的竞态，并将锁定与串行化统一交由 resize 函数处理，提升连接跟踪配置的线程安全性和正确性。",
+    "t": [
+      "Netfilter",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15106638": {
+    "s": "drivers/net/can 下的 c_can.h、c_can_main.c、c_can_pci.c、c_can_platform.c 与 ifi_canfd.c 删除原有 GPLv2 许可证样板文字，并在文件首加入 SPDX-License-Identifier: GPL-2.0-only 标识。改动仅涉及注释和文件头，共新增 5 行、删除 20 行，未修改驱动函数、设备模型或 CAN 帧处理逻辑。补丁正文未提供性能测试数据，对运行时行为、正确性及性能均无影响。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-20"
+  },
+  "15104761": {
+    "s": "tools/bpf/bpftool 的 cgroup_attach_types 数组新增 BPF_STRUCT_OPS，使 cgroup show/tree 能枚举附加到 cgroup 的 struct_ops map，包括 bpf_tcp_ops。无 type_id 查询会返回所有类型，文本输出以 map ID 标识，JSON 改用 map_id，并忽略内核 7.4 返回的 ENOENT。共享类型名辅助函数还处理 btf__type_by_id() 对模块 BTF 返回 NULL 的情况，避免空指针并确保类型名正确显示。",
+    "t": [
+      "eBPF",
+      "TCP/IP",
+      "容器网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15104510": {
+    "s": "修改 kernel/bpf/btf.c 顶层的 BTF 类型引用示例：原先将 const void * 描述为 CONST 指向 PTR，现改为 PTR 指向 CONST，并同步调整 type_id=2、type_id=0 的对象说明及调试日志注释，使 BTF 类型关系符合 C 语言中“指向 const void 的指针”语义。改动仅涉及 10 行注释，不改变 btf_type、验证器逻辑或运行性能。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 1,
+    "d": "2026-12-20"
+  },
+  "15100108": {
+    "s": "selftests/bpf 的 linked_maps 测试新增 map 数组，将定义于 linked_maps2.c 的 map2 置于槽 0，并通过 bpf_object__for_each_map 校验 outer_map 排在内层 map2 之前；再调用 bpf_map_lookup_elem 与 bpf_map_get_info_by_fd 比对槽内 map ID，覆盖外部链接对象的顺序及重链接场景。补丁正文未提供性能或基准数据。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15100107": {
+    "s": "在 tools/lib/bpf/libbpf.c 的 init_map_in_map_slots() 中，新增 map-in-map 静态槽位目标 bpf_map 的创建状态检查：当 targ_map 未启用 autocreate 且并非 reused 时，在写入槽位前输出明确警告并返回 -EINVAL，避免将 open 阶段的占位 fd 提交给内核后仅得到含糊错误；通过 bpf_map__reuse_fd() 获得真实 fd 的复用 map 仍可写入。改动提升错误诊断和配置校验的确定性，不涉及数据路径性能优化。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15096967": {
+    "s": "改动集中在 mac80211 及 ath9k、brcmfmac、iwlwifi、rtw、rtl8xxxu、ath12k 等无线驱动：ath12k_dp_hw 新增 peer 查找哈希表；rtl8xxxu 按 mac80211 能力限制 max_rate_tries 和 TX report 重试次数；mac80211 支持无 MBSSID 元素的 EMA beacon 获取，并修复 AP、注入及 RTL8922A/D 丢包问题。正文未提供 benchmark 或具体测试数值，主要影响驱动正确性、收发稳定性与重试开销。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15095140": {
+    "s": "selftests/bpf 的 timed_may_goto_user.c 中，nests() 围绕 __sk_buff 循环调用 bpf_clone_redirect()，并用 bpf_ktime_get_ns() 判断退出；将超时阈值由 2 秒增至 10 秒。由于 may_goto 每 65535 次循环才读取时钟，最早取消需经过 2×65535 次，而本地虚拟机单次重定向约 40–50 微秒，原超时会在预期取消前走 break，导致测试不稳定；放宽时限可覆盖观测到的 5–6 秒取消耗时。",
+    "t": [
+      "eBPF",
+      "包处理"
+    ],
+    "r": "medium",
+    "m": 1,
+    "d": "2026-12-20"
+  },
+  "15094940": {
+    "s": "在 tc_flower_police.py 中新增 police_rss_ctx() 自测：创建 clsact 与 ntuple 规则，把两类流量分别导入独立 RSS context 及其队列，并配置 policer，验证各 RSS 流量域互不干扰地按自身速率限速且仅落入所属队列。测试要求设备提供 6 个组合通道、ntuple 过滤器和 RSS context，能力不足时按预期失败处理，以验证 RSS 上下文下 flower police 的隔离与正确性。",
+    "t": [
+      "包处理",
+      "驱动",
+      "容器网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15094933": {
+    "s": "在 drivers/net/hw/tc_flower_police.py 中新增 police_no_leak 测试，并加入 _count_filters、_scale_fill 辅助函数：通过 tc filter show 的 JSON 输出统计 ingress 过滤器，反复向硬件卸载 flower police 规则、flush 后重新填充，依据可安装规则数是否下降检测驱动删除规则后遗留的 police 资源。测试最多安装 1025 条规则，每次删除前等待最多 5 秒释放 kernel police action；资源未释放或规则数减少则失败，设备容量不足则跳过。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-20"
+  },
+  "15094931": {
+    "s": "Linux 网络驱动自测框架的 Iperf3Runner 位于 tools/testing/selftests/drivers/net/lib/py/load.py。_build_server() 新增 JSON 输出开关，start_client() 增加 UDP 码率、包长和时间段省略参数，用于接收侧限速测试并读取服务端分段结果；默认命令行保持兼容，同时在服务端未及时监听时主动终止进程，提升测试覆盖与失败收敛能力。",
+    "t": [
+      "TCP/IP",
+      "性能",
+      "驱动"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15094218": {
+    "s": "bcmgenet_wol_power_up_cfg()退出WoL时依据dev->features中的NETIF_F_RXFCS设置priv->crc_fwd_en，并仅在无需接收FCS时清除UMAC_CMD的CMD_CRC_FWD，避免后续按接口特性启用FCS转发时静默丢失用户配置。当前尚未声明NETIF_F_RXFCS，功能行为暂不改变，但可保证后续FCS转发配置正确衔接。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15093847": {
+    "s": "mlxsw_sp1_ptp_mtpppc_disable() 改用可返回错误的 mlxsw_sp_parsing_depth_dec_try()，并保存原始 ingress/egress 时间戳类型；当 MTPPPC 已清零但解析深度递减失败时，重新调用 mlxsw_sp1_ptp_mtpppc_set() 恢复旧配置。回滚失败则用 netdev_err 记录硬件时间戳关闭、解析深度未降的不一致状态，并向请求方返回错误，避免错误提交新配置。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15093842": {
+    "s": "mlxsw Spectrum 解析深度管理新增可失败路径 mlxsw_sp_parsing_depth_dec_try()，由 __mlxsw_sp_parsing_depth_dec() 写入 MPRS 寄存器；写失败时保留 parsing_depth_ref 引用及缓存 parsing_depth 并返回错误，使重配置流程能够回滚，避免软件状态与硬件分歧。原 mlxsw_sp_parsing_depth_dec() 保留为 teardown 强制路径，失败时仍清理状态并记录错误日志。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15093841": {
+    "s": "mlxsw_sp1_ptp_port_shaper_check()新增hwtstamp_enabled参数，由调用方传入拟用的硬件时间戳状态，不再从mlxsw_sp_port读取已提交状态。调用点据此配置QEEC端口整形器，使整形器设置失败时无需先提交端口时间戳状态再回滚，避免中间状态及撤销操作；功能与最终配置结果不变。",
+    "t": [
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-20"
+  },
+  "15093179": {
+    "s": "在 selftests/bpf 的 perf_event_helpers 测试中新增 bpf_perf_event_read() 与 bpf_perf_prog_read_value() 覆盖：前者通过 raw tracepoint 程序和 BPF_PROG_TEST_RUN 验证计数读取，后者创建专用 perf_event 程序并由 perf_event_open 实际触发，检查程序确实执行且能取得计数值；同时以 setup_and_run() 复用流程，并用 ASSERT_GT 等宏强化错误检查，填补两类 BPF 辅助接口的测试空白。",
+    "t": [
+      "eBPF",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15093178": {
+    "s": "在 tools/testing/selftests/bpf 中，将 pe_preserve_elems.c 重命名为 perf_event_helpers.c，BPF skeleton 引用改为 test_perf_event_helpers，测试入口 test_pe_preserve_elems() 同步替换为 test_perf_event_helpers()。现有 BPF_F_PRESERVE_ELEMS perf event array 覆盖逻辑保持不变，仅调整 selftest 命名，为后续增加 perf event helper 子测试预留统一入口，无功能或性能行为变化。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 1,
+    "d": "2026-12-20"
+  },
+  "15092666": {
+    "s": "新增 gs_usb_get_rx_data_length()，从 struct gs_host_frame 解析并校验接收 URB 的实际数据长度，成功返回有效长度，异常返回负 errno 并重新提交 URB；gs_usb_get_minimum_rx_length() 的 data_length 改为 int，以承载错误值。通过 actual_length 与 minimum_length 比较并更新 net_device_stats，避免异常长度帧进入 CAN/CAN FD 接收路径，提升驱动正确性；数据长度上限为 CANFD_MAX_DLEN 的 64 字节，无溢出风险。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-20"
+  },
+  "15092670": {
+    "s": "drivers/net/can/usb/gs_usb.c 新增 gs_usb_netif_device_detach_all()，遍历 struct gs_usb 的 channel_cnt 与 canch[]，对已创建的 netdev 调用 netif_device_detach()；gs_usb_receive_bulk_callback() 在重提 IN URB 得到 -ENODEV 时统一调用该函数。USB 设备移除后，全部 CAN 网络接口同步解除网络设备状态，避免保留失效接口；其他错误仍限速记录，-ESHUTDOWN 继续忽略。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-20"
   }
 }
