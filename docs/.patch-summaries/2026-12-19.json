@@ -1647,5 +1647,602 @@
     "r": "high",
     "m": 2,
     "d": "2026-12-19"
+  },
+  "15108408": {
+    "s": "在 IPv6 路由的 ip6_dst_neigh_lookup() 中，将无保护的 dst_dev(dst) 读取替换为 dst_dev_rcu(dst)，并用 rcu_read_lock()/rcu_read_unlock() 覆盖 __ip6_dst_neigh_lookup() 的邻居查询全过程，避免 net_device 被并发释放。该改动修复 dst_dev_put() 与 rt6_uncached_list_flush_dev() 替换 dst->dev 时引发的 use-after-free；并发删除 veth 的 KASAN 测试在修复前报告 slab-use-after-free，修复后未再复现。",
+    "t": [
+      "TCP/IP",
+      "路由",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15108404": {
+    "s": "ipv4_confirm_neigh()改用dst_dev_rcu()获取net_device，并在RCU读临界区内完成IPv4/IPv6邻居确认及提前退出处理。原dst_dev()仅以READ_ONCE加载，UDP、raw、ping的MSG_CONFIRM|MSG_PROBE路径可能与dst_dev_put()、rt_flush_dev()并发而访问已释放设备。加入2000ms测试延迟时，基线触发KASAN slab-use-after-free，修复后未复现。",
+    "t": [
+      "TCP/IP",
+      "路由",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15108247": {
+    "s": "新增F_OFD_SEAL_SOCKOPT并纳入OFD_SEALS_SOCK，net/socket.c据此阻止共享open file description的任务修改套接字选项：setsockopt()返回EPERM，控制数据、MSG_DONTROUTE发送及所有者变更也被拒绝，但SCM_RIGHTS、SCM_CREDENTIALS、getsockopt()和SO_DEVMEM_DONTNEED仍可用，从而保护路由、过滤器等共享配置，且accept()返回的套接字不继承封印。",
+    "t": [
+      "Socket",
+      "Linux内核网络",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15108243": {
+    "s": "新增 userspace-api 文档，说明 open file description 的 seals 机制，包括各类 seal 的权限、覆盖范围及使用限制，并将其加入文档索引；未修改 socket、TCP/IP、eBPF、XDP 或其他网络子系统对象与函数，监听 socket 仅作为应用示例。",
+    "t": [
+      "Socket",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15108130": {
+    "s": "在内核凭据对象 struct cred 中新增 process_cookie，用于标识文件所属程序；fork() 和 execve() 创建新 cookie，线程、setuid() 等场景保留原 cookie，从而支持 F_OFD_ADD_SEALS 判断文件是否由当前程序打开。struct cred 大小由 184 增至 192 字节，但 slab 已按 192 字节分配，不增加实际内存占用。改动属于凭据与文件密封机制，不涉及网络子系统。",
+    "t": [],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-19"
+  },
+  "15108073": {
+    "s": "在 ice 驱动中新增 devlink 参数 misc_interrupt_rate，通过 ice_devlink_misc_irq_rate_get/set 及 ICE_MISC_IRQ_RATE_MIN/MAX 约束，将 misc 中断处理间隔配置为 24～124 微秒，默认保持 50 微秒。该配置用于调节 Tx 硬件时间戳处理在高包速率下的限频问题；测试表明低于 24 微秒无收益，既可降低时间戳处理频率，也保留按部署需求调整吞吐与时延的空间。",
+    "t": [
+      "驱动",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15108037": {
+    "s": "j1939_sk_getsockopt() 将传统 optval/optlen 用户指针参数替换为 sockopt_t *opt，读取 opt->optlen 完成边界检查，并改用 copy_to_iter() 写回结果；长度超限时返回 -EFAULT，成功后统一更新 opt->optlen。该重构适配 getsockopt_iter 接口，保持 SOL_CAN_J1939 套接字选项查询的长度校验与错误处理语义。",
+    "t": [
+      "Socket",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15107722": {
+    "s": "mlx5e_wait_channels_min_rx_wqes() 在通道激活时通过 netif_rxq_has_xsk_mp() 识别由 AF_XDP 内存提供器支撑的 RQ，并像 XSK RQ 一样跳过最低 WQE 数量等待。此类 RQ 依赖 XSK FILL ring 回填 UMEM，读取较慢时应用未归还 chunk 会导致等待超时，进而使 health reporter 关闭 ICOSQ。改动避免误判队列失效，保障 AF_XDP 队列重启流程正确性。",
+    "t": [
+      "XDP",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-19"
+  },
+  "15107721": {
+    "s": "fbnic 接收路径将 RX 头由页地址改用 netmem 表示，允许头页池绑定 AF_XDP memory provider；payload 环复用同一池，拆分头包以多缓冲形式交给 XDP 程序。队列页池容量按两环可投递页数计算，并通过 dev_has_xsk_mp() 校验。设备停机时若队列使用该 provider 却被要求扩大 BDQ，返回 -EBUSY，避免下次 open 失败；运行中则先校验新池。",
+    "t": [
+      "XDP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15107716": {
+    "s": "为 AF_XDP 内存池引入 XDP_FLAGS_XSK_UMEM 标记，并通过 xdp_rxq_info 关联 XSK provider；xdp_buff 头经静态键和地址范围检查识别后可直接运行 XDP 程序。内核将该类缓冲区的 XDP_TX、XDP_PASS 改判为 XDP_DROP，并禁止 frame、skb 构造，使 devmap、cpumap 丢弃，避免用户态并发写入破坏共享信息；未绑定 provider 时仅增加静态键分支判断。",
+    "t": [
+      "XDP",
+      "eBPF",
+      "虚拟化"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-19"
+  },
+  "15107124": {
+    "s": "补丁仅在 MAINTAINERS 文件中新增 KAP 的维护者、 mailing list、状态及 securityfs/security 相关路径登记，未修改 TCP/IP、eBPF、XDP、Netfilter、路由、网桥、网络驱动或网络数据处理代码，因此不属于 Linux 内核网络子系统。",
+    "t": [],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-19"
+  },
+  "15106830": {
+    "s": "TPS23881 以太网 PSE-PD 驱动将 tps23881_pi_disable()、tps23881_pi_get_pw_req() 和 tps23881_flash_sram_fw() 中的 mdelay(5/12) 替换为 fsleep(5000/12000)。这些调用运行于进程上下文，睡眠可避免忙等消耗 CPU，同时保证 PWOFFn 后寄存器更新、4-pair 功率分类及 SRAM 固件写入所需时序，提升驱动 CPU 效率且不改变硬件操作语义。",
+    "t": [
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15106824": {
+    "s": "在 ti,tps23881.yaml 设备树绑定中新增 vdd-supply 与 vpwr-supply 属性，分别描述 TPS23881 的 3.3V VDD 和 54V VPWR 稳压器供电，并在控制器示例节点加入 vpwr-supply 引用；同时说明 PSE PI 的 vpwr-supply 应指向同一稳压器，以显式表达共享电源拓扑。该改动仅完善供电描述与实例，不涉及驱动代码路径。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 1,
+    "d": "2026-12-19"
+  },
+  "15106781": {
+    "s": "修改 include/linux/bpf.h 与 kernel/bpf/helpers.c，移除 bpf_list_head_free()、bpf_rb_root_free() 的 bpf_spin_lock 参数，使仅由 resilient spinlock 保护的 BPF 链表头和 rbtree 根可在对象销毁阶段无锁清理。析构时先清除节点链接并发布空 owner，再释放容器引用，修复原逻辑告警跳过后造成的引用泄漏与旧 owner 残留；回归测试覆盖引用计数节点在根销毁后重新插入，提升 BPF 图对象回收正确性。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15106844": {
+    "s": "net/can/isotp.c 的 isotp_getsockopt() 改为接收 sockopt_t *opt，isotp_ops 同步接入 getsockopt_iter；通过 opt->optlen 读取并回写长度，以 copy_to_iter() 替代 get_user()、put_user() 和 copy_to_user() 返回选项数据。改动适配新的套接字选项接口，保留长度校验及 -EFAULT 语义，提升用户缓冲区拷贝的一致性与安全性。",
+    "t": [
+      "Socket",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-19"
+  },
+  "15106631": {
+    "s": "drivers/net/can/flexcan/flexcan.h 的 FLEXCAN 硬件特性表新增 SpacemiT K1 条目，登记 128 个报文缓冲槽及 8 字节载荷，并将 IP 修订版本和毛刺滤波器能力标为未知。资料同时说明经典 CAN 模式当前仍使用 64 个邮箱。改动仅补全器件能力文档，不涉及 FlexCAN 探测、收发或中断逻辑，不影响运行时性能与协议正确性。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "medium",
+    "m": 1,
+    "d": "2026-12-19"
+  },
+  "15106633": {
+    "s": "drivers/net/can/flexcan/flexcan-core.c 新增 flexcan_memset()，以 sizeof(u32) 为步长调用 flexcan_priv->write() 逐项清零 ECC RAM，替换可能生成 64 位存储的 memset_io()；同时用 static_assert 校验 flexcan_regs 中 init 与 init_fd 偏移的 32 位对齐，并仅在启用 CAN FD 时清理第二 RAM 窗口，避免 RV64 上对 32 位寄存器接口执行不合规宽访问，提升 FlexCAN 初始化正确性。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15106425": {
+    "s": "在 tools/testing/selftests/bpf/progs/verifier_ldsx.c 的 Arena LDSX 与 socket 签名探测加载用例中新增 __xlated 断言，校验指令转储将内部 BPF_PROBE_MEMSX、BPF_PROBE_MEM32SX 映射为公开的 BPF_MEMSX，并覆盖 s32、s16、s8 宽度。该测试防止 eBPF 内部寻址模式泄漏到用户态转储，确保展示结果符合公开 ABI；正文未提供 benchmark 或具体性能数值。",
+    "t": [
+      "eBPF",
+      "Socket",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15106321": {
+    "s": "kernel/bpf/core.c 的 bpf_prog_pack_alloc() 新增 first_cbpf_pack，在启用 HK_TYPE_KERNEL_NOISE 时保留首个非特权 cBPF pack，并避免 bpf_prog_pack_free() 回收它，从而阻止新 pack 将所有 CPU 的 bpf_pred_dirty 置位并触发分支预测器刷新及 IPI，避免打扰 nohz_full 隔离 CPU；该机制仅作用于 JIT spraying 缓解下的非特权 cBPF，不影响 eBPF 分配。",
+    "t": [
+      "eBPF",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15106240": {
+    "s": "ftgmac100_reset()、ftgmac100_stop()及ftgmac100_open()错误路径重排disable_irq()、napi_disable()/netif_napi_del()、netif_tx_disable()与free_irq()顺序，并通过synchronize_net()排空轮询；ftgmac100_poll()改用napi_complete_done()后恢复IER。停止时刷新MACCR并复位MAC以终止DMA，再释放缓冲区和ring，避免中断或并发NAPI访问停机寄存器。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105789": {
+    "s": "mlx5 驱动在 esw/qos.c 中新增 esw_qos_shd()，通过 devlink_shd(priv_to_devlink(dev)) 获取 PF 与 SF 共用的共享 devlink；esw_qos_lock()、解锁及锁断言改用该句柄，并在无 shd 时保留 eswitch state_lock 回退。由此 SF 与 PF 对同一速率层级的操作由同一锁串行化，跨 E-Switch 调度检查也能正确识别设备归属，避免并发 QoS 状态不一致；正文称除支持 SF 外无功能变化。",
+    "t": [
+      "驱动",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105788": {
+    "s": "恢复 devlink 嵌套实例的 parent→nested 加锁顺序，并同步修订 devlink_rel_nested_in_notify()、devlink-shared.rst 与 index.rst；共享实例锁作为例外始终最后获取，禁止持锁等待嵌套实例拆除。该调整使核心规则与 mlx5 等驱动先持 PF 锁再处理 SF 的顺序一致，降低锁反转和死锁风险；仅涉及文档与注释，正文未提供性能数据。",
+    "t": [
+      "Linux内核网络",
+      "驱动"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15105751": {
+    "s": "在 mlx5e_ktls_add_rx() 中校验 sk_rx_queue_get() 返回的 RX 队列是否超出当前通道数，越界时拒绝硬件 kTLS RX offload并回退软件路径；以 atomic_t num_rx_ctx 跟踪活动上下文，通道缩减前拒绝执行，并在 preactivate 阶段经 RCU 二次检查以容纳并发新增，避免锁定串行化。该修复避免 ethtool -L 删除通道后的空指针越界，已在 ConnectX-7 复现并验证修复。",
+    "t": [
+      "TCP/IP",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-19"
+  },
+  "15105750": {
+    "s": "调整 nfp_flower_setup_meter_entry() 与 nfp_flower_del_meter_entry() 的 meter_stats_lock 和取消工作顺序：删除 meter 前先释放 meter_stats_lock，再执行 cancel_delayed_work_sync()，避免 update_stats_cache() 重入同一锁造成死锁；删除函数返回计数归零状态，并在并发新增 qos_rate_limiters 后于锁内重新挂载 qos_stats_work，确保统计更新不丢失。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105690": {
+    "s": "新增 mlx5_nodnic_get_drvinfo()，通过 ethtool_drvinfo 报告 mlx5_nodnic 驱动名、固件版本及 PCI 总线信息；固件主次版本和修订号由初始化段的 fw_rev 与 cmdif_rev_fw_sub 字段按大端读取并格式化。该改动为无本地 DRAM 的 NODNIC 网卡提供标准诊断信息，不涉及数据路径性能变化，正文未提供测试数值。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15105689": {
+    "s": "为 mlx5_nodnic 增加 TX/RX 包与字节计数，并通过 ndo_get_stats64 暴露；发送侧在 WQE 完成时更新 sq_stats，错误完成也计入，xmit 路径另行统计丢包，队列关闭时仍挂起的 WQE 被释放但不计数。RX 路径同步维护接收统计，使无 DRAM 网卡可按 mlx5e 语义监控流量和故障，正文未提供基准数值。",
+    "t": [
+      "驱动",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105687": {
+    "s": "引入面向无 DRAM NVIDIA Mellanox NIC 功能的 mlx5_nodnic 驱动，以 SQ、RQ、CQ 传输普通以太网帧且不使用封装或私有协议；实现 PCI probe/remove、FLR、固件就绪、接口协商和能力发现、端口及队列配置、VSC 寄存器访问、链路事件 IRQ、MAC 获取和 netdev ndo_open/ndo_stop 生命周期，支持资源受限及预启动场景。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-19"
+  },
+  "15105650": {
+    "s": "USB 网卡驱动 r8152.c 的 r8156_init()、r8157_init() 按芯片版本补齐初始化写操作：清除 PREBOOT_OPTION、RMT_WAKE_EN、AUTO_SPEEDUP、中断缓解及 Warm/Bus RST 事件标志，并新增 r8156b_u2phy_backup()；RTL8159 还清除 FW u1u2 补丁选项并启用 u3phy 备份。清除 RX_END_TRANSFER_EN 可避免 RX FIFO 缓存后 Bulk-in 传输被挂起，提升设备初始化的一致性、唤醒及数据接收可靠性。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105645": {
+    "s": "修正 r8152 USB 网卡驱动中 RTL8156A/B、RTL8157、RTL8159 等芯片的暂停帧流控配置。新增 rtl_fc_pause_pkt_en(struct r8152 *tp, u16 speed)，把各版本族的流控初始化序列集中起来：对 VER_10/11 直接写 USB_FC_TIMER（CTRL_TIMER_EN | 1000/8）并置 FLOW_CTRL_PATCH_OPT、FC_PATCH_TASK 位，补上原先 r8156_init() 遗漏的定时器与固件补丁任务；对 VER_12/13/15 沿用原有序列；对 VER_16/17 改用新增的 PLA_PAUSE_LIMIT 寄存器（0xe61e，PAUSE_LIMIT_EN 为 BIT(3)、计数域 PAUSE_LIMIT_MASK 0xf0），按协商速率用 log2 比例运算算出固定暂停帧数量以替代固件补丁，同时清除 PLA_RCR 的 SLOT_EN 位，使暂停定时器每次到期即发送一个暂停帧，从而限制暂停帧无限发送。该函数因速率相关而由 rtl8156_enable() 调用（enable 重复执行无害），避免链路降速或未通告速率（500/1250 Mbit/s）时按错误速率计算限制值，纠正流量控制导致的接收端长时间停发问题。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-19"
+  },
+  "15105653": {
+    "s": "在 drivers/net/usb/r8152.c 中新增 rtl8157_change_mtu()，供 RTL8157/RTL8159 按 netdev MTU 计算 max_pkt_size，写入 PLA_RMS，并以 max(max_pkt_size, 10K)/64 设置 PLA_MTPS 且封顶 0xff，同时调整 TX FIFO 阈值。rtl8156_up() 改由 tp->rtl_ops.change_mtu 分派，避免误用固定 MTPS_JUMBO，提升巨型包配置的符合性与传输正确性。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15105605": {
+    "s": "在 struct tcf_block_ext_info 中新增插入时的 dev_ifindex；tcf_block_get_ext() 记录 net_device 原 ifindex，tcf_block_put_ext() 改用该值执行 xa_erase(&block->ports,...)，避免跨网络命名空间后 ifindex 变化而残留陈旧指针，防止 tcf_blockcast_mirror()/redir() 访问已释放设备并触发 slab-use-after-free。修复已在未修改的 v7.4-rc7 KASAN/QEMU 环境验证。",
+    "t": [
+      "包处理",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105567": {
+    "s": "stmmac 驱动在 request_irq() 前由 stmmac_hw_setup() 调用 stmmac_safety_feat_configuration(false)，并改造 dwxgmac3/dwmac5_safety_feat_config()，按 safety_cfg 屏蔽 FuSa 中断并清除陈旧状态；链路建立后重新启用，关链时关闭，避免 PREEMPT_RT 下 IRQ 风暴、RCU stall 和 watchdog 崩溃。XDP 启用时跳过相关路径，避免与 XDP open/release 冲突。",
+    "t": [
+      "驱动",
+      "XDP",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105523": {
+    "s": "bnxt 网络驱动新增 bnxt_adj_rings_to_irqs()，依据 bp->total_irqs 和可用 MSI-X 向量裁剪 RX/TX/CP 环，替代 bnxt_init_int_mode() 中分散的调整逻辑。__bnxt_open_nic() 在 bnxt_alloc_mem() 前执行校验，确保 bp->bnapi 为空；bnxt_reserve_rings() 不再静默重置 TC，而让打开失败并提示用户减少 TC 后重试，避免 IRQ 不足造成环记账不一致。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105516": {
+    "s": "bnxt_set_features() 在调整 LRO/GRO/HDS 及聚合能力时新增 irq_re_init 标志，并依据 BNXT_FLAG_AGG_RINGS 的变化触发 IRQ/NAPI 重新初始化。固件若无法分配足够的 RX 聚合环，驱动会缩减 ethtool 通道数；重新初始化可确保旧 IRQ/NAPI 在聚合环缩容及释放内存前完成注销，避免资源残留和关闭阶段的错误。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15105512": {
+    "s": "bnxt_clear_int_mode() 释放 bp->irq_tbl 时同步清零 bp->total_irqs，并为 bp 新增 irq_tbl_size；bnxt_change_msix() 在 irq_tbl 无效或总数越界时退出，避免重初始化后因残留计数扩容 MSI-X 时解引用 NULL 或越界。动态 MSI-X 改按 bp->max_irqs 分配完整表，bnxt_io_resume() 仅在 irq_tbl 不存在时初始化，防止 AER 恢复路径重复配置。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105455": {
+    "s": "netxen_nic 驱动新增 netxen_nic_rx_poll()，使 P3+ 适配器的 sds_rings[1..] 仅轮询接收状态环，并在重装中断前调用 napi_complete_done()；环0及P2仍使用 netxen_nic_poll()。这可避免RX中断使次CPU反复抖动 tx_ring 与 tx_clean_lock 缓存行，但TX回收延后至环0。实测HP NC375T上TX1由638升至714Mbps（+11.9%），RX1由464升至621Mbps（+33.8%）。",
+    "t": [
+      "驱动",
+      "性能",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105401": {
+    "s": "enetc 的 NTMP 层新增 ect_ops_v0 与 ntmp_get_ect_ops()，并将 ntmp_ect_update_entry() 改为调用 ntmp_update_entry_by_id()。ECT 是静态有界索引表，条目始终存在且更新仅复位计数器、无 CFGE_DATA，因此不实现 Add 且 pack 回调为空；改动移除重复更新流程，保持计数表行为不变并为后续表复用统一接口。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105397": {
+    "s": "enetc NTMP 新增 ntmp_table_ops()，按表 ID 与版本选择 ntmp_tbl_ops，并提供 ntmp_add_entry_by_id() 统一完成操作查询、请求缓冲分配、公共头部与数据填充、通过 CBDR 发送 Add 命令及元素更新动作。MAFT 和 ETT 的新增路径改用该辅助函数，删除重复样板代码，为其他软件分配 ID 的表复用相同流程。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105396": {
+    "s": "NETC/enetc 的 BPT 接口从硬件线格式改为逻辑配置：新增使用 CPU 原生字节序且携带 entry_id 的 bpt_entry_data，将 bpt_cfge_data、bpt_bpse_data 移入 ntmp_private.h；ntmp_tbl_ops 保存缓冲区大小和 pack 回调，ntmp_get_bpt_ops() 按版本选择。ntmp_bpt_update_entry() 改收逻辑结构，调用方不再手工转换端序，为兼容不同 BPT 布局提供扩展点。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-19"
+  },
+  "15105395": {
+    "s": "enetc 的 ETT 配置与硬件线格式解耦：新增使用 CPU 原生类型且包含 entry_id 的 ett_entry_data，把 ett_cfge_data 收入 ntmp_private.h，并通过 ntmp_tbl_ops、ntmp_get_ett_ops() 管理缓冲大小和 pack 回调。ntmp_ett_add_entry() 与 ntmp_ett_update_entry() 改收逻辑结构指针，NETC 调用方移除手工端序转换，为未来不同 ETT 布局提供版本化扩展点。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-19"
+  },
+  "15105394": {
+    "s": "NETC/enetc 的 VFT 路径新增原生字节序并携带 vid 的 vft_entry_data，vft_cfge_data 移入 ntmp_private.h，ntmp_tbl_ops 通过 pack/unpack 回调完成版本化转换。新增与更新接口改收逻辑结构，新增命令改为 NTMP_CMD_AQ，使交换驱动可按条目 ID 访问；更新响应缓冲改为 sizeof(struct vft_resp_query)，RM 说明其只需不小于实际响应大小。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-19"
+  },
+  "15105393": {
+    "s": "enetc 的 FDBT 配置改用原生字节序的 fdbt_entry_data，KEYE/CFGE 线格式移入 ntmp_private.h，ntmp_get_fdbt_ops() 通过 ntmp_tbl_ops 的 pack/unpack 回调隔离版本差异。新增、更新接口统一接收逻辑结构，status 字段承载 RESUME_ENTRY_ID，搜索不再另传恢复 ID；NETC FDB 缓存改读 data.mac_addr/data.fid，但其余部分命令仍直接使用 v0 格式，后续仍需重构。",
+    "t": [
+      "驱动",
+      "网桥",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-19"
+  },
+  "15105390": {
+    "s": "struct netc_tbl_vers 以 tbl_ver[NTMP_TBL_ID_NUM] 数组取代各表独立的 u8 版本字段，并用 enum ntmp_tbl_id 统一表 ID；ntmp.c 调用点改为按 ID 索引，ntmp_delete_entry_by_id() 移除冗余 tbl_ver 参数，初始化函数同步改为清零数组。数组要求新表 ID 递增插入，可避免手工选择错误字段，提升 ENETC/DSA 驱动正确性与可维护性。补丁正文未提供测试数据或 benchmark。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105318": {
+    "s": "greth_start_xmit_gbit() 的DMA失败回滚循环改用NEXT_TX()遍历128项TX描述符环，取代tx_next+i的线性索引，确保已映射片段被dma_unmap_single()并清除状态，跨环时不再越界。原逻辑在tx_next=120、curr_tx=5时会访问1024字节数组右侧，ASan报告4字节堆越界读；修复可避免错误解映射和描述符内存破坏，提升发送失败路径的可靠性。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15105298": {
+    "s": "在 drivers/net/bonding/bond_main.c 的 bond_enslave() 错误路径及 __bond_release_one() 中，于 kobject_put() 前同步调用 cancel_delayed_work_sync() 取消 slave->notify_work。该延迟工作获取 RTNL 失败后会重新挂起；bond_destructor() 销毁 bond->wq 后，残留定时器可能向失效队列再次排队并产生警告。调整消除了迟到任务访问已销毁工作队列的竞态，提升 bonding 解绑及 enslave 失败路径的可靠性。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15105270": {
+    "s": "在 stmmac 以太网驱动构建体系中接入 Broadcom BCM8958x 支持：在 drivers/net/ethernet/stmicro/stmmac/Kconfig 新增 tristate 配置项 DWMAC_BRCM（Broadcom XGMAC support），依赖 PCI 与 COMMON_CLK 并 select STMMAC_LIBPCI；在同目录 Makefile 增加对应目标文件以纳入编译；在 MAINTAINERS 新增 BROADCOM BCM8958X ETHERNET DRIVER 条目，登记维护者 Jitendra Vegiraju 及 dw25gmac.*、dwmac-brcm.c 文件范围。改动仅涉及构建与维护者元数据，未修改具体收发路径逻辑。补丁正文未提供测试数据、benchmark 或具体数值。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15105273": {
+    "s": "在 stmmac_hwif_entry 表中新增 DW25GMAC 4.00 配置，绑定 dwxgmac210 描述符、dw25gmac400 DMA、MAC/VLAN、PTP、EST、MMC 与 TC 操作，并设置 DW25GMAC_ID；stmmac_hwif_init() 将 version.dev_id 保存到 stmmac_priv->dev_id，同时允许 glue 层 setup 覆盖早期芯片缺失的新 dev_id，避免硬件接口误匹配并确保正确初始化。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105200": {
+    "s": "在 Rust PHY 抽象层 phy.rs、phy/reg.rs 中，为 Device 的 read_paged、resolve_aneg_linkmode、genphy_soft_reset 等方法，以及 C22/C45 Register 读写接口新增 #[inline]。这些接口仅封装 phylib/mdiobus 的 C 调用，原先会生成独立符号；内联后调用方可直接展开并调用底层函数，减少包装层、符号及调用开销，不改变寄存器操作和链路协商语义。补丁正文未提供 benchmark 或具体性能数值。",
+    "t": [
+      "驱动",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105195": {
+    "s": "在 i40e_clean_rx_ring() 释放 Rx 缓冲区前，检查 rx_ring->xdp_ctx.xdp.data，若仍处于 armed 状态则调用 xdp_return_buff() 归还缓冲并清空 data，避免重建 ring 后首帧被误作幽灵多包分片的后续描述符，消除 i40e_add_xdp_frag() 和 i40e_build_skb() 对已释放页面的访问。该 use-after-free 在 KASAN 两次运行中均被复现，修复提升拆环及重配期间的安全性。",
+    "t": [
+      "XDP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15105085": {
+    "s": "Documentation/networking/psp.rst 扩充 PSP 关联、套接字及 socketless 模式的 netlink 配置与密钥轮换约束，明确内核不保存 socketless Rx SPI 状态；还说明 psp 隧道设备、tc action 的 encap 卸载、flower 匹配、兜底丢包规则、封装开销，以及设备、隧道和 action 的统计及丢包原因。改动仅涉及文档，用于澄清密钥生命周期、硬件卸载与可观测性。",
+    "t": [
+      "TCP/IP",
+      "包处理",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15105087": {
+    "s": "新增 tc selftest 覆盖 psp action 与 flower 扩展，验证 encap/decap action 的添加、删除、flush、替换拒绝，以及 association、外层地址族和 skip_sw 校验；检查 flower 的 psp_spi、psp_ver、psp_dev 匹配及越界返回 ERANGE，并确认每个 netns 仅能创建一个 PSP tunnel device。测试通过匹配 extack 信息避免误命中 tc 参数校验。",
+    "t": [
+      "包处理",
+      "TCP/IP"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-19"
+  },
+  "15105084": {
+    "s": "net/sched 的 tc_action_ops 为 act_psp 新增 .stats_update 回调，并实现 tcf_psp_stats_update()：调用 tcf_action_update_stats() 更新 tc_action 的字节数、包数、丢弃数及硬件统计标记，同时通过 max_t() 更新 tcf_tm.lastuse。硬件卸载的 PSP 封装动作由此可返回规则的真实硬件计数器，不再显示为零，并准确保留最近使用时间。",
+    "t": [
+      "包处理",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15105081": {
+    "s": "在 include/net/flow_offload.h 新增 struct flow_match_psp，以 key/mask 保存 PSP 匹配项，并在 net/core/flow_offload.c 实现 flow_rule_match_psp()，通过 FLOW_DISSECTOR_MATCH 从 flow_rule 提取 PSP 参数。驱动由此可取得 psp_spi、psp_ver、psp_dev 并据此卸载规则；绑定 block 时须设置 psp_offload，使硬件卸载配置与规则语义保持一致。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15105080": {
+    "s": "net/psp 将发送密钥配置函数 psp_assoc_set_tx() 从 psp_sock.c 的静态实现改为全局接口，并在 psp.h 声明其 psp_dev、psp_assoc、psp_key_parsed 及 netlink_ext_ack 参数原型，使无 socket 的 PSP association 可复用套接字关联的 Tx key 安装流程，为无套接字安全关联发送数据提供支持。补丁正文未提供测试数据或性能数值。",
+    "t": [
+      "Socket",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15104853": {
+    "s": "在 PSI/cgroup 调度路径新增 psi_avgs_work 裸 tracepoint，使 BPF 程序能够监控内存压力；改动不涉及 TCP/IP、Netfilter、XDP、网络驱动、路由或网络数据处理，因此不属于 Linux 内核网络子系统。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15104847": {
+    "s": "改动位于 kernel/bpf/preload/oomd/oomd_threshold.bpf.c 与 memcg 统计接口，调节 oomd 的可用内存阈值：base_free_bytes() 将全局 clean file cache 或受限 memcg 的可回收文件页计入余量，并在 reclaim_wq_cb() 中刷新 memcg rstat 后复核。对象是 BPF 内存监控与 OOM 管理，不涉及 sk_buff、TCP/IP、路由、Netfilter、XDP 或网络驱动，因此不属于 Linux 内核网络子系统。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15104839": {
+    "s": "新增 ...。...。功能属于 cgroup/OOM 内存管理，未触及 sk_buff、路由、Netfilter 或网络驱动路径。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "low",
+    "m": 4,
+    "d": "2026-12-19"
   }
 }
