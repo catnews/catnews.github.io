@@ -2244,5 +2244,104 @@
     "r": "low",
     "m": 4,
     "d": "2026-12-19"
+  },
+  "15108406": {
+    "s": "ip6_confirm_neigh()改用dst_dev_rcu()读取dst->dev，并在choose_neigh_daddr()及__ipv6_confirm_neigh()使用设备期间持有rcu_read_lock()，提前返回也统一解锁，避免dst_dev_put()或rt6_uncached_list_flush_dev()替换设备后触发UAF。KASAN曾报slab-use-after-free（4字节读取）；插入2000ms测试延迟时基线可复现，修复后未再出现。",
+    "t": [
+      "TCP/IP",
+      "路由",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15108403": {
+    "s": "net/core/dev.c 的 netdev_run_todo() 为待释放 net_device 引入 done 分组：引用计数降至 1 后先调用 synchronize_net()，等待持有 dst->dev_rcu 的 RCU 读侧退出，再释放该组设备。dst_dev_put() 及路由刷新回调可能异步替换 dst->dev_rcu，原逻辑会在读者仍访问旧设备时提前释放 net_device；分组释放还避免上层设备析构释放其余设备引用，形成 UAF。",
+    "t": [
+      "Linux内核网络",
+      "路由",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-19"
+  },
+  "15108245": {
+    "s": "在 tools/testing/selftests/ofd_seals 中新增 addr.c、sockopt.c 和 sock_util.h，自测文件描述符（F_OFD_SEAL_ADDR、F_OFD_SEAL_SOCKOPT）是否正确限制 bind/地址及 setsockopt/socket-option 操作，并验证未受限制的操作仍可执行；测试同时覆盖 io_uring 路径和 32 位系统调用，补充 Makefile 与 .gitignore 构建配置。该改动不直接修改协议栈或驱动逻辑，而是增强套接字安全封印语义的正确性验证。",
+    "t": [
+      "Socket",
+      "Linux内核网络",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-19"
+  },
+  "15108040": {
+    "s": "CAN广播管理器bcm_tx_timeout_handler新增TX_TIMER_FORWARD选项，以hrtimer_forward_now()从上次到期时间推进定时器，避免回调及发送耗时逐周期累积。STM32MP157实测2 ms间隔的平均周期由2042 us（2016～2162 us）降至1999.997 us；迟到超过一个间隔时跳过丢失时点而非突发补发。",
+    "t": [
+      "Socket",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15107727": {
+    "s": "新增AF_XDP文档章节，说明XDP_UMEM_EXPLICIT_RETURN下UMEM设置与错误处理、驱动向接收套接字交付chunk、need_wakeup屏障、接收缓冲区再次发送及显式归还规则；同时界定共享UMEM的DMA设备限制、下网卡ENETDOWN行为、netif_close()回退和驱动锁及页池容量要求，避免错误绑定与生命周期误用。",
+    "t": [
+      "XDP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15107715": {
+    "s": "在 struct net_iov 中新增 mp_hand_off、mp_state 状态，并扩展 page_pool 内存提供器接口。提供者可在最后一次 put 时由 memory_provider_ops.hand_off() 接管 net_iov，而非放回页池缓存；还可批量移出和重新计入页池，保留池信息且避免用户态 net_iov 固定页池。销毁时残留对象仍经 release 钩子释放，使 AF_XDP 能在设备完成 DMA 后再归还用户态，降低生命周期错误风险并改善缓冲区回收。",
+    "t": [
+      "XDP",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15107713": {
+    "s": "在 include/net/netmem.h 新增 NET_IOV_XSK 类型，并在 include/net/xdp.h 增加 xdp_netmem_address() 与 xdp_frag_address()，由驱动和 BPF helper 通过 AF_XDP socket 的 owner 定位 UMEM 映射，读取 GUP 固定的 provider 缓冲区。对其他 net_iov 返回 NULL，避免不可读内存进入 skb frags 或 xdp_frame；原生 XDP 仍受 provider 限制，暂需报文头拆分。",
+    "t": [
+      "XDP",
+      "eBPF",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
+  },
+  "15106699": {
+    "s": "tcp_recvmsg_locked()遍历sk_receive_queue时，若MSG_PEEK配合INT_MAX级SO_PEEK_OFF导致序号越过当前skb，不再触发“TCP recvmsg seq # bug”告警，而是继续遍历至队尾，使last指向尾skb并符合sk_wait_data()预期。该机制修复panic_on_warn主机崩溃，以及多skb时阻塞recvmsg反复告警、忽略SO_RCVTIMEO并忙循环的问题；非MSG_PEEK路径仍保留告警并中止遍历。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-19"
+  },
+  "15106632": {
+    "s": "在 drivers/net/can/... 中，将 kvaser_pciefd_remove() 对 bec_poll_timer 的 timer_delete() 替换为 timer_shutdown_sync()，并在 kvaser_pciefd_teardown_can_ctrls() 释放 CAN 设备前同步排空该定时器。该机制等待正在运行的 kvaser_pciefd_bec_poll_timer() 回调结束，并阻止中断处理程序随后重新挂载定时器，避免 free_candev() 后回调访问已释放对象造成的 use-after-free，修复卸载及探测失败路径的正确性问题。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-19"
   }
 }
