@@ -1,12 +1,12 @@
 {
   "date": "2026-12-20",
-  "fetchedAt": "2026-12-21T03:46:55+0800",
+  "fetchedAt": "2026-12-21T07:02:55+0800",
   "totals": {
     "inReview": 105,
     "merged": 308,
     "rfc": 27,
-    "aiSummaries": 303,
-    "excerpts": 110
+    "aiSummaries": 356,
+    "excerpts": 57
   },
   "inReview": [
     {
@@ -65,8 +65,8 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "Willie Wiholm",
+      "state": "changes-requested",
+      "submitter": "Wiholm Willie, Tritech Solutions AB",
       "date": "2026-12-20T15:16:17",
       "summary": "在drivers/net/phy/dp83867.c中为dp83867_driver增加PHY_ALWAYS_CALL_SUSPEND，确保启用WoL时仍调用dp83867_suspend()；该函数检查phydev->wol_enabled，在PHY无有效IRQ时通过phy_read()读取MII_DP83867_ISR，清除运行期间锁存的WoL中断，避免INT/PWDN_N持续有效导致下次魔术包无法唤醒。有IRQ时不读取以免丢失事件；未启用WoL时原挂起流程不变。",
       "tags": [
@@ -89,16 +89,17 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "Willie Wiholm",
+      "state": "changes-requested",
+      "submitter": "Wiholm Willie, Tritech Solutions AB",
       "date": "2026-12-20T15:16:16",
-      "summary": "From: Willie Wiholm <willie.wiholm@tritechsolutions.se> dp83867_set_wol() enables the WoL interrupt in MICR, so a detected magic packet is signalled on the INT/PWDN_N pin. That pin is only an interrupt output when CFG3.INT_OE is set, and dp83867_config_init() sets INT_OE only when the PHY has a valid IRQ. Otherwise the pin stays a power-down input and the WoL event never leaves the PHY. This happe…",
+      "summary": "dp83867_set_wol() 启用 WoL 时通过 phy_set_bits() 设置 DP83867_CFG3.INT_OE，使 INT/PWDN_N 切换为中断输出，并保留 MICR 的 WOL 中断使能；关闭 WoL 时，若 phy_interrupt_is_valid() 判定无有效 PHY IRQ，则清除该位。改动修复无 PHY IRQ、由 MAC/PME 唤醒的平台在 PHY 复位后首次休眠无法因魔术包唤醒且现象间歇的问题，同时不改变具有有效 IRQ 的 PHY 行为。",
       "tags": [
-        "包处理"
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15113333,
@@ -159,14 +160,15 @@
       "state": "new",
       "submitter": "Haishuang Yan",
       "date": "2026-12-20T13:01:03",
-      "summary": "virtnet_freeze() drops the XDP program with the receive queues and virtnet_restore() never reinstalls it, so after resume packets bypass the program (e.g. an XDP_DROP filter stops dropping). Detaching it then leaves vi->xdp_enabled set, and \"ethtool -K eth0 rx-gro-hw off\" fails -EBUSY. Keep a reference at freeze and install it on all queues before the device is opened at restore, clearing the gues…",
+      "summary": "在 drivers/net/virtio_net.c 的 virtnet_info 中新增 frozen_xdp_prog，virtnet_freeze() 冻结接收队列时通过 bpf_prog_get 保留 XDP 程序，virtnet_restore() 恢复设备时为各 rq 重新设置 xdp_prog，并清除因 reset 恢复的 guest offloads，避免 XDP_DROP 过滤器失效及 rx-gro-hw 关闭返回 -EBUSY；挂起期间 detach 会释放程序并拒绝重新挂载，恢复失败时在释放队列前撤销程序。",
       "tags": [
         "XDP",
+        "eBPF",
         "虚拟化"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15113249,
@@ -183,14 +185,15 @@
       "state": "new",
       "submitter": "Haishuang Yan",
       "date": "2026-12-20T13:01:02",
-      "summary": "Suspend resets the device, emptying its VLAN filter table, and virtnet_restore() doesn't re-add the VLAN IDs, so the device drops tagged packets once promiscuous mode is off. Track the IDs added through ndo_vlan_rx_add_vid() and re-add them before the queues are enabled. The core VLAN list can't be used: it is only pushed through 8021q.ko, which a VLAN-filtering bridge doesn't load, and it also ho…",
+      "summary": "virtnet_info 新增 active_vlans 位图，virtnet_vlan_rx_add_vid() 置位、virtnet_vlan_rx_kill_vid() 清位，并在 virtnet_restore() 复位设备后、启用队列前重新下发 VLAN 过滤项。解决休眠清空设备过滤器后带标签报文被丢弃的问题；QEMU s2idle 测试中 VLAN 100 的 ARP 原先无响应，修复后全部得到应答。",
       "tags": [
-        "网桥",
-        "虚拟化"
+        "驱动",
+        "虚拟化",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15113251,
@@ -232,14 +235,15 @@
       "state": "rfc",
       "submitter": "刘博寒",
       "date": "2026-12-20T12:30:37",
-      "summary": "From: BohanLiu <p4nda0223@gmail.com> smack_netlbl_add() and smack_netlbl_delete() replace and kfree_rcu() inet->inet_opt while holding only bh_lock_sock_nested(sk) (i.e. sk->sk_lock.slock).  do_ip_setsockopt(IP_OPTIONS) guards the same pointer with lock_sock(), which sets sk_lock.owned = 1 and releases slock, so the two paths are not mutually exclusive.  A concurrent connect()/sendmsg() hitting a…",
+      "summary": "SMACK 的 smack_netlbl_add() 与 smack_netlbl_delete() 以 lock_sock()/release_sock() 替换 local_bh_disable() 和 bh_lock_sock_nested()，并在锁内复查、清除 socket_smack 的 smk_state；删除操作被移出 RCU 读侧临界区。该修改使 netlabel 路径与 do_ip_setsockopt(IP_OPTIONS) 互斥，避免并发替换 inet->inet_opt/ip_options_rcu 后双方均调用 kfree_rcu()，消除 kmalloc-64/96 double free 并保证状态一致。",
       "tags": [
+        "Socket",
         "TCP/IP",
-        "Socket"
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15113209,
@@ -256,11 +260,15 @@
       "state": "rfc",
       "submitter": "Zixin Wang",
       "date": "2026-12-20T12:13:26",
-      "summary": "BIND keeps the local sockaddr in req->async_data. Populate the shared request-only sockaddr filter context for it. The context describes the supplied sockaddr family, ADDR_PRESENT and addr_len; port/address are parsed only for AF_INET/AF_INET6 when the length covers the layout. BIND has no valid address-less form: requests with ADDR_PRESENT clear should be rejected, and AF_UNSPEC with ADDR_PRESENT…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "io_uring新增io_bind_bpf_populate()，从io_bind读取addr_len，并借助req->async_data中的sockaddr_storage填充io_uring_bpf_ctx.bind。io_populate_sockaddr_bpf_ctx记录地址族、ADDR_PRESENT和长度，仅在AF_INET/AF_INET6且长度足够时解析端口与地址；无有效地址的请求及带ADDR_PRESENT的AF_UNSPEC均被拒绝，避免误判为通配地址，提升过滤器校验正确性。",
+      "tags": [
+        "eBPF",
+        "Socket",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15113208,
@@ -390,13 +398,14 @@
       "state": "new",
       "submitter": "Runyu Xiao",
       "date": "2026-12-20T10:28:09",
-      "summary": "Several control-path functions in net_failover dereference RCU-annotated pointers with plain rcu_dereference() without holding rcu_read_lock(), triggering suspicious RCU usage warnings under CONFIG_PROVE_RCU: - net_failover_destroy() dereferences failover->failover_dev before acquiring rtnl_lock(). - net_failover_vlan_rx_add_vid(), net_failover_vlan_rx_kill_vid(), and net_failover_compute_features…",
+      "summary": "修改 drivers/net/net_failover.c：在 net_failover_destroy() 中把 rtnl_lock() 前移到解引用 failover->failover_dev 之前，并将 net_failover_destroy()、net_failover_vlan_rx_add_vid()、net_failover_vlan_rx_kill_vid()、net_failover_compute_features() 四处对 failover->failover_dev 及 nfo_info->primary_dev/standby_dev 的 rcu_dereference() 全部换成 rtnl_dereference()。修复 CONFIG_PROVE_RCU 下七处解引用点触发“suspicious RCU usage”警告的问题，QEMU x86_64 7.4.0-rc6（CONFIG_PROVE_LOCKING/PROVE_RCU，virtio-net-pci,failover=on）验证设备注册、VLAN 增删与 unbind 后零 RCU/lockdep 警告。",
       "tags": [
-        "网桥"
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15113126,
@@ -413,11 +422,14 @@
       "state": "new",
       "submitter": "Runyu Xiao",
       "date": "2026-12-20T10:28:08",
-      "summary": "net_failover_create() allocates struct net_failover_info as private data for the failover netdev and registers it with register_netdev(), without initializing nfo_info->stats_lock. During registration, net_failover_get_stats() acquires nfo_info->stats_lock, which immediately triggers a lockdep uninitialized-lock warning and disables lockdep: INFO: trying to register non-static key. The code is fin…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 net_failover_create() 中取出 netdev_priv(failover_dev) 得到 struct net_failover_info *nfo_info，并在调用 register_netdev() 之前执行 spin_lock_init(&nfo_info->stats_lock)，使 stats_lock 在 net_failover_get_stats() 首次获取统计信息前完成初始化。修复注册路径上 lockdep 报告“trying to register non-static key”并自动关闭锁定正确性校验的问题，QEMU x86_64 7.4.0-rc6（CONFIG_PROVE_LOCKING=y，virtio-net-pci,failover=on）下开机、VLAN 增删与 PCI unbind 全程 lockdep 保持开启、零警告。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15112911,
@@ -458,11 +470,14 @@
       "state": "new",
       "submitter": "Junlin Li",
       "date": "2026-12-20T09:34:48",
-      "summary": "In libie_fwlog_init(), if libie_aq_fwlog_get(), the rings allocation, or libie_fwlog_alloc_ring_buffs() fails, fwlog->supported remains true. When buffer allocation fails, the error path also frees fwlog->ring.rings without clearing the pointer or fwlog->ring.size. Both ice_init_hw() and ixgbe_probe() continue after a libie_fwlog_init() failure and later call libie_fwlog_deinit(). On the buffer-al…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "drivers/net/ethernet/intel/libie/fwlog.c：在 libie_fwlog_init() 的三条失败路径（libie_aq_fwlog_get 失败、ring.rings 分配失败、libie_fwlog_alloc_ring_buffs 失败）均清零 fwlog->supported；缓冲区分配失败时在 kfree() 后把 fwlog->ring.rings 置 NULL、fwlog->ring.size 置 0，避免 libie_fwlog_deinit() 二次释放悬挂指针并对未初始化实例下发固件 teardown 命令；libie_get_fwlog_data() 在 rings 为 NULL 或 size 为 0 时提前返回，避免越界索引环缓冲区。Fixes 9d3535e71985。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15112851,
@@ -479,13 +494,15 @@
       "state": "new",
       "submitter": "Piyus Kedia",
       "date": "2026-12-20T09:12:49",
-      "summary": "The FRMR code uses the connection's QP and cm_id with nothing that makes the connection teardown wait for it, so rds_ib_conn_path_shutdown() can free them while they are in use.  Mapping memory with RDS_CMSG_RDMA_MAP while the connection drops posts the registration to a freed QP: BUG: KASAN: slab-use-after-free in rxe_post_send.cold+0x2bd/0x385 rds_ib_post_reg_frmr+0x401/0x600 rds_ib_get_mr+0x189…",
+      "summary": "net/rds FRMR 路径的并发缺陷修复：在 rds_connection_path 中引入 atomic cp_rdma_map_pending（连接路径初始化时置 0），__rds_rdma_map() 在登记该计数后检查路径是否仍 up；rds_ib_conn_path_shutdown() 在 rdma_disconnect() 之后通过 wait_event(cp->cp_waitq, !cp_rdma_map_pending) 等待在途注册请求退出，再执行 flush。解决 rds_ib_conn_path_shutdown() 释放 QP/cm_id 与 FRMR 注册并发导致的 KASAN slab-use-after-free（栈为 rds_ib_post_reg_frmr→rxe_post_send→rdma_destroy_qp 释放路径，以及 rds_ib_post_inv 中读取已释放 cm_id）；路径已 down 时映射返回 -ENODEV，sendmsg() 返回 -EAGAIN。",
       "tags": [
-        "Socket"
+        "TCP/IP",
+        "Socket",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15112791,
@@ -502,11 +519,14 @@
       "state": "new",
       "submitter": "Ziheng Wei",
       "date": "2026-12-20T08:46:49",
-      "summary": "In e1000_diag_test(), the offline self-test calls e1000e_close() directly (keeping IFF_UP and netif_running() set so routes and addresses survive a normal self-test) and later calls e1000e_open() without checking its return value. If e1000e_open() fails, its error unwind frees rings, removes the PM QoS request, releases IRQs, and leaves NAPI disabled, while IFF_UP and netif_running() remain set.…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "drivers/net/ethernet/intel/e1000e：在 e1000_diag_test() 离线自测路径中检查 e1000e_open() 返回值，失败时打印错误、置 ETH_TEST_FL_FAILED、在 FLAG_HAS_AMT 时调用 e1000e_release_hw_control()，并在 dev_ethtool() 已持有 RTNL 锁的前提下调用 netif_close()（而非 dev_close()）以清除 IFF_UP 与 netif_running()；新增 __E1000_OPEN 状态位在 e1000e_open() 末尾置位、e1000e_close() 起始处清零。避免后续 e1000e_close()/e1000e_down() 二次释放 IRQ、NAPI、PM QoS 并对已释放的 buffer_info 执行清理，导致 napi_synchronize() 挂死与 use-after-free。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15112790,
@@ -548,13 +568,15 @@
       "state": "rfc",
       "submitter": "Bryam Vargas",
       "date": "2026-12-20T08:39:25",
-      "summary": "From: Bryam Vargas <hexlabsecurity@proton.me> When a HiperSockets device cannot reach the target of a frame, qeth reports TX_NOTIFY_UNREACHABLE, or its delayed form. af_iucv acts on it only for a connected socket: for a SYN, connect() waits at least until its timeout and returns -EAGAIN. And since a HiperSockets socket now sends only one SYN (\"net/iucv: record that a HiperSockets socket sent its S…",
+      "summary": "net/iucv/af_iucv.c：当 qeth 报告 TX_NOTIFY_UNREACHABLE 或其延迟形式时清除 iucv->syn_sent，使下一次 connect() 能重新发送 SYN 并可在先前 connect() 超时后重新设置 SO_MSGLIMIT；afiucv_hs_apply() 改用 READ_ONCE(iucv->syn_sent) 读取标志，允许在 socket 锁外写入。其他发送错误保留该标志，以免重复 SYN 造成第二个子连接。测试记录：12 次循环、两次构建中，connect() 超时后 SO_MSGLIMIT 均被重新接受，对端恢复后同一 socket 可再次连接。",
       "tags": [
-        "Socket"
+        "Socket",
+        "TCP/IP",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15112771,
@@ -642,13 +664,15 @@
       "state": "rfc",
       "submitter": "Bryam Vargas",
       "date": "2026-12-20T08:39:21",
-      "summary": "From: Bryam Vargas <hexlabsecurity@proton.me> The HiperSockets receive callbacks change sk_state under bh_lock_sock() without testing sock_owned_by_user(). A SYN|ACK, SYN|FIN or FIN that arrives during a system call on the socket is applied under the task that holds lock_sock(), which goes on with the state it read. A SYN is answered for a listener that close() is emptying: the child is left on th…",
+      "summary": "在 afiucv_hs_rcv() 中为命中 socket 的 HiperSockets 帧统一获取 bh_lock_sock()，将 SYN|ACK、SYN|FIN、FIN 的 sk_state 变更记录到 iucv_sock.hs_pending 等字段，并由持有 socket 锁的任务经 proto->release_cb 应用，避免 close()、connect() 并发导致 accept 队列子 socket 泄漏、地址持续 EADDRINUSE 及设备引用未释放。数据、SHT、WIN 仍即时处理；新增 hs_backlog_* 计数及 iucv_skb_cb.dev_tracker 跟踪积压帧，改善并发正确性与资源回收。",
       "tags": [
-        "Socket"
+        "TCP/IP",
+        "Socket",
+        "驱动"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15112774,
@@ -760,14 +784,15 @@
       "state": "rfc",
       "submitter": "Bryam Vargas",
       "date": "2026-12-20T08:39:16",
-      "summary": "From: Bryam Vargas <hexlabsecurity@proton.me> A HiperSockets socket is IUCV_BOUND from bind() until the SYN|ACK arrives. The sk_state is the same whether or not a SYN has already been sent. This leads to the following problems: - SO_MSGLIMIT is accepted after the SYN carried msglimit to the peer as the receive window, while recvmsg() counts the frames it reads against the new value. When the limit…",
+      "summary": "在 struct iucv_sock 中新增 syn_sent 标志，afiucv_hs_send() 于 dev_queue_xmit() 前用 WRITE_ONCE() 标记 SYN 已发送，失败则回滚。iucv_sock_connect() 据此禁止重复 SYN，并在握手后限制 SO_MSGLIMIT 修改；接收路径丢弃未发送 SYN 的套接字收到的 SYN|ACK/SYN|FIN，修复窗口失控、重复子套接字及非法握手问题。",
       "tags": [
         "Socket",
+        "驱动",
         "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15112763,
@@ -784,13 +809,15 @@
       "state": "rfc",
       "submitter": "William A. Kennington III",
       "date": "2026-12-20T08:38:32",
-      "summary": "Use NETDEV_PCPU_STAT_TSTATS with dev_sw_netstats_rx_add() and dev_sw_netstats_tx_add() for RX/TX packet and byte counters so 32-bit ARM platforms do not wrap byte counters every 4 GiB while preserving error counters in netdev->stats (dev_get_stats() dispatches to dev_get_tstats64() automatically when pcpu_stat_type is NETDEV_PCPU_STAT_TSTATS). Signed-off-by: William A. Kennington III <william@wken…",
+      "summary": "Faraday FTGMAC100 驱动将 RX/TX 统计从直接累加 netdev->stats.rx_packets/rx_bytes/tx_packets/tx_bytes 改为调用 dev_sw_netstats_rx_add() 与 dev_sw_netstats_tx_add()，并把 netdev->pcpu_stat_type 设为 NETDEV_PCPU_STAT_TSTATS，使 dev_get_stats() 自动分发到 dev_get_tstats64()。作用是让 32 位 ARM 平台获得每 CPU 64 位计数，避免字节计数器每 4GiB 溢出回绕，同时保留 netdev->stats 中的错误计数器语义。",
       "tags": [
+        "驱动",
+        "性能",
         "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15112762,
@@ -807,14 +834,15 @@
       "state": "rfc",
       "submitter": "William A. Kennington III",
       "date": "2026-12-20T08:38:31",
-      "summary": "Convert the ftgmac100 RX ring from per-packet __netdev_alloc_skb_ip_align() + dma_map_single()/dma_unmap_single() churn to page_pool fragment allocation with napi_build_skb() and skb_mark_for_recycle(): - Select PAGE_POOL in Kconfig and create a DMA-mapped page_pool bound to priv->napi in ftgmac100_alloc_rings() (ordering netif_napi_add() before page_pool_create(), and disabling direct recycling o…",
+      "summary": "FTGMAC100 的 RX 路径由逐包 __netdev_alloc_skb_ip_align() 加 dma_map_single()/dma_unmap_single() 改造为 page_pool 方案：Kconfig 新增 select PAGE_POOL，ftgmac100_alloc_rings() 中在 netif_napi_add() 之后创建绑定到 priv->napi 的 DMA 映射 page_pool，RX 缓冲改由 page_pool_alloc() 分配并在 rx_frag_size <= PAGE_SIZE/2 时按 4KiB 页拆分为两个 fragment 且精确计算 truesize，通过 napi_build_skb() 构包并用 skb_mark_for_recycle() 回收；错误/丢包路径原地复用描述符，并校验硬件 VDBC 不超过 RX_BUF_SIZE，减少每包映射与分配开销。",
       "tags": [
-        "TCP/IP",
+        "驱动",
+        "性能",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 5,
+      "summarySource": "ai"
     },
     {
       "id": 15112761,
@@ -831,14 +859,15 @@
       "state": "rfc",
       "submitter": "William A. Kennington III",
       "date": "2026-12-20T08:38:30",
-      "summary": "Avoid submitting zero-length DMA mappings or zero-length TX descriptors when a paged skb has skb_headlen(skb) == 0 or contains zero-length fragments (for example after TC/eBPF header pop): - Pull up to ETH_HLEN into the linear head when skb_headlen(skb) == 0. - Skip zero-length fragments in ftgmac100_hard_start_xmit(), mark LTS on the final actually-mapped descriptor, and unwind only mapped descri…",
+      "summary": "ftgmac100_hard_start_xmit() 改为处理 skb_headlen(skb)==0 或含零长度 fragment 的分片 SKB（常见于 TC/eBPF header pop 后），先把最多 ETH_HLEN 字节上拉进线性头，遍历 frag 时跳过零长度片段，仅对实际映射的最后一个描述符置 FTGMAC100_TXDES0_LTS，DMA 映射失败时只回卷已映射的描述符；TX 完成路径 ftgmac100_free_tx_packet() 引入 budget 参数，NAPI 完成时改用 napi_consume_skb(skb, budget) 走 per-CPU 回收缓存，非 NAPI 清理路径保留 dev_kfree_skb_any()，避免提交零长度 DMA 映射。",
       "tags": [
-        "eBPF",
+        "驱动",
+        "性能",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15112759,
@@ -855,11 +884,14 @@
       "state": "rfc",
       "submitter": "William A. Kennington III",
       "date": "2026-12-20T08:38:29",
-      "summary": "Convert ftgmac100 from legacy phylib/fixed_phy management to phylink: - Replace PHYLIB/FIXED_PHY Kconfig selects with PHYLINK. - Create phylink in probe() and connect/disconnect PHYs in open()/stop() under rtnl_lock() for DT fixed-link, DT phy-handle, and legacy AST2400/AST2500 embedded MDIO auto-scan (still validating MDIO bus and PHY presence during probe() so unpopulated MACs fail with -ENODEV)…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "FTGMAC100 从 legacy phylib/fixed_phy 管理迁移到 phylink：Kconfig 以 select PHYLINK 取代 PHYLIB 与 FIXED_PHY，probe() 中创建 phylink，open()/stop() 在 rtnl_lock() 下连接/断开 PHY，覆盖 DT fixed-link、DT phy-handle 及 AST2400/AST2500 嵌入式 MDIO 自动扫描，probe() 仍校验 MDIO 总线与 PHY 存在以对空 MAC 返回 -ENODEV；移除 ftgmac100_adjust_link()、fixed_phy_register() 与手动 aneg_pause 跟踪，改用 mac_config/mac_link_down/mac_link_up、phylink_ethtool_set_pauseparam() 与 phylink_mii_ioctl()，use-ncsi 接口不经 phylink 而直接管理，保证 carrier 在 ncsi_start_dev() 前同步置起并由 ethtool 报告 100Mbit/s 全双工 RMII。",
+      "tags": [
+        "驱动",
+        "路由"
+      ],
+      "relevance": "high",
+      "readingTime": 6,
+      "summarySource": "ai"
     },
     {
       "id": 15112760,
@@ -876,11 +908,14 @@
       "state": "rfc",
       "submitter": "William A. Kennington III",
       "date": "2026-12-20T08:38:28",
-      "summary": "Replace ftgmac100_reset()'s \"lock the world\" rtnl_lock() and phydev->lock juggling with a dedicated priv->reset_lock ordered strictly below rtnl_lock() and PHY/phylink locks: rtnl_lock() -> PHY/phylink locks -> priv->reset_lock -> mdio_lock / netif_addr_lock_bh() / __netif_tx_lock_bh() This removes the AB-BA deadlock between phy_stop() and adjust_link, lets ftgmac100_stop() synchronously cancel re…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "ftgmac100_reset() 不再使用 rtnl_lock() 与 phydev->lock 混合加锁，改为新增 priv->reset_lock 互斥锁并严格排在 rtnl_lock() 与 PHY/phylink 锁之下（rtnl_lock -> PHY/phylink 锁 -> reset_lock -> mdio_lock / netif_addr_lock_bh() / __netif_tx_lock_bh()），消除 phy_stop() 与 adjust_link 之间的 AB-BA 死锁；reset_task 改为 delayed_work，ftgmac100_stop() 可同步取消；set_ringparam() 与 set_features() 改为同步执行并带回滚，修正 set_features 读取过期 netdev->features 的问题；复位窗口内静默 IRQ、NAPI、TX 与 set_rx_mode()；外部或 MAC 复位失败时保持数据路径静默，在 __netif_tx_lock_bh() 下安全丢弃 TX 包，并以 1s..30s 上限指数退避的 delayed_work 重试。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 6,
+      "summarySource": "ai"
     },
     {
       "id": 15112764,
@@ -897,13 +932,14 @@
       "state": "rfc",
       "submitter": "William A. Kennington III",
       "date": "2026-12-20T08:38:27",
-      "summary": "ftgmac100_remove() calls ncsi_unregister_dev(priv->ndev) before unregister_netdev(netdev) so ndp->ptype is removed from netdev->ptype_specific before netdev_run_todo() runs. However, when unbinding a driver whose NC-SI interface is still UP, unregister_netdev() invokes ftgmac100_stop(), which calls ncsi_stop_dev(priv->ndev) on the already-freed NC-SI device and triggers a use-after-free crash. Clo…",
+      "summary": "修复 FTGMAC100 卸载时 NC-SI 设备先被注销导致的使用-after-free：ftgmac100_remove() 改为先在 rtnl_lock() 下关闭 netdev 并清空 priv->ndev（ftgmac100_open() 检测 use_ncsi 且 priv->ndev 为空时返回 -ENODEV，阻止并发 open），再释放 rtnl_lock() 后调用 ncsi_unregister_dev()，避免 disable_work_sync(&ndp->work) 与 ncsi_dev_work() 获取 rtnl_lock() 时 netdev 仍注册造成的死锁，最后在 netdev->ptype_specific 已清空的前提下调用 unregister_netdev()；同时在 ftgmac100_open() 的 err_ncsi 回退路径补上 netif_carrier_off()。",
       "tags": [
-        "驱动"
+        "驱动",
+        "TCP/IP"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15112758,
@@ -1216,13 +1252,15 @@
       "state": "new",
       "submitter": "Junlin Li",
       "date": "2026-12-20T08:12:21",
-      "summary": "lan8814_hwtstamp_set() traverses and frees entries from ptp_priv->rx_ts_list without holding ptp_priv->rx_ts_lock, whereas lan8814_match_rx_skb() and lan8814_match_rx_ts() access the list under that lock. Concurrent RX timestamp matching or insertion can corrupt the list or cause a double-free. Hold ptp_priv->rx_ts_lock across the list cleanup loop in lan8814_hwtstamp_set(). Fixes: ece19502834d (\"…",
+      "summary": "lan8814_hwtstamp_set() 清理 kszphy_ptp_priv 的 rx_ts_list 时，新增使用 spin_lock_irqsave() 获取 ptp_priv->rx_ts_lock，将 list_for_each_entry_safe() 中的 list_del() 与 kfree() 全程纳入锁保护，再通过 spin_unlock_irqrestore() 解锁，避免并发 RX 时间戳匹配或插入破坏链表或造成重复释放。改动已通过 x86_64 编译测试，因缺少所需硬件未进行运行时验证。",
       "tags": [
-        "包处理"
+        "驱动",
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15112722,
@@ -1236,7 +1274,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Swarn Priya",
       "date": "2026-12-20T08:12:15",
       "summary": "Three tests: the high u32 of a constant spill whose low half is dead (the case of the bpf_loop() callback in the previous patch), and the third byte of a spilled range, which is accepted when it bounds an offset into a two-byte buffer and rejected when it does not. imprecise_scalar_spill_half_dead reads the high half of a spill of r6. With the previous patch that half of 100500 is known to be 0, a…",
@@ -1259,7 +1297,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Swarn Priya",
       "date": "2026-12-20T08:12:14",
       "summary": "A read of 1, 2 or 4 bytes from an 8-byte scalar spill gets the spilled value only when it starts at the low end of the spill. A read at any other offset gets an unknown scalar. clang -O2 emits such reads, for example for a struct passed to a bpf_loop() callback: struct { u32 off, len; } c = { 1, 3 };    r1 = 0x300000001 ll *(u64 *)(r10 - 8) = r1 bpf_loop(4, cb, &c, 0); cb: buf[c->len] = 0;…",
@@ -1502,11 +1540,14 @@
       "state": "new",
       "submitter": "Jianqiang Zou",
       "date": "2026-12-20T03:43:11",
-      "summary": "From: Jianqiang Zou <jq.zou@outlook.com> ptp_ocp_signal_set() uses only the PHC timestamp and should not collect system timestamps. ptp_ocp_summary_show(), however, reads the pre/post system timestamps and therefore needs an initialized clockid. Pass NULL in signal setup and select CLOCK_REALTIME for the summary snapshots. This prevents either path from sending an uninitialized clockid to ktime_ge…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "drivers/ptp/ptp_ocp.c 中，ptp_ocp_signal_set() 调用 ptp_ocp_gettimex() 时将 ptp_system_timestamp 参数改为 NULL，使信号路径仅采集 PHC 时间戳；ptp_ocp_summary_show() 则将 ptp_system_timestamp.clockid 初始化为 CLOCK_REALTIME，以支持前后系统时间快照。该修正避免未初始化 clockid 被传入 ktime_get_snapshot_id()，防止时间读取异常并提升 PTP OCP 驱动正确性。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15112326,
@@ -1523,13 +1564,14 @@
       "state": "new",
       "submitter": "Matt Place",
       "date": "2026-12-20T02:37:02",
-      "summary": "From: Matt Place <matt.d.place@gmail.com> Commit d1a58c013a58 (\"net: dsa: qca: ar9331: reorder MDIO write sequence\") made ar9331_mdio_write() write the upper 16 bits of every 32-bit register before the lower 16 bits. That is right for registers with the trigger bit in the lower half, such as the forwarding database ones it was written for. AR9331_SW_REG_MDIO_CTRL is the opposite: its trigger, AR93…",
+      "summary": "修改 drivers/net/dsa/qca/ar9331.c 中 ar9331_mdio_write() 的 MDIO 写序列：新增 ar9331_sw_priv->page 字段跟踪最后写入 AR9331_SW_REG_PAGE 的页号，当 page==0 且 reg==AR9331_SW_REG_MDIO_CTRL(0x98) 时，先写低 16 位再写高 16 位，恢复 d1a58c013a58 之前的顺序，其它寄存器仍保持高半部优先。原因在于 MDIO_CTRL 的 BUSY 触发位(bit 31)位于高半部，若先写高位会提前启动 PHY 访问，低位数据（读时为零）随后写入覆盖读回结果，导致 BMSR 读出错值 0x10000、genphy_update_link() 误判链路 down，约一秒后才 up。补丁正文未提供 benchmark 数据。",
       "tags": [
-        "路由"
+        "驱动",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15112320,
@@ -1612,15 +1654,15 @@
       "state": "new",
       "submitter": "Kyuwon Cho",
       "date": "2026-12-20T01:20:03",
-      "summary": "A non-GSO packet can carry an inner header record while skb->encapsulation is clear, left by an earlier tunnel transmit or by a decapsulation that did not clear it.  bpf_skb_net_hdr_pop() only fixes up the inner transport header of an encapsulated skb, so its callers leave such a record where it was: bpf_skb_adjust_room() shrinks without a decap flag or with only BPF_F_ADJ_ROOM_DECAP_L3_*, bpf_skb…",
+      "summary": "在 net/core/filter.c 的 bpf_skb_net_hdr_pop() 中新增：弹出 IPv4/IPv6 sk_buff 头字节且 skb->encapsulation 未置位时调用 skb_clear_encap()，清除残留的内层协议及网络/传输头偏移记录。该机制修复 bpf_skb_adjust_room()、bpf_skb_change_proto() 与 bpf_lwt_seg6_adjust_srh() 删除头部后未说明所属层级，导致嵌套 IPIP 的 inner_network_header 越过 skb->data，并被 MPLS 推送或 OVS 分片误用的正确性问题；GSO 与校验和卸载路径不受影响。",
       "tags": [
         "eBPF",
-        "TCP/IP",
-        "包处理"
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15112266,
@@ -1662,15 +1704,15 @@
       "state": "new",
       "submitter": "Kyuwon Cho",
       "date": "2026-12-20T01:20:01",
-      "summary": "The SRv6 and RPL receive paths clear skb->encapsulation after removing an encapsulating routing header, but leave the inner protocol record behind. Nested encapsulation can therefore leave inner_network_header before skb->data after the second decapsulation. The stale record can later be reused by an MPLS push and reach ovs_fragment() as a negative network offset.  Use skb_clear_encap() so both ro…",
+      "summary": "在 net/ipv6/exthdrs.c 的 ipv6_srh_rcv() 与 ipv6_rpl_srh_rcv() 接收路径中，将仅清零 skb->encapsulation 改为调用 skb_clear_encap(skb)，在移除 SRH/RPL 路由头并暴露内层报文时同步失效 inner_network_header 等封装元数据。嵌套解封装遗留的旧偏移不再被后续 MPLS push 复用并以负网络偏移传入 ovs_fragment()，避免错误分片处理，提升协议栈正确性与安全性。",
       "tags": [
         "TCP/IP",
-        "路由",
-        "包处理"
+        "包处理",
+        "路由"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15112264,
@@ -1687,14 +1729,15 @@
       "state": "new",
       "submitter": "Kyuwon Cho",
       "date": "2026-12-20T01:20:00",
-      "summary": "iptunnel_handle_offloads() records inner headers when a packet is encapsulated.  For a non-GSO skb without CHECKSUM_PARTIAL, it then clears skb->encapsulation so that another encapsulation replaces that record. After nested IPIP packets are decapsulated, iptunnel_pull_offloads() clears skb->encapsulation but leaves the most recent inner protocol and header record active.  The recorded inner_networ…",
+      "summary": "在 ip_tunnel 解封装路径中以 skb_clear_encap() 替换仅清除 skb->encapsulation 的做法，同时清理 inner_protocol、inner_network_header 等元数据，避免 MPLS 压栈沿用越界偏移或 OVS 分片把负偏移当成无符号复制长度。Geneve GRO hint 路径先保存嵌套协议及类型，剥离 Geneve 头后再恢复，以维持 Geneve GSO/GRO 正确性。",
       "tags": [
-        "TCP/IP",
-        "包处理"
+        "包处理",
+        "驱动",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15112263,
@@ -1736,14 +1779,14 @@
       "state": "new",
       "submitter": "Jiayuan Chen",
       "date": "2026-12-20T01:00:16",
-      "summary": "An IPv6 route being deleted is unlinked from f6i_list first, but its nexthop is still read afterwards for the delete notification: CPU0 (RTM_DELROUTE)                 CPU1 (RTM_NEWNEXTHOP, replace) spin_lock_bh(&table->tb6_lock) fib6_del_route() fib6_purge_rt() list_del_init(&rt->nh_list) rtnl_net_lock() replace_nexthop() fib6_check_nh_list() // old->f6i_list is empty replace_nexthop_single() old-…",
+      "summary": "在 nexthop 替换路径加入 synchronize_net()，等待已从 f6i_list 解链但仍在 IPv6 删除通知中的路由访问完旧 nh_info，避免 RTM_NEWNEXTHOP 将 nexthop 从 IPv6 改为 IPv4 后，nexthop_fib6_nh() 返回 NULL 并在 fib_nexthop_info() 触发空指针解引用，同时覆盖 GC 触发的无 RTNL 删除竞态。",
       "tags": [
-        "TCP/IP",
-        "路由"
+        "路由",
+        "TCP/IP"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15112133,
@@ -1760,14 +1803,15 @@
       "state": "new",
       "submitter": "Jiayuan Chen",
       "date": "2026-12-20T01:00:15",
-      "summary": "syzbot reported crashes consistent with this race [1] [2]. Since RTM_NEWROUTE does not hold RTNL anymore, a nexthop can be replaced with an IPv4 one after the route checked it and before the route is linked to it: CPU0 (RTM_NEWROUTE)                 CPU1 (RTM_NEWNEXTHOP, replace) ip6_route_info_create_nh() fib6_check_nexthop(nh) // IPv6 rt->nh = nh rtnl_net_lock() replace_nexthop() fib6_check_nh_l…",
+      "summary": "inet6_rtm_newroute() 对带 fc_nh_id 的 IPv6 路由新增路径获取 rtnl_net_lock()，与 replace_nexthop() 的 RTNL 临界区串行化，避免检查后 nexthop 被替换成 IPv4，fib6_add_rt2node_nh() 却仍将 IPv6 路由挂入 f6i_list。无 nexthop id 和多路径分支保持无锁，防止后续查路时空指针崩溃。",
       "tags": [
+        "路由",
         "TCP/IP",
-        "路由"
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15112130,
@@ -1784,13 +1828,14 @@
       "state": "new",
       "submitter": "Quan Sun",
       "date": "2026-12-20T00:46:08",
-      "summary": "Insert a refcounted node into both a list and an rbtree protected by a resilient spin lock. Keep a reference to the node and drop the object containing both roots. Try to insert the node into another rbtree and list. If teardown left either link owned by the old container, reinsertion fails. Suggested-by: Alexei Starovoitov <ast@kernel.org> Link: https://lore.kernel.org/bpf/DN4SNHSNQ7E8.1Q1SW1CKDH…",
+      "summary": "selftests/bpf 新增 TC 程序 res_lock_roots_drop：以 bpf_res_spin_lock 保护同时包含 bpf_rb_root 与 bpf_list_head 的 res_roots，对 node_data 分别执行 bpf_refcount_acquire、bpf_rbtree_add 和 bpf_list_push_front。释放容器后向另一组根重新插入节点必须失败，用于验证销毁会解除两种根的所有权，防止残留链接。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "medium",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15112123,
@@ -1807,15 +1852,15 @@
       "state": "new",
       "submitter": "Jiayuan Chen",
       "date": "2026-12-20T00:25:36",
-      "summary": "A child is in ehash before accept(), so its socket lock can be owned while the listener is closed. Three owners are known: - the bpf tcp iterator, lock_sock() on every full socket - tcp_abort() from SOCK_DESTROY - sockmap, sk_msg redirect to a child added by a sockops prog The first two have been reported a few times already, and sockmap hit it recently as well. In all of them inet_csk_listen_stop…",
+      "summary": "inet_csk_listen_stop() 在断开并销毁 accept 前子 socket 前，先 sock_hold(child) 并以 lock_sock_nested(child, 2) 等待其当前所有者释放锁，覆盖 BPF TCP 迭代器、tcp_abort() 和 sockmap/sk_msg 重定向三类竞争；嵌套深度避开 SINGLE_DEPTH_NESTING 以兼容 MPTCP，消除 7.4.0-rc5 上所有者仍持锁时销毁 child 的竞态。",
       "tags": [
-        "eBPF",
         "TCP/IP",
-        "Socket"
+        "Socket",
+        "eBPF"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15112124,
@@ -1832,14 +1877,15 @@
       "state": "new",
       "submitter": "Naman Gulati",
       "date": "2026-12-20T00:23:49",
-      "summary": "veth_gro_requested() checks dev->wanted_features & NETIF_F_GRO instead of dev->features & NETIF_F_GRO. It originally inspected wanted_features in commit d3256efd8e8b (\"veth: allow enabling NAPI even without XDP\") because attaching an XDP program used to force NETIF_F_GRO into dev->features. Commit d7db7775ea2e (\"net: veth: do not manipulate GRO when using XDP\") removed that manipulation, and per t…",
+      "summary": "veth 将 veth_gro_requested() 改为依据 dev->features 的 NETIF_F_GRO 判断真实启用状态，不再使用可能残留于 wanted_features 的请求位。这样可避免 veth_close() 对从未启用的 NAPI 执行 napi_disable()，防止 NAPI_STATE_SCHED、NAPI_STATE_NPSVC 导致持 rtnl_lock 和 netdev_lock 无限等待，也避免 XDP 路径发布未初始化或失效的 rq->napi。",
       "tags": [
+        "驱动",
         "XDP",
-        "容器网络"
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15112099,
@@ -2046,13 +2092,15 @@
       "state": "new",
       "submitter": "Xin Yi Hsu",
       "date": "2026-12-19T19:16:21",
-      "summary": "When a WireGuard interface is created in netns A and moved to netns B, wg->creating_net continues to point to A without holding a reference on A. If the interface is unregistered in B concurrently with A exiting, netdev_run_todo() drops RTNL, transitions dev->reg_state to NETREG_UNREGISTERED, runs linkwatch_sync_dev(), and passes the final netdev_refcnt_read(dev) == 1 check before invoking wg_dest…",
+      "summary": "wg_netns_exit_rtnl() 在网络命名空间退出时处理仍在创建阶段的 WireGuard 接口，仅当 READ_ONCE(wg->dev->reg_state) 为 NETREG_REGISTERED 时才调用 netif_carrier_off()，随后清空 creating_net 并重新初始化套接字。这可避免接口已在另一命名空间注销、linkwatch 又重新持有 dev 引用时触发对已释放 netdev 的访问，修复并发导致的 UAF。",
       "tags": [
-        "容器网络"
+        "驱动",
+        "容器网络",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15111915,
@@ -2117,13 +2165,15 @@
       "state": "new",
       "submitter": "Xin Yi Hsu",
       "date": "2026-12-19T19:16:08",
-      "summary": "When replacing an attached ingress or clsact qdisc A with a new qdisc B, qdisc_create() runs B's ->init() before qdisc_graft() destroys A.  Both ingress_init() and clsact_init() currently initialize B's mini_Qdisc_pair with p_miniq pointing directly at the device's live tcx_entry->miniq slot and then call tcf_block_get_ext().  When B binds to an already-populated shared block, tcf_chain0_head_chan…",
+      "summary": "net/sched 为 mini_Qdisc_pair 新增 miniq_staging 和 p_miniq_live，并通过 mini_qdisc_pair_attach() 在 qdisc_graft 替换已挂载 qdisc 后再发布嵌入的 mini_Qdisc，避免 ingress/clsact 初始化回调提前写入设备 tcx_entry->miniq。该改动隔离暂存与在线指针，防止并发无锁过滤器更新引发别名、KASAN use-after-free、持久丢包及失败回滚后的悬空访问。",
       "tags": [
+        "Linux内核网络",
+        "包处理",
         "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15111912,
@@ -2457,11 +2507,14 @@
       "state": "new",
       "submitter": "Joshua Warren",
       "date": "2026-12-19T16:27:16",
-      "summary": "From: Joshua Warren <joshua.s.warren@gmail.com> aq_pm_ops uses generic dev_pm_ops callbacks and relies on the PCI PM core to save and restore PCI configuration space and power state across sleep. aq_suspend_common() never calls pci_save_state(), yet atl_resume_common() unconditionally calls pci_set_power_state(pdev, PCI_D0) and pci_restore_state(pdev). If system suspend aborts after dpm_suspend_st…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "atlantic 驱动在 atl_resume_common() 中移除 pci_set_power_state(PCI_D0) 与 pci_restore_state() 调用，改由 PCI PM 核心在 pci_pm_resume_noirq() 中恢复。挂起中止时 pci_save_state() 未填充 saved_config_space，pci_restore_state() 会清零 PCI_COMMAND 的 MEMORY/MASTER 位与 BAR，使 aq_nic_init()→hw_atl2_utils_soft_reset() 写 BAR0+0x0f08 触发 AER Unsupported Request、'Boot code hanged' 与 WARN，resume 返回 -ETIMEDOUT(-110)。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15111802,
@@ -2553,11 +2606,15 @@
       "state": "accepted",
       "submitter": "Kyle Stanfield",
       "date": "2026-12-19T22:13:29",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 CONFIG_RUST_PHYLIB_ABSTRACTIONS 构建下，为 rust/kernel/net/phy.rs 与 phy/reg.rs 中 18 个仅封装 C phylib/mdiobus 调用的薄包装方法（Device::read_paged、resolve_aneg_linkmode、genphy_soft_reset、init_hw、start_aneg、genphy_suspend/resume、genphy_update_link、genphy_read_lpa/read_abilities、Registration::drop、C22/C45 的 read/write/read_status）加 #[inline]，使其在 vmlinux 中不再生成 T 符号，调用方直接调用 C 函数，减小镜像体积与跨 crate 元数据开销。",
+      "tags": [
+        "驱动",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15111576,
@@ -2574,11 +2631,15 @@
       "state": "accepted",
       "submitter": "David Heidelberg",
       "date": "2026-12-19T13:17:45",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "NFC 合并请求包含多项修复：nfc: llcp 将 getsockopt 改写为 getsockopt_iter 并把选项值局部变量加宽为 u32；nfc: nfcmrvl 在 USB TX 提交失败时释放 skb 并修正 tx_in_flight 计数；NFC digital 内核修复 Type 1 Tag 发现后的目标内存泄漏；nfc: st-nci 改用 print_hex_dump_debug() 输出 NDLC_DUMP_SKB；s3fwrn5 I2C 驱动与 DT 绑定新增可选 pvdd-supply；trf7970a 清理冗余 dev_err() 并修正 i2c 注释拼写。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15110588,
@@ -2718,13 +2779,15 @@
       "state": "accepted",
       "submitter": "Pablo Neira Ayuso",
       "date": "2026-12-19T01:04:35",
-      "summary": "",
+      "summary": "nf_flow_offload_gc_step() 重构 nf_flow_table_core.c 的 flow GC 判定：先用 test_bit(NF_FLOW_TEARDOWN, &flow->flags) 读取 teardown 状态，仅在 !teardown 时才执行 nf_flow_has_expired()、nf_ct_is_dying()、两方向 nf_flow_dst_check() 与 nf_flow_custom_gc() 检查并调用 nf_flow_table_extend_ct_timeout()；处于 teardown 的流直接跳过后续判定，避免对即将销毁的流做无用 dst 路由检查与 conntrack 超时续期，减少 GC 路径开销。",
       "tags": [
-        "Netfilter"
+        "Netfilter",
+        "性能",
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15110581,
@@ -2765,13 +2828,14 @@
       "state": "accepted",
       "submitter": "Pablo Neira Ayuso",
       "date": "2026-12-19T01:04:33",
-      "summary": "",
+      "summary": "nf_conntrack_common.h 的 IPS_UNCHANGEABLE_MASK 新增 IPS_HELPER 位，禁止用户空间经 ctnetlink_update_status()（nfnetlink_queue NFQA_CT / nfqnl_ct_parse()）清除该标志。此前清零会使 nf_ct_help_gc() 与 gc_worker 跳过该条目，过期 expectation 持续挂哈希并计入 expect_count，达到 nf_ct_expect_max 时 __nf_ct_expect_check() 仅返回 -EMFILE。副作用是用户空间置位也被忽略，__nf_ct_try_assign_helper() 与 nft_ct_helper_obj_eval() 不再被绕过，注释同步更新。",
       "tags": [
-        "Netfilter"
+        "Netfilter",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15110576,
@@ -2935,13 +2999,14 @@
       "state": "accepted",
       "submitter": "Pablo Neira Ayuso",
       "date": "2026-12-19T01:04:26",
-      "summary": "",
+      "summary": "netfilter 批量更新共 14 项：修复 nf_conntrack_buckets sysctl 处理器竞态，sysctl 数据竞争改用 WRITE_ONCE/READ_ONCE 标注，netlink dump 端口过滤支持 SCTP，teardown 流不再调度 hw stats 获取，移除 NF_FLOW_HW_DYING 改用通用 PENDING 位，IPS_HELPER 经 ctnetlink 变为不可更改，flowtable GC 跳过 teardown 流检查，nftables 表达式链优先级校验用于 nft_ct zone 校验，ipset hashsize 在 rhashtable 转换后限为 2^30，flowtable tx 路径合并设备查找并改用 DEBUG_NET_WARN_ON_ONCE。",
       "tags": [
-        "Netfilter"
+        "Netfilter",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 5,
+      "summarySource": "ai"
     },
     {
       "id": 15109823,
@@ -2958,13 +3023,14 @@
       "state": "accepted",
       "submitter": "langston@galois.com",
       "date": "2026-12-18T21:29:24",
-      "summary": "",
+      "summary": "在 __bpf_prog_select_runtime() 中按后端预留尾调用栈帧：解释器使用 MAX_BPF_STACK，不支持子程序尾调用的 JIT 再为 may_goto 预留8字节、为内联 bpf_loop() 预留24字节；ppc32、mips、riscv32因使用独立帧仅多留32字节。修复目标复用调用者帧导致的KASAN越界写及JIT回退解释器时的帧不足。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15109089,
@@ -2981,13 +3047,14 @@
       "state": "accepted",
       "submitter": "Vineet Gupta",
       "date": "2026-12-18T19:07:37",
-      "summary": "",
+      "summary": "为BPF验证器新增tracepoint上下文负偏移测试，将偏移放在load指令而非r1指针中，分别验证-8处8字节读取和-612处4字节读取均被tp_prog_is_valid_access()拒绝。测试覆盖__check_ptr_off_reg()不检查该类偏移的路径，防止程序读取无效的tracepoint上下文。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15109088,
@@ -3396,13 +3463,15 @@
       "state": "accepted",
       "submitter": "Quan Sun",
       "date": "2026-12-18T10:50:20",
-      "summary": "",
+      "summary": "在bpf_lsm_proto.c覆盖弱BPF LSM桩函数，并以__nullable标记IPC控制、task_kill、socket_getpeersec_dgram等可为NULL的参数，BTF因而向验证器传播可空属性。配套verifier_lsm测试确认IPC权限及task_kill凭据未经判空即访问时会被拒绝，避免BPF程序解引用实际为空的指针。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Socket",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15106709,
@@ -3518,13 +3587,15 @@
       "state": "accepted",
       "submitter": "Lorenzo Bianconi",
       "date": "2026-12-18T10:05:38",
-      "summary": "",
+      "summary": "删除stmmac_rx_vlan()的软件VLAN标签剥离路径，让stmmac_has_ip_ethertype()在RX阶段依skb_mac_offset()遍历单层载荷VLAN，并按stmmac_rx_8021q_offload()能力确定校验和信任边界。改动利用已有的非硬件加速VLAN GRO支持，移除冗余回退，同时保持TX及硬件RX VLAN offload行为正确。",
       "tags": [
-        "网桥"
+        "驱动",
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15106505,
@@ -3589,11 +3660,15 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-18T10:02:27",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "为kvaser_usb_hydra_wait_cmd()和kvaser_usb_hydra_read_bulk_callback()增加接收侧长度校验：CMD_EXTENDED限于8..128字节，并按处理函数检查最小长度；不完整头返回-EAGAIN待重组，非法长度返回-EINVAL。修复恶意设备在3072字节传输末尾造成2字节KASAN slab越界读，以及len=0导致单核死循环。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15106635,
@@ -3757,11 +3832,14 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-18T10:02:20",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "新增spacemit_k1_devtype_data及对应OF compatible，使FLEXCAN驱动在SpacemiT K1上启用FD、ECC、RX mailbox等quirks。probe时按K1绑定请求可选reset GPIO，在访问CAN寄存器前解除APBC_CAN_CLK_RST，确保寄存器接口与协议引擎退出上电复位，同时兼容无复位线平台。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15106633,
@@ -4436,11 +4514,14 @@
       "state": "accepted",
       "submitter": "Michael Chan",
       "date": "2026-12-18T04:16:33",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "bnxt_en 驱动新增 bp->irq_tbl_lock 互斥锁，将 bnxt_init_int_mode()、bnxt_clear_int_mode()、bnxt_change_msix() 对 bp->irq_tbl 及 MSIX vector 的写入纳入保护；bnxt_fill_msix_vecs() 获取该锁并检查 irq_tbl 为 NULL，避免 bnxt_ulp_start() 路径的无锁读取竞态和空指针解引用。向量缺失时 ULP 保持停止，待固件复位或 devlink reload 恢复；bnxt_init_int_mode() 发现旧表残留时直接报错，注册和注销时清除 BNXT_EN_FLAG_ULP_STOPPED。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15104798,
@@ -4554,13 +4635,15 @@
       "state": "accepted",
       "submitter": "Jiayuan Chen",
       "date": "2026-12-17T22:51:01",
-      "summary": "",
+      "summary": "tools/bpf/bpftool/struct_ops.c 新增 cgroup_attach 表，遍历 BPF link 并按 map_id 关联 cgroup_id，使 struct_ops show 可显示各 map 所属 cgroup，JSON 输出新增 cgroup_ids，解决 bpf_tcp_ops 与全局 map 无法区分的问题。示例中 map 26、27 均列出 cgroup_id 2698，可由该 inode 定位 /sys/fs/cgroup/demo，提升 BPF TCP 运维可观测性。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "TCP/IP",
+        "容器网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15104606,
@@ -4650,11 +4733,14 @@
       "state": "accepted",
       "submitter": "Bilal Yazıcıoğlu",
       "date": "2026-12-17T16:05:00",
-      "summary": "",
-      "tags": [],
+      "summary": "改动位于 NFC 的 Marvell USB 驱动，不属于 Linux 网络子系统。nfcmrvl_usb_nci_send() 在 usb_submit_urb() 失败时新增基于 txlock 的 tx_in_flight--，避免发送计数无法回收而持续阻止 runtime suspend。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15103012,
@@ -6026,13 +6112,15 @@
       "state": "accepted",
       "submitter": "Eric Dumazet",
       "date": "2026-12-16T12:36:15",
-      "summary": "",
+      "summary": "在 net/ipv4/tcp_input.c 中，tcp_rcvbuf_grow() 使用 tcp_sock 的 tp->rcvq_space.space（oldval）作除数；TCP_REPAIR_WINDOW 将 rcv_wnd 设为 0 时该值可能为零。代码新增零值分支，直接按 rcvwin 翻倍计算 grow，避免 recvmsg() 及 softirq 中 tcp_data_queue_ofo() 触发除零崩溃。复现器需 CAP_NET_ADMIN 并发送、读取 48000 字节，未修复内核首次 read 即崩溃，修复后可完成。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "Socket",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15097308,
@@ -7161,11 +7249,15 @@
       "state": "accepted",
       "submitter": "Hemendra M. Naik",
       "date": "2026-12-15T18:54:34",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 tc.yaml 中新增 tc-fq-pie-cl-stats Netlink 结构，定义 fq_pie 逐流 class 统计的 prob、delay、deficit、avg-dq-rate 和 dq-rate-estimating 字段及类型；扩展 tc-fq-pie-xstats，在九个遗留 __u32 qdisc 计数器之后加入类型判别符和 class_stats 字段，并明确延迟为微秒、平均队列速率为字节/秒。该变更规范用户态解析接口，避免逐流统计字段错位。",
+      "tags": [
+        "包处理",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15094174,
@@ -7350,11 +7442,14 @@
       "state": "accepted",
       "submitter": "Petr Machata",
       "date": "2026-12-15T16:54:52",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "重构 Mellanox Spectrum 的 PTP 入口时间戳配置路径：从 mlxsw_sp1_ptp_mtpppc_update() 拆出 mlxsw_sp1_ptp_mtpppc_enable() 与 mlxsw_sp1_ptp_mtpppc_disable()。启用时先调用 mlxsw_sp_parsing_depth_inc()，再配置 MTPPPC，失败则回退解析深度；禁用时清零时间戳类型后调用 mlxsw_sp_parsing_depth_dec()。拆分明确了启用、禁用和重配置流程，为后续错误处理提供清晰结构；除补齐 netdev_err() 换行外不改变硬件行为与性能。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15093842,
@@ -9759,13 +9854,15 @@
       "state": "accepted",
       "submitter": "Tobias Wiesing",
       "date": "2026-12-14T18:45:15",
-      "summary": "",
+      "summary": "新增 packetdrill 用例 tcp_ts_tsecr_reqsk_ack.pkt，构造启用 TCP_DEFER_ACCEPT 的请求套接字从 SYN_RECV 状态处理裸 ACK、keepalive 探测及回显时间戳数据的报文序列，验证响应 ACK 更新 TSval 后，后续数据可通过请求套接字的 TSecr 校验并使 accept() 正常完成；覆盖 IPv4、IPv4-mapped IPv6 和 IPv6，避免数据被丢弃并返回 EAGAIN。",
       "tags": [
-        "Socket"
+        "TCP/IP",
+        "Socket",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15090308,
@@ -9831,11 +9928,14 @@
       "state": "accepted",
       "submitter": "Felix Marti",
       "date": "2026-12-14T16:53:18",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "修改 net/mctp/test/utils.c 的 mctp_test_dst_setup() 与 net/mctp/test/route-test.c 的 mctp_test_route_gw_output()，将 __mctp_dev_get(dst.dev->dev) 替换为 mctp_dev_hold(dst.dev)，避免未持有 rcu_read_lock() 时 rcu_dereference_check() 报可疑 RCU 使用；测试夹具本已持有 mdev 引用故无需查表。ARM 上 PROVE_LOCKING 与 UML 上 KASAN+PROVE_LOCKING 下 95 个 MCTP KUnit 测试全部通过。",
+      "tags": [
+        "Linux内核网络",
+        "路由"
+      ],
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15089816,
@@ -9852,11 +9952,14 @@
       "state": "accepted",
       "submitter": "Felix Marti",
       "date": "2026-12-14T16:53:11",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "新增 net/mctp/test/device-test.c KUnit 套件，在 CONFIG_MCTP_TEST 下条件编译进 net/mctp/device.c 以直接调用 mctp_register_netdevice()；给新 MCTP netdev 使用 init_net 回环设备同名，使 register_netdevice() 返回 -EEXIST 且在 NETDEV_REGISTER 通知前失败，测试校验 dev->mctp_ptr 已清空、mctp_add_dev() 取得的 netdev 引用已释放；全程持 rtnl 锁以防名称或命名空间变化。",
+      "tags": [
+        "Linux内核网络",
+        "驱动"
+      ],
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15089814,

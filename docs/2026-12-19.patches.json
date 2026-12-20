@@ -1,12 +1,12 @@
 {
   "date": "2026-12-19",
-  "fetchedAt": "2026-12-21T03:46:55+0800",
+  "fetchedAt": "2026-12-21T07:02:55+0800",
   "totals": {
     "inReview": 210,
     "merged": 375,
     "rfc": 97,
-    "aiSummaries": 478,
-    "excerpts": 107
+    "aiSummaries": 519,
+    "excerpts": 66
   },
   "inReview": [
     {
@@ -287,13 +287,14 @@
       "state": "new",
       "submitter": "Ahmad Byagowi",
       "date": "2026-12-19T14:33:07",
-      "summary": "PTP pin verification started using the same SMA store as sysfs when PEROUT pin assignment was added. The PTP core's pincfg_mux serializes its pin requests, but sysfs does not take it. DPLL subsequently added direction and frequency operations that access the same state and registers. The MMIO spinlock protects individual writes, not a complete route change or a reader's view of direction and regis…",
+      "summary": "drivers/ptp/ptp_ocp.c 的 struct ptp_ocp 新增 struct mutex sma_lock，串行化 sysfs、PTP PEROUT pin 配置与 DPLL 方向/频率操作对共享 SMA 状态和寄存器的访问；ptp_ocp_sma_show() 等访问器改为持锁读取，MMIO 自旋锁仍留在寄存器访问层；mutex 在资源可用前初始化、在 DPLL/sysfs/PTP 回调移除后销毁。修复 1aa66a3a135a 与 09eeb3aecc6c 造成的锁缺失，仅用 out-of-tree 主机测试与模型寄存器验证，未在真实硬件上测试。",
       "tags": [
-        "路由"
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "medium",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15111562,
@@ -334,15 +335,14 @@
       "state": "rfc",
       "submitter": "Gleb Pesin",
       "date": "2026-12-19T12:29:34",
-      "summary": "From: Gleb Pesin <dormancygrace@gmail.com> Add the bridged source address regression to nft_flowtable.sh. Route a TCP stream through two bridges and change one bridge address while the connection is offloaded. Update the peer neighbour entry, then check the Ethernet source address at the receiver and the forwarding counter on the router. Both directions use direct transmit so a cached dst in the o…",
+      "summary": "在 tools/testing/selftests/net/netfilter/nft_flowtable.sh 新增 test_bridge_source_mac() 回归用例：TCP 流经两个网桥，连接处于 flowtable 卸载状态时修改其中一个网桥地址并同步更新对端邻居项，随后校验接收端看到的以太网源地址与路由器上的转发计数；两个方向都使用 direct transmit，避免对向缓存 dst 掩盖缺陷。未打补丁时旧源地址计数持续增长，打补丁后旧计数停止而新地址计数增长，且不依赖 conntrack 用户态组件。",
       "tags": [
-        "TCP/IP",
         "Netfilter",
-        "路由"
+        "网桥"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15111557,
@@ -359,15 +359,15 @@
       "state": "rfc",
       "submitter": "Gleb Pesin",
       "date": "2026-12-19T12:29:33",
-      "summary": "From: Gleb Pesin <dormancygrace@gmail.com> Direct transmit caches the source address when resolving the forwarding path. Hardware offload uses the same address for its rewrite actions. A busy flow can keep using a bridge's old address after the peer updates its neighbour entry. Record the first Ethernet device in the forwarding path and its ifindex for each direct transmit direction. Reject paths…",
+      "summary": "netfilter flowtable 中 struct flow_offload 增加 src_ifindex[FLOW_OFFLOAD_DIR_MAX] 与 src_genid 字段，struct nf_flow_route 的 hw_ifindex 更名为 src_ifindex；struct net 新增 atomic_t flow_src_genid，由 netdev notifier 在网口改地址或注销时递增。解析路由前及每轮 GC 采样该 generation，一旦不一致则在 RCU 下检查两个 direct 方向源设备并拆除过期 flow，非 direct 流与 generation 未变者跳过设备查找。修复 7a27f6ab4135 引入的陈旧源 MAC 问题，WE826-T2 IPv4/IPv6 转发检查通过。",
       "tags": [
         "Netfilter",
-        "路由",
-        "网桥"
+        "网桥",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 5,
+      "summarySource": "ai"
     },
     {
       "id": 15111543,
@@ -408,13 +408,15 @@
       "state": "new",
       "submitter": "Gleb Pesin",
       "date": "2026-12-19T12:05:17",
-      "summary": "From: Gleb Pesin <dormancygrace@gmail.com> A reset can stop one MAC while another still owns the shared DMA rings. If the stopped MAC fails to reopen, mtk_poll_tx() can wake its queue from a completion on the other MAC. The core closes the failed MAC shortly afterwards, but TX and XDP redirect can run before that close. The failed MAC must not submit through its former ring ownership. Set and clea…",
+      "summary": "drivers/net/ethernet/mediatek/mtk_eth_soc.c 引入 per-MAC dma_user 标志，在 page_lock 保护下设置与清除；mtk_start_xmit() 与 mtk_xdp_submit_frame() 取锁后检查 dma_user，失去 DMA 归属的 MAC 不再触碰共享 TX ring 描述符并直接释放 sk_buff/xdp_frame；mtk_queue_stopped() 与 mtk_wake_queue() 跳过无 dma_user 的 MAC，防止唤醒非拥有者队列并误报活动环满。修复多 MAC NETSYS v2/v3 复位时半开 TX，KUnit 用合成空 DMA ring 覆盖两条 TX 路径并在 QEMU lockdep 下运行，板测仅用单 MAC 的 MT7620 WE826-T2。",
       "tags": [
-        "XDP"
+        "驱动",
+        "XDP",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 5,
+      "summarySource": "ai"
     },
     {
       "id": 15111528,
@@ -456,13 +458,15 @@
       "state": "new",
       "submitter": "Gleb Pesin",
       "date": "2026-12-19T12:05:15",
-      "summary": "From: Gleb Pesin <dormancygrace@gmail.com> The page pool is shared by the MACs. mtk_xdp_setup() stops and reopens one MAC when enabling or disabling XDP because the pool DMA direction depends on the presence of a program. If reopen fails, IFF_UP remains set while that MAC has no DMA ownership. A sibling MAC can keep the shared ring alive and wake that port's TX queue. If the last MAC later closes,…",
+      "summary": "mtk_eth_soc 将 NETSYS v2/v3 的 page_pool 固定为 DMA_BIDIRECTIONAL，mtk_xdp_setup() 改用 RCU 替换 bpf_prog，不再停启或重开 MAC；无 page_pool 或启用 HWLRO 时拒绝原生 XDP，程序分离可在 MTU/HWLRO 变化后完成，修复 IFF_UP 残留与共享环释放后重定向的 UAF。QEMU 双 MAC 验证无停启，但未在真实硬件验证双向 DMA 性能。",
       "tags": [
-        "XDP"
+        "XDP",
+        "驱动",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15111527,
@@ -553,14 +557,15 @@
       "state": "new",
       "submitter": "Gleb Pesin",
       "date": "2026-12-19T12:05:11",
-      "summary": "From: Gleb Pesin <dormancygrace@gmail.com> During reset, mtk_pending_work() stops the running MACs directly, leaving IFF_UP set. When a reopen fails, dev_close() calls ndo_stop again. A second stop can underflow dma_refcnt or stop the shared engine underneath another MAC that has already reopened. Record each MAC's reference after the last fallible step of open. Check it before stopping phylink or…",
+      "summary": "drivers/net/ethernet/mediatek/mtk_eth_soc.c 在 mtk_open() 获取 eth->dma_refcnt 后设置 mac->dma_user，并在 mtk_stop() 中先检查该标志，重复停止时直接返回，避免二次 stop 导致 dma_refcnt 下溢或误停已重开的共享 DMA 引擎。mtk_eth_soc.h 为 struct mtk_eth_mac 增加 DMA 所有权状态；该机制可防止失败 reopen 或驱动移除时误停其他 MAC，并保留其 NAPI。补丁未提供具体测试数据或性能 benchmark。",
       "tags": [
-        "XDP",
-        "驱动"
+        "Linux内核网络",
+        "驱动",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15111530,
@@ -1579,13 +1584,15 @@
       "state": "changes-requested",
       "submitter": "Graeme Smecher",
       "date": "2026-12-18T20:30:02",
-      "summary": "On zero-copy XDP_TX, xdp_convert_buff_to_frame() copies the XSK buff into a new page and releases the buff. The copy is leaked if the frame can't be queued. Free it. Compile-tested only. Fixes: 7a64bb388df3 (\"net: ti: icssg-prueth: Add AF_XDP zero copy for RX\") Cc: stable@vger.kernel.org Signed-off-by: Graeme Smecher <gsmecher@t0.technology> ---",
+      "summary": "drivers/net/ethernet/ti/icssg/icssg_common.c 的 emac_run_xdp() 在 ICSSG_XDP_CONSUMED 失败路径中新增 frame 释放逻辑：当 xdpf->mem_type 为 MEM_TYPE_PAGE_ORDER0 时调用 xdp_return_frame(xdpf)，释放零拷贝 XDP 转换产生的页面副本，避免发送失败导致内存泄漏；页面类型为其他值时不释放。该修复仅完成编译测试，正文未提供运行时验证或性能数据。",
       "tags": [
-        "XDP"
+        "XDP",
+        "驱动",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15109715,
@@ -2526,11 +2533,14 @@
       "state": "rfc",
       "submitter": "Christian Brauner",
       "date": "2026-12-18T19:17:02",
-      "summary": "Nothing sleeps with the pipe lock held anymore. But one lock hold can still copy as much as the pipe holds. A read() or a vmsplice() to memory copies whatever is in the pipe and a write() that fits copies all of its pages. For a pipe of the default size that is 64 KiB. For the biggest pipe an unprivileged user can have it is 1 MiB and for the biggest ring it is 256 MiB. All other tasks that want t…",
-      "tags": [],
+      "summary": "改动位于 fs/pipe.c 的匿名管道读写路径，通过 PIPE_HOLD_BYTES 限制单次持锁复制量，并让 read、vmsplice 和 write 在认领或预留缓冲区后无锁复制、随后统一提交，以缩短管道自旋锁临界区。内容属于 IPC 文件系统，不涉及 TCP/IP、eBPF、XDP、Netfilter 或网络驱动。",
+      "tags": [
+        "包处理",
+        "性能"
+      ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15109371,
@@ -3206,11 +3216,14 @@
       "state": "rfc",
       "submitter": "Christian Brauner",
       "date": "2026-12-18T19:16:33",
-      "summary": "Consumers check !pipe_is_empty() to find out whether a pipe has data for them. Add pipe_has_data() for that, for fs/ only, and use it where a consumer waits for data. tee() and splice() between two pipes only wait for an empty pipe to fill. They look at the data once they hold the locks of both pipes. EOF is still an empty pipe without writers. This will be used in later patches for buffers that a…",
-      "tags": [],
+      "summary": "在 fs/pipe.h 新增内联函数 pipe_has_data()，基于 pipe_is_empty_lockless() 判断管道中是否含可取出的数据；fs/pipe.c 的 anon_pipe_read() 把 !pipe_is_empty(pipe) 改为 !pipe_has_data(pipe)，fs/splice.c 中 tee() 与 splice() 等待数据处同样改用该 helper。EOF 仍被视作无写者的空管道，功能等价，为后续“仅单一消费者可用的 buffer”语义铺路。",
+      "tags": [
+        "性能",
+        "Socket"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15109340,
@@ -3227,11 +3240,14 @@
       "state": "rfc",
       "submitter": "Christian Brauner",
       "date": "2026-12-18T19:16:32",
-      "summary": "A splice() from a file into a pipe reads into the private pipe of the task and moves the buffers over when it has the pipe locked again. Moving the buffers over looks at all of them once more. We don't need that if the pipe is empty which it is whenever a task fills a pipe from a file and empties it again before the next splice(). Instead, let the read fill the slots that the buffers are going to…",
-      "tags": [],
+      "summary": "fs/splice.c 的 splice_private_to_pipe() 在目标管道为空、head==tail 且两管道 ring_size 相同时，用 swap(opipe->bufs, pipe->bufs) 交换环形数组，取代逐个复制 pipe_buffer 并清零 buf->ops 的搬运；否则保留原路径。逐 buffer 搬运约 35 条指令，在 Graviton3 上使文件经管道到 /dev/null 的 splice 回退 4-6%、sendfile() 入管道与经管道读文件回退 4%，改为交换后回退消失。交换后 ring 的 memcg 归属可能改变，需在管道关闭或任务退出时释放。",
+      "tags": [
+        "性能",
+        "Socket"
+      ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15109341,
@@ -3248,13 +3264,15 @@
       "state": "rfc",
       "submitter": "Christian Brauner",
       "date": "2026-12-18T19:16:31",
-      "summary": "splice() and sendfile() from a file into a pipe call ->splice_read() with the pipe locked since commit 8924feff66f3 (\"splice: lift pipe_lock out of splice_to_pipe()\") made the pipe lock the outermost lock. A socket, a tty or /dev/fuse waits there for as long as it likes and a read from a file on FUSE or NFS for as long as the server likes. This is a reader of the pipe behind a splice() from a FUSE…",
+      "summary": "fs/splice.c 的 splice_file_to_pipe() 改为先在任务私有管道中读取文件、再把 buffer 搬到目标管道，避免持管道锁等待 socket/tty/FUSE/NFS 的 splice_read()。新增 splice_reads_fragments() 检查 sock->ops->splice_read 是否存在，以区分产出分片而非页的协议（如 tcp_splice_read 与 SMC），并用 splice_read_slots() 计算所需槽位；解除持锁等待可避免阻塞管道读者与写者（调用栈含 sk_wait_data、tcp_splice_read）。",
       "tags": [
-        "Socket"
+        "Socket",
+        "TCP/IP",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "medium",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15109339,
@@ -3934,13 +3952,14 @@
       "state": "rfc",
       "submitter": "Christian Brauner",
       "date": "2026-12-18T19:16:02",
-      "summary": "When the data in the receive buffer is wrapped around its end smc_rx_recvmsg() reads it in two chunks. If the second chunk fails it returns early. read_done counts the first chunk at that point but conn->bytes_to_rcv isn't reduced by it. For a splice() the second chunk fails if the pipe only has space for one buffer. The first chunk is in the pipe and conn->splice_pending counts it so the next rea…",
+      "summary": "net/smc/smc_rx.c 的 smc_rx_recvmsg() 在接收缓冲区数据环绕到末尾需读两段时，若第二段失败（pipe 空间不足或用户拷贝 fault），此前 read_done 已计入第一段 chunk 但未扣减 conn->bytes_to_rcv。现在于 rc<0 且 chunk 有效分支中执行 copylen -= chunk_len 并 break，使 bytes_to_rcv 与消费游标一致，避免 splice() 越过接收缓冲区尾部或 recv() 重复返回第一段数据，与发送侧 commit c0703534b223 的处理对称。",
       "tags": [
-        "Socket"
+        "TCP/IP",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15109135,
@@ -4672,14 +4691,14 @@
       "state": "new",
       "submitter": "Dickson Wu",
       "date": "2026-12-18T17:56:28",
-      "summary": "From: Dickson Wu <dickson.wu@certik.com> In txtime-assist mode, find_entry_to_transmit() compares a packet's transmission time with the configured entry interval. A cycle can end an entry earlier, leaving a window shorter than the packet. The function still selects that entry, and get_packet_txtime() retries one cycle at a time while holding the qdisc lock. It never finds a window that fits. The s…",
+      "summary": "net/sched/sch_taprio.c 修正 txtime-assist 模式 find_entry_to_transmit() 的窗口搜索：get_cycle_time_elapsed() 由 s32 改为 s64 并使用 div64_s64_rem()，负值回绕加 cycle_time，使周期边界与可用窗口计算准确；不再选中恰好起始于周期末的 entry，改为在周期边界停止搜索；报文时长由调用方统一传入，避免链路速率变化时搜索与重试不一致；oper→admin 转换时支持把 oper 周期延长至 admin base 的有限次搜索，minimum_time 越过 admin base 则切换 admin 调度表，无法匹配的报文走既有 drop 路径。",
       "tags": [
         "包处理",
         "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15108810,
@@ -4721,11 +4740,14 @@
       "state": "changes-requested",
       "submitter": "Roi L",
       "date": "2026-12-18T16:52:55",
-      "summary": "Actually use eth_mac_addr as it's a wraparound of both operations of checking the address via eth_prepare_mac_addr_change and setting the hardware address via eth_commit_mac_addr_change. Signed-off-by: Roi L <roeilev321_@outlook.com> ---",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "drivers/net/ethernet/microchip/enc28j60.c 的 enc28j60_set_mac_address() 删除手写的 netif_running() 检查、is_valid_ether_addr() 校验与 eth_hw_addr_set() 调用，改用通用封装 eth_mac_addr(dev, addr)，由其内部完成 eth_prepare_mac_addr_change() 的地址合法性检查与 eth_commit_mac_addr_change() 的写回并统一返回错误码，随后仍调用 enc28j60_set_hw_macaddr() 将新 MAC 写入硬件寄存器。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15108671,
@@ -5076,11 +5098,15 @@
       "state": "accepted",
       "submitter": "Kyle Stanfield",
       "date": "2026-12-19T22:13:29",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 CONFIG_RUST_PHYLIB_ABSTRACTIONS 构建下，为 rust/kernel/net/phy.rs 与 phy/reg.rs 中 18 个仅封装 C phylib/mdiobus 调用的薄包装方法（Device::read_paged、resolve_aneg_linkmode、genphy_soft_reset、init_hw、start_aneg、genphy_suspend/resume、genphy_update_link、genphy_read_lpa/read_abilities、Registration::drop、C22/C45 的 read/write/read_status）加 #[inline]，使其在 vmlinux 中不再生成 T 符号，调用方直接调用 C 函数，减小镜像体积与跨 crate 元数据开销。",
+      "tags": [
+        "驱动",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15111576,
@@ -5097,11 +5123,15 @@
       "state": "accepted",
       "submitter": "David Heidelberg",
       "date": "2026-12-19T13:17:45",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "NFC 合并请求包含多项修复：nfc: llcp 将 getsockopt 改写为 getsockopt_iter 并把选项值局部变量加宽为 u32；nfc: nfcmrvl 在 USB TX 提交失败时释放 skb 并修正 tx_in_flight 计数；NFC digital 内核修复 Type 1 Tag 发现后的目标内存泄漏；nfc: st-nci 改用 print_hex_dump_debug() 输出 NDLC_DUMP_SKB；s3fwrn5 I2C 驱动与 DT 绑定新增可选 pvdd-supply；trf7970a 清理冗余 dev_err() 并修正 i2c 注释拼写。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15110588,
@@ -5241,13 +5271,15 @@
       "state": "accepted",
       "submitter": "Pablo Neira Ayuso",
       "date": "2026-12-19T01:04:35",
-      "summary": "",
+      "summary": "nf_flow_offload_gc_step() 重构 nf_flow_table_core.c 的 flow GC 判定：先用 test_bit(NF_FLOW_TEARDOWN, &flow->flags) 读取 teardown 状态，仅在 !teardown 时才执行 nf_flow_has_expired()、nf_ct_is_dying()、两方向 nf_flow_dst_check() 与 nf_flow_custom_gc() 检查并调用 nf_flow_table_extend_ct_timeout()；处于 teardown 的流直接跳过后续判定，避免对即将销毁的流做无用 dst 路由检查与 conntrack 超时续期，减少 GC 路径开销。",
       "tags": [
-        "Netfilter"
+        "Netfilter",
+        "性能",
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15110581,
@@ -5288,13 +5320,14 @@
       "state": "accepted",
       "submitter": "Pablo Neira Ayuso",
       "date": "2026-12-19T01:04:33",
-      "summary": "",
+      "summary": "nf_conntrack_common.h 的 IPS_UNCHANGEABLE_MASK 新增 IPS_HELPER 位，禁止用户空间经 ctnetlink_update_status()（nfnetlink_queue NFQA_CT / nfqnl_ct_parse()）清除该标志。此前清零会使 nf_ct_help_gc() 与 gc_worker 跳过该条目，过期 expectation 持续挂哈希并计入 expect_count，达到 nf_ct_expect_max 时 __nf_ct_expect_check() 仅返回 -EMFILE。副作用是用户空间置位也被忽略，__nf_ct_try_assign_helper() 与 nft_ct_helper_obj_eval() 不再被绕过，注释同步更新。",
       "tags": [
-        "Netfilter"
+        "Netfilter",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15110576,
@@ -5458,13 +5491,14 @@
       "state": "accepted",
       "submitter": "Pablo Neira Ayuso",
       "date": "2026-12-19T01:04:26",
-      "summary": "",
+      "summary": "netfilter 批量更新共 14 项：修复 nf_conntrack_buckets sysctl 处理器竞态，sysctl 数据竞争改用 WRITE_ONCE/READ_ONCE 标注，netlink dump 端口过滤支持 SCTP，teardown 流不再调度 hw stats 获取，移除 NF_FLOW_HW_DYING 改用通用 PENDING 位，IPS_HELPER 经 ctnetlink 变为不可更改，flowtable GC 跳过 teardown 流检查，nftables 表达式链优先级校验用于 nft_ct zone 校验，ipset hashsize 在 rhashtable 转换后限为 2^30，flowtable tx 路径合并设备查找并改用 DEBUG_NET_WARN_ON_ONCE。",
       "tags": [
-        "Netfilter"
+        "Netfilter",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 5,
+      "summarySource": "ai"
     },
     {
       "id": 15109823,
@@ -5481,13 +5515,14 @@
       "state": "accepted",
       "submitter": "langston@galois.com",
       "date": "2026-12-18T21:29:24",
-      "summary": "",
+      "summary": "在 __bpf_prog_select_runtime() 中按后端预留尾调用栈帧：解释器使用 MAX_BPF_STACK，不支持子程序尾调用的 JIT 再为 may_goto 预留8字节、为内联 bpf_loop() 预留24字节；ppc32、mips、riscv32因使用独立帧仅多留32字节。修复目标复用调用者帧导致的KASAN越界写及JIT回退解释器时的帧不足。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15109089,
@@ -5504,13 +5539,14 @@
       "state": "accepted",
       "submitter": "Vineet Gupta",
       "date": "2026-12-18T19:07:37",
-      "summary": "",
+      "summary": "为BPF验证器新增tracepoint上下文负偏移测试，将偏移放在load指令而非r1指针中，分别验证-8处8字节读取和-612处4字节读取均被tp_prog_is_valid_access()拒绝。测试覆盖__check_ptr_off_reg()不检查该类偏移的路径，防止程序读取无效的tracepoint上下文。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15109088,
@@ -5919,13 +5955,15 @@
       "state": "accepted",
       "submitter": "Quan Sun",
       "date": "2026-12-18T10:50:20",
-      "summary": "",
+      "summary": "在bpf_lsm_proto.c覆盖弱BPF LSM桩函数，并以__nullable标记IPC控制、task_kill、socket_getpeersec_dgram等可为NULL的参数，BTF因而向验证器传播可空属性。配套verifier_lsm测试确认IPC权限及task_kill凭据未经判空即访问时会被拒绝，避免BPF程序解引用实际为空的指针。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Socket",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15106709,
@@ -6041,13 +6079,15 @@
       "state": "accepted",
       "submitter": "Lorenzo Bianconi",
       "date": "2026-12-18T10:05:38",
-      "summary": "",
+      "summary": "删除stmmac_rx_vlan()的软件VLAN标签剥离路径，让stmmac_has_ip_ethertype()在RX阶段依skb_mac_offset()遍历单层载荷VLAN，并按stmmac_rx_8021q_offload()能力确定校验和信任边界。改动利用已有的非硬件加速VLAN GRO支持，移除冗余回退，同时保持TX及硬件RX VLAN offload行为正确。",
       "tags": [
-        "网桥"
+        "驱动",
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15106505,
@@ -6112,11 +6152,15 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-18T10:02:27",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "为kvaser_usb_hydra_wait_cmd()和kvaser_usb_hydra_read_bulk_callback()增加接收侧长度校验：CMD_EXTENDED限于8..128字节，并按处理函数检查最小长度；不完整头返回-EAGAIN待重组，非法长度返回-EINVAL。修复恶意设备在3072字节传输末尾造成2字节KASAN slab越界读，以及len=0导致单核死循环。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15106635,
@@ -6280,11 +6324,14 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-18T10:02:20",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "新增spacemit_k1_devtype_data及对应OF compatible，使FLEXCAN驱动在SpacemiT K1上启用FD、ECC、RX mailbox等quirks。probe时按K1绑定请求可选reset GPIO，在访问CAN寄存器前解除APBC_CAN_CLK_RST，确保寄存器接口与协议引擎退出上电复位，同时兼容无复位线平台。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15106633,
@@ -6959,11 +7006,14 @@
       "state": "accepted",
       "submitter": "Michael Chan",
       "date": "2026-12-18T04:16:33",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "bnxt_en 驱动新增 bp->irq_tbl_lock 互斥锁，将 bnxt_init_int_mode()、bnxt_clear_int_mode()、bnxt_change_msix() 对 bp->irq_tbl 及 MSIX vector 的写入纳入保护；bnxt_fill_msix_vecs() 获取该锁并检查 irq_tbl 为 NULL，避免 bnxt_ulp_start() 路径的无锁读取竞态和空指针解引用。向量缺失时 ULP 保持停止，待固件复位或 devlink reload 恢复；bnxt_init_int_mode() 发现旧表残留时直接报错，注册和注销时清除 BNXT_EN_FLAG_ULP_STOPPED。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15104798,
@@ -7077,13 +7127,15 @@
       "state": "accepted",
       "submitter": "Jiayuan Chen",
       "date": "2026-12-17T22:51:01",
-      "summary": "",
+      "summary": "tools/bpf/bpftool/struct_ops.c 新增 cgroup_attach 表，遍历 BPF link 并按 map_id 关联 cgroup_id，使 struct_ops show 可显示各 map 所属 cgroup，JSON 输出新增 cgroup_ids，解决 bpf_tcp_ops 与全局 map 无法区分的问题。示例中 map 26、27 均列出 cgroup_id 2698，可由该 inode 定位 /sys/fs/cgroup/demo，提升 BPF TCP 运维可观测性。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "TCP/IP",
+        "容器网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15104606,
@@ -7173,11 +7225,14 @@
       "state": "accepted",
       "submitter": "Bilal Yazıcıoğlu",
       "date": "2026-12-17T16:05:00",
-      "summary": "",
-      "tags": [],
+      "summary": "改动位于 NFC 的 Marvell USB 驱动，不属于 Linux 网络子系统。nfcmrvl_usb_nci_send() 在 usb_submit_urb() 失败时新增基于 txlock 的 tx_in_flight--，避免发送计数无法回收而持续阻止 runtime suspend。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15103012,
@@ -8549,13 +8604,15 @@
       "state": "accepted",
       "submitter": "Eric Dumazet",
       "date": "2026-12-16T12:36:15",
-      "summary": "",
+      "summary": "在 net/ipv4/tcp_input.c 中，tcp_rcvbuf_grow() 使用 tcp_sock 的 tp->rcvq_space.space（oldval）作除数；TCP_REPAIR_WINDOW 将 rcv_wnd 设为 0 时该值可能为零。代码新增零值分支，直接按 rcvwin 翻倍计算 grow，避免 recvmsg() 及 softirq 中 tcp_data_queue_ofo() 触发除零崩溃。复现器需 CAP_NET_ADMIN 并发送、读取 48000 字节，未修复内核首次 read 即崩溃，修复后可完成。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "Socket",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15097308,
@@ -9684,11 +9741,15 @@
       "state": "accepted",
       "submitter": "Hemendra M. Naik",
       "date": "2026-12-15T18:54:34",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 tc.yaml 中新增 tc-fq-pie-cl-stats Netlink 结构，定义 fq_pie 逐流 class 统计的 prob、delay、deficit、avg-dq-rate 和 dq-rate-estimating 字段及类型；扩展 tc-fq-pie-xstats，在九个遗留 __u32 qdisc 计数器之后加入类型判别符和 class_stats 字段，并明确延迟为微秒、平均队列速率为字节/秒。该变更规范用户态解析接口，避免逐流统计字段错位。",
+      "tags": [
+        "包处理",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15094174,
@@ -9873,11 +9934,14 @@
       "state": "accepted",
       "submitter": "Petr Machata",
       "date": "2026-12-15T16:54:52",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "重构 Mellanox Spectrum 的 PTP 入口时间戳配置路径：从 mlxsw_sp1_ptp_mtpppc_update() 拆出 mlxsw_sp1_ptp_mtpppc_enable() 与 mlxsw_sp1_ptp_mtpppc_disable()。启用时先调用 mlxsw_sp_parsing_depth_inc()，再配置 MTPPPC，失败则回退解析深度；禁用时清零时间戳类型后调用 mlxsw_sp_parsing_depth_dec()。拆分明确了启用、禁用和重配置流程，为后续错误处理提供清晰结构；除补齐 netdev_err() 换行外不改变硬件行为与性能。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15093842,
@@ -12282,13 +12346,15 @@
       "state": "accepted",
       "submitter": "Tobias Wiesing",
       "date": "2026-12-14T18:45:15",
-      "summary": "",
+      "summary": "新增 packetdrill 用例 tcp_ts_tsecr_reqsk_ack.pkt，构造启用 TCP_DEFER_ACCEPT 的请求套接字从 SYN_RECV 状态处理裸 ACK、keepalive 探测及回显时间戳数据的报文序列，验证响应 ACK 更新 TSval 后，后续数据可通过请求套接字的 TSecr 校验并使 accept() 正常完成；覆盖 IPv4、IPv4-mapped IPv6 和 IPv6，避免数据被丢弃并返回 EAGAIN。",
       "tags": [
-        "Socket"
+        "TCP/IP",
+        "Socket",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15090308,
@@ -12354,11 +12420,14 @@
       "state": "accepted",
       "submitter": "Felix Marti",
       "date": "2026-12-14T16:53:18",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "修改 net/mctp/test/utils.c 的 mctp_test_dst_setup() 与 net/mctp/test/route-test.c 的 mctp_test_route_gw_output()，将 __mctp_dev_get(dst.dev->dev) 替换为 mctp_dev_hold(dst.dev)，避免未持有 rcu_read_lock() 时 rcu_dereference_check() 报可疑 RCU 使用；测试夹具本已持有 mdev 引用故无需查表。ARM 上 PROVE_LOCKING 与 UML 上 KASAN+PROVE_LOCKING 下 95 个 MCTP KUnit 测试全部通过。",
+      "tags": [
+        "Linux内核网络",
+        "路由"
+      ],
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15089816,
@@ -12375,11 +12444,14 @@
       "state": "accepted",
       "submitter": "Felix Marti",
       "date": "2026-12-14T16:53:11",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "新增 net/mctp/test/device-test.c KUnit 套件，在 CONFIG_MCTP_TEST 下条件编译进 net/mctp/device.c 以直接调用 mctp_register_netdevice()；给新 MCTP netdev 使用 init_net 回环设备同名，使 register_netdevice() 返回 -EEXIST 且在 NETDEV_REGISTER 通知前失败，测试校验 dev->mctp_ptr 已清空、mctp_add_dev() 取得的 netdev 引用已释放；全程持 rtnl 锁以防名称或命名空间变化。",
+      "tags": [
+        "Linux内核网络",
+        "驱动"
+      ],
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15089814,
@@ -12540,11 +12612,15 @@
       "state": "accepted",
       "submitter": "Björn Töpel",
       "date": "2026-12-14T13:34:39",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "bnxt_queue_start()新增对BNXT_FLAG_AGG_RINGS的判断，仅在设备使用聚合环时调用bnxt_hwrm_rx_agg_ring_alloc()，避免为未预留内存的RX聚合环提交失效DMA地址和长度，防止固件请求累积失败后引发IRQ初始化及网卡打开失败；bnxt_queue_stop()仍只释放已分配环。BCM57504原测试中75次RX队列重启后XDP attach失败，修复后300次重启及12轮attach/detach均通过。",
+      "tags": [
+        "驱动",
+        "XDP",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15089108,
@@ -12561,13 +12637,15 @@
       "state": "accepted",
       "submitter": "Björn Töpel",
       "date": "2026-12-14T13:34:38",
-      "summary": "",
+      "summary": "bnxt_en 驱动在 bnxt_tx_queue_stop() 释放 TX ring 时，改为向 bnxt_free_one_tx_ring_skbs() 传入真实 ring 索引，仅对协议栈 ring 调用 netdev_tx_reset_queue() 重置 BQL，跳过没有 TX 队列的 XDP ring。这样避免 TPH 重启 RX NAPI 时误重置仍在发送的 TX 队列 0，防止 dql_completed() 触发 kernel BUG；BCM57504 上连续 200 次重启均正常。",
       "tags": [
-        "XDP"
+        "驱动",
+        "XDP",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15088578,
@@ -13064,13 +13142,14 @@
       "state": "accepted",
       "submitter": "Dave Seddon",
       "date": "2026-12-13T23:05:23",
-      "summary": "",
+      "summary": "改动位于 iproute2 用户态的 ip/xfrm_state.c，并非 Linux 内核代码。xfrm_state_modify() 在 output_mark.m 非零时也附加 XFRMA_OUTPUT_MARK，使 output-mark 0 mask 0xff 能向内核传递零值及掩码；无掩码或掩码为 0 时仍不发送该属性。",
       "tags": [
-        "TCP/IP"
+        "Linux内核网络",
+        "路由"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15087111,
@@ -13370,13 +13449,14 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-13T22:31:23",
-      "summary": "",
+      "summary": "在 tools/testing/selftests/bpf/prog_tests/fmodret_retval.c 与 test_kmods/bpf_testmod_retval.c 中新增 bpf_testmod_retval_* 测试函数，覆盖 teardown 命名、无符号返回类型、分支后 WARN 失败路径及通用 errno，并通过期望返回值表验证函数返回值修饰规则，同时加入必须保留原标签的反例，防止误改写返回值。补丁正文未提供 benchmark 或性能数据，影响集中于 BPF 验证正确性。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15087068,
@@ -13652,13 +13732,14 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-13T22:31:10",
-      "summary": "",
+      "summary": "修改 tools/bpf/resolve_btfids 的 fmodret 分析逻辑：新增 retval.trap_or_retry 状态，在 check_call_site() 中识别调用者对失败执行 WARN_ON、BUG_ON 或重试的情况，并解除被调用函数的“不可失败”标签，同时补足 errno 及变量比较形式的漏判。该机制可避免 rawv6_push_pending_frames() 触发 BUG 或 cgroup_destroy_root() 错误重绑与泄漏；x86-64 clang 下从 18947 个标签中移除 125 个。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "medium",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15087056,
@@ -13844,13 +13925,15 @@
       "state": "accepted",
       "submitter": "valentin",
       "date": "2026-12-13T21:57:08",
-      "summary": "",
+      "summary": "drivers/net/netkit.c 的 netkit_release_all() 移除 netkit_entry_sync() 等待，避免每个含 eBPF 程序的 netkit 设备额外等待 grace period。netkit_del_link() 已清除两端 peer 指针，netkit_xmit() 仅找到 peer 后才执行程序，且 unregister_netdevice_many_notify() 已预先 synchronize_net()，因此无需再次同步。删除 1000 对设备仍约需 0.38 秒，但忙 CPU 的 IPI 从 1012 次降至 12 次。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "驱动",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15086988,
@@ -13939,13 +14022,14 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-13T18:40:17",
-      "summary": "",
+      "summary": "改动位于 iproute2 用户态的 libmnl、devlink 和 vdpa 代码，并非 Linux 内核网络子系统。mnlu_gen_socket_open() 改为直接传播错误码，mnlu_socket_recv_run() 在回调失败且未设置 errno 时写入 EPROTO，避免调用者把已关闭套接字及已释放缓冲区误当作成功初始化。",
       "tags": [
-        "Socket"
+        "驱动",
+        "虚拟化"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15086598,
