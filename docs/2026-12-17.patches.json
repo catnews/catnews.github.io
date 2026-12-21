@@ -1,12 +1,12 @@
 {
   "date": "2026-12-17",
-  "fetchedAt": "2026-12-21T07:02:55+0800",
+  "fetchedAt": "2026-12-21T19:30:36+0800",
   "totals": {
     "inReview": 227,
     "merged": 442,
     "rfc": 35,
-    "aiSummaries": 524,
-    "excerpts": 145
+    "aiSummaries": 542,
+    "excerpts": 127
   },
   "inReview": [
     {
@@ -2793,7 +2793,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Poil Zero",
+      "submitter": "Shengqiang Zeng",
       "date": "2026-12-17T07:40:28",
       "summary": "drivers/net/phy/qt2025.rs 的 probe() 调整 QT2025 PHY 初始化顺序：在首次 MDIO 写寄存器、启动 8051 MCU 前先调用 Firmware::request() 获取 qt2025-2.0.3.3.fw，并检查固件大小不超过 24 KiB（SZ_16K+SZ_8K），缺失或过大分别返回错误，避免 probe 失败后 MCU 仍从 boot ROM 运行并留下不完整配置；成功初始化路径保持不变。",
       "tags": [
@@ -2891,7 +2891,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Guo Zihao",
       "date": "2026-12-17T07:21:18",
       "summary": "在 drivers/net/ethernet/alacritech/slicoss.c 的 slic_next_compl_idx() 中，解析状态描述符 stat->hnd 得到的发送完成索引此前仅排除零值，其他值可越过 txq->txbuffs[] 的 SLIC_NUM_TX_DESCS 边界。新增 idx >= SLIC_NUM_TX_DESCS 检查，将其标记为 SLIC_INVALID_STAT_DESC_IDX，避免 slic_xmit_complete() 对越界项执行 DMA 地址解映射并释放 skb，消除堆越界读取风险。ASan 已复现 hnd=0x101 访问 txbuffs[256]、越过 10240 字节区域的错误。",
@@ -3456,7 +3456,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Dickson Wu",
       "date": "2026-12-17T04:53:48",
       "summary": "From: Dickson Wu <dickson.wu@certik.com> MSG_PEEK can retain decrypted records on rx_list after TLS frees their ciphertext skbs. Without a socket owner, this cleartext counts against neither receive memory nor the socket's associated memory cgroup, so a large peek can keep reopening TCP's window while memory grows. Charge retained skbs and limit normal rx_list charges to sk_rcvbuf. Allow one force…",
@@ -8790,13 +8790,14 @@
       "state": "accepted",
       "submitter": "Maxime Chevallier",
       "date": "2026-12-16T15:11:01",
-      "summary": "",
+      "summary": "在 tools/testing/selftests/net/bpf.mk 的 get_sys_includes 中新增 MIPS 宏探测与参数生成，通过正则提取 MIPSEL/MIPSEB、指针及 long 大小、SIM 和 ABI 定义并以 -D 传给编译器，避免 nk_forward.bpf.c 等网络 BPF 自测因缺少 __MIPSEB__ 或 __MIPSEL__ 而编译失败；改动仅涉及测试构建，不改变内核运行时代码或网络数据路径。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15097764,
@@ -9033,13 +9034,14 @@
       "state": "accepted",
       "submitter": "Anton Protopopov",
       "date": "2026-12-16T12:06:02",
-      "summary": "",
+      "summary": "新增 btf_dedup_split.c 的 test_split_funcs()，基于 struct btf、btf__new_empty_split() 与 btf__dedup() 构造基础及拆分 BTF，通过 btf__add_func_proto()、btf__add_func_param()、btf__add_func() 注入函数。测试设置 btf_dedup_opts.merge_base_funcs=true，验证拆分 BTF 中与基础 BTF 相同的 FUNC 被保留、内部重复 FUNC 被合并，并可合并回基础 BTF，覆盖 BTF 函数去重逻辑的正确性；正文未提供性能数据。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15097307,
@@ -9707,13 +9709,15 @@
       "state": "accepted",
       "submitter": "Mohsin Bashir",
       "date": "2026-12-15T23:41:35",
-      "summary": "",
+      "summary": "在 drv-net 自测脚本 tc_flower_police.py 中新增 police_with_ntuple 用例，将同一流量的 ntuple 分类规则与 policer 组合，验证两种安装顺序下流量均受速率限制并进入 ntuple 队列；还覆盖设备不支持 ntuple、拒绝规则与 policer 组合等预期失败，并检查被拒绝的 policer 不会残留，确保 TC flower 分类、限速及失败清理行为正确。",
       "tags": [
-        "驱动"
+        "包处理",
+        "驱动",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15094941,
@@ -10459,11 +10463,14 @@
       "state": "accepted",
       "submitter": "Petr Machata",
       "date": "2026-12-15T16:54:47",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 mlxsw_sp_port 的 ptp 结构中新增 shaper_lock 互斥锁，并在端口创建、销毁时初始化和释放；mlxsw_sp1_ptp_shaper_work() 全程持锁，mlxsw_sp1_ptp_hwtstamp_set() 更新时间戳状态及 shaper 时也持锁，从而串行化 workqueue 与 RTNL ioctl 路径，消除并发导致时间戳已关闭但 PTP shaper 被重新启用的竞态，修复 Spectrum-1 状态不一致问题。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15093837,
@@ -13068,15 +13075,15 @@
       "state": "accepted",
       "submitter": "James Sawyer",
       "date": "2026-12-14T11:09:56",
-      "summary": "From: James Sawyer <james@jamessawyer.co.uk> ip6_update_pmtu() passes confirm_neigh = true to __ip6_rt_update_pmtu(), which confirms the next hop for the quoted destination before it looks at the MTU. ip6_update_pmtu() serves ICMPv6 Packet Too Big messages, including the socket-less paths in icmpv6_err() and udpv6_err(), so a single forged PTB from anywhere refreshes the neighbour entry of the nex…",
+      "summary": "ip6_update_pmtu() 调用 __ip6_rt_update_pmtu() 时，将 confirm_neigh 从 true 改为 false，使 ICMPv6 Packet Too Big 错误不再确认目标下一跳邻居，避免伪造 PTB 将任意下一跳刷新为 REACHABLE，破坏 RFC 4861 邻居不可达检测与故障切换。测试中首选路由器在 10 秒宕机后，无 PTB 时 36 秒切换路由，内层为 ICMPv6 时延迟至 132 秒，内层为邻居发现时为 45 秒。",
       "tags": [
         "TCP/IP",
-        "Socket",
+        "路由",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15088376,
@@ -13142,13 +13149,14 @@
       "state": "accepted",
       "submitter": "Xincheng Wang",
       "date": "2026-12-14T08:43:03",
-      "summary": "netdev_init() is assigned to netdev_ops.ndo_init and invoked from pcidev_init() via register_netdev(). Because it is marked __init, its code is discarded once module initialization completes. A subsequent PCI rescan, hotplug, or driver rebind then jumps into freed .init.text, triggering an Oops: Oops: int3: 0000 [#1] SMP KASAN PTI RIP: 0010:0xffffffffa0020051 Call Trace: register_netdevice+0x635/0…",
+      "summary": "在 Micrel KSZ884x 驱动中移除 netdev_init() 的 __init 标记。该回调经 netdev_ops.ndo_init 由 pcidev_init() 的 register_netdev() 调用，模块初始化后代码会被释放；PCI rescan、热插拔或驱动 rebind 再调用会跳入已释放的 .init.text 并触发 Oops。改动使函数常驻，避免跳入已释放代码；已通过 W=1 编译验证，但未在实体硬件上测试。",
       "tags": [
-        "驱动"
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15088009,
@@ -13389,14 +13397,15 @@
       "state": "accepted",
       "submitter": "Jonathan Maxwell",
       "date": "2026-12-13T23:28:27",
-      "summary": "mana_select_queue() falls back to the RX queue recorded in the skb when the socket-cached TX queue is unusable: txq = sk_tx_queue_get(skb->sk); if (txq < 0 || skb->ooo_okay || txq >= ndev->real_num_tx_queues) { if (skb_rx_queue_recorded(skb)) txq = skb_get_rx_queue(skb); else txq = mana_get_tx_queue(ndev, skb, txq); } return txq; The bounds check only decides whether the socket-cached value has to…",
+      "summary": "Microsoft MANA 驱动的 mana_select_queue() 在复用 skb 记录的 RX 队列时新增范围收敛：按 ndev->real_num_tx_queues 对越界索引取模，并对实时队列数小于 2 的拆除中端口直接返回 0，避免除零。原逻辑会返回队列 43 等越界值，触发 netdev_core_pick_tx() 告警并被 netdev_cap_txqueue() 全部压到队列 0；修复后转发流量可分散到有效 TX 队列。",
       "tags": [
-        "Socket",
-        "包处理"
+        "驱动",
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15087117,
@@ -13411,7 +13420,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T23:05:29",
       "summary": "修改对象是 iproute2 用户态工具的 ip/ipmacsec.c 及 get_sci_portaddr() 解析逻辑：MACsec SCI 给出 address 时新增端口存在性校验，缺少 port 的命令改报“expected port after address”，避免地址被忽略并生成非法的 port 0。该改动不涉及 Linux 内核代码或内核网络数据结构。",
       "tags": [
@@ -13435,7 +13444,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T23:05:28",
       "summary": "改动位于 iproute2 用户态工具 ip/ipl2tp.c 的 do_del()，不属于 Linux 内核代码。函数改为依据 p.session 选择 delete_session() 或 delete_tunnel()，并在“del tunnel”携带 session_id 时报错，避免旧脚本误删会话；测试用例中有 3 项在修改前失败、修改后通过。",
       "tags": [
@@ -13459,7 +13468,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T23:05:27",
       "summary": "修改位于 iproute2 用户态的 ip/ipmacsec.c，而非 Linux 内核代码。macsec_parse_opt() 不再以 __u32 window 的 (u32)-1 兼作“未指定窗口”标记，而是新增 bool window_set 独立记录参数是否出现，从而允许 replay window 合法取最大值 4294967295，并继续拒绝仅指定窗口却未开启重放保护等无效组合。",
       "tags": [
@@ -13483,7 +13492,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T23:05:26",
       "summary": "该变更位于 iproute2 用户态工具的 ip/ipmacsec.c，不属于 Linux 内核网络子系统。补丁正文未提供 Linux 内核代码、函数或数据结构的修改信息。",
       "tags": [
@@ -13506,7 +13515,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T23:05:25",
       "summary": "改动位于 iproute2 用户态的 ip/ipl2tp.c：do_add() 在 create_tunnel() 返回错误时立即退出，避免继续向已有隧道添加会话并错误返回成功。add_del.t 中对应的两行测试由失败转为通过。该改动不涉及 Linux 内核对象、协议栈或驱动。",
       "tags": [
@@ -13530,15 +13539,16 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T23:05:24",
-      "summary": "\"ip l2tp show session\" keeps the cookies of one session when it reads the next, so a session with no cookie is shown with the cookie of the session before it. The same goes for -j: # ip l2tp add tunnel tunnel_id 1 peer_tunnel_id 1 encap udp \\ local 127.0.0.1 remote 127.0.0.1 udp_sport 5000 udp_dport 6000 # ip l2tp add session tunnel_id 1 session_id 1 peer_session_id 1 \\ cookie 0102030405060708 # i…",
+      "summary": "修改 iproute2 的 ip/ipl2tp.c 用户态工具：解析每条 L2TP session 的 netlink 回复前，先将 cookie_len、peer_cookie_len、reorder_timeout 清零并把 ifname 置空，避免无 cookie 的会话继承上一会话的 cookie、重排超时或接口名。改动不涉及内核代码或数据路径，仅修正 ip l2tp show session 及 JSON 输出；测试中 show_cookie.t 的 12 项原有 7 项失败，修改后全部通过。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "Socket"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15087112,
@@ -13553,7 +13563,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T23:05:23",
       "summary": "改动位于 iproute2 用户态的 ip/xfrm_state.c，并非 Linux 内核代码。xfrm_state_modify() 在 output_mark.m 非零时也附加 XFRMA_OUTPUT_MARK，使 output-mark 0 mask 0xff 能向内核传递零值及掩码；无掩码或掩码为 0 时仍不发送该属性。",
       "tags": [
@@ -13577,7 +13587,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T23:05:22",
       "summary": "该改动位于 iproute2 的用户态工具 ip/ipxfrm.c，并非 Linux 内核代码；虽涉及 XFRM/GRE 策略查询与删除，但不修改内核网络子系统。",
       "tags": [
@@ -13600,7 +13610,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T23:05:21",
       "summary": "改动仅位于 iproute2 用户态的 ip/ipfou.c：do_add() 与 do_del() 现在检查 fou_parse_opt() 的返回值，解析失败时直接返回，避免向内核发送缺少属性的通用 Netlink 请求。该变更只改善错误提示与退出状态，未修改任何内核网络对象或协议栈逻辑。",
       "tags": [
@@ -13624,7 +13634,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T23:05:20",
       "summary": "改动位于 iproute2 用户态工具的 ip/ipila.c：do_add() 与 do_del() 现在检查 ila_parse_opt() 的返回值，解析失败时立即返回错误，不再调用 rtnl_talk() 发送无属性请求，避免内核创建全零 ILA 映射。该变更不涉及 Linux 内核代码或内核网络对象。",
       "tags": [
@@ -13648,7 +13658,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T23:05:19",
       "summary": "`ip/ipseg6.c` 的 `print_dumphmac()` 位于 iproute2 用户态：缓冲区由固定 64 字节改为 `SEG6_HMAC_SECRET_LEN + 1`，可完整输出 64 字节 HMAC 密钥，并按该上限校验超长长度。未修改内核对象或函数，不属于 Linux 内核网络补丁。",
       "tags": [
@@ -13672,7 +13682,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T23:05:18",
       "summary": "改动位于 iproute2 用户态工具的 ip/ipseg6.c，在 do_seg6() 处理 SEG6_CMD_SETHMAC 时比较 strlen(opts.pass) 与 SEG6_HMAC_SECRET_LEN，超过 64 字节即报错退出，避免 u8 长度回绕导致删除 HMAC 密钥或仅保存截断内容。该改动不属于 Linux 内核代码。",
       "tags": [
@@ -13696,7 +13706,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T23:05:17",
       "summary": "改动仅涉及 iproute2 用户态命令实现，不属于 Linux 内核网络子系统：iplink_afstats() 在 netlink dump 失败时改返回 -1，do_iplink() 不再丢弃该返回值并直接返回，使不存在的设备或 dump 失败以状态 1 退出；未修改任何内核 TCP/IP、eBPF、XDP、Netfilter 或驱动对象。",
       "tags": [
@@ -13720,7 +13730,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T23:05:16",
       "summary": "iproute2 的 ip/link_vti.c 与 ip/link_vti6.c 在解析 IFLA_VTI_LINK 时，将 rta_getattr_u8() 替换为 rta_getattr_u32()，按接口属性的 32 位宽度读取绑定设备 ifindex，避免较大索引被截断。该修复可防止执行 ip link change type vti/vti6 修改其他隧道参数时误将 VTI 隧道切换到 lo 或解除绑定；正文示例显示，索引 257 不再错误变为 lo，65536 不再变为无设备，2147483647 不再显示为 if255，而可保持原绑定。",
       "tags": [
@@ -13745,7 +13755,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T23:05:15",
       "summary": "改动位于 iproute2 用户态的 ip/iproute_lwtunnel.c：parse_encap_seg6() 与 parse_encap_seg6local() 现在检查 get_u32() 返回值，非法 hmac 键 ID 会经 invarg() 拒绝；hmac 0 仍表示不启用 HMAC。测试中 x、5x、空值和 4294967296 被拒绝，0、5、0x10、4294967295 正常。提交不涉及 Linux 内核代码。",
       "tags": [
@@ -13771,11 +13781,14 @@
       "state": "accepted",
       "submitter": "Zhengchuan Liang",
       "date": "2026-12-13T22:42:42",
-      "summary": "net_device::base_addr is a legacy field for device I/O addresses. Some drivers still use it internally, but many MMIO drivers store a kernel virtual address in it. Unprivileged RTM_GETLINK requests expose the complete value through IFLA_MAP, while SIOCGIFMAP exposes its low 16 bits. The generic code cannot distinguish an I/O address from a kernel pointer. Preserve the UAPI layouts and drivers' int…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 net/core/dev_ioctl.c 与 net/core/rtnetlink.c 中屏蔽 net_device::base_addr 的用户态暴露。由于部分 MMIO 驱动会在该字段保存内核虚拟地址，未特权的 RTM_GETLINK 经 IFLA_MAP 可读完整值，SIOCGIFMAP 可读低 16 位，造成内核地址信息泄露。dev_getifmap() 的原生与兼容调用路径及 rtnl_fill_ifmap() 均改为报告 0，同时保留 UAPI 布局、其他 map 字段与 SIOCSIFMAP 写入语义不变。",
+      "tags": [
+        "Linux内核网络",
+        "Socket"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15087073,
@@ -13792,13 +13805,15 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-13T22:31:26",
-      "summary": "From: Alexei Starovoitov <ast@kernel.org> The rules still miss some unsafe skips: skip bio_split() -> xlog_write_iclog() oopses (a real call cannot fail there) skip page_cache_pipe_buf_confirm() with -ENODATA -> an overlayfs copy-up succeeds, but the file has only zeroes skip aa_path_name() -> an unconfined task runs a binary without its AppArmor profile Add 69 functions whose skip caused damage i…",
+      "summary": "扩展 tools/bpf/resolve_btfids 的 fmod_ret_deny.list，禁止 fmod_ret 优化跳过错误不可安全忽略的函数。新增 69 个已在虚拟机中导致崩溃、挂起、数据错误、安全检查绕过或泄漏的函数，以及 37 个代码审查发现的变体；包含 bio_split、page_cache_pipe_buf_confirm、aa_path_name 及 tun_xdp、veth_xdp、virtnet_xdp 等。该调整移除 x86-64 clang 下 16359 个标签中的 103 个，缩小不安全改写范围。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "XDP",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15087072,
@@ -13839,13 +13854,14 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-13T22:31:24",
-      "summary": "From: Alexei Starovoitov <ast@kernel.org> A filesystem often cannot recover from a failure in a transaction or in writeback: skip __btrfs_unlink_inode()  ->  a rename aborts the transaction skip run_delalloc_nocow()    ->  the folios stay locked Untag f() if it has one of these parameters: - a btrfs, jbd2 or XFS transaction - a writeback context, such as struct writeback_control Untag f() even if…",
+      "summary": "调整 tools/bpf/resolve_btfids/fmodret_calls.c 的调用图剪枝规则：当函数参数含 Btrfs、JBD2、XFS 事务对象或 struct writeback_control 时，将函数及其返回被调用者错误的间接调用者取消 fmod_ret 标签；对表内回调按 follow_tables 规则区分请求处理器。该规则移除 x86-64 clang 下 16567 个标签中的 208 个，避免重命名或写入失败破坏文件系统事务与回写语义。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15087070,
@@ -13886,13 +13902,14 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-13T22:31:21",
-      "summary": "From: Alexei Starovoitov <ast@kernel.org> Add two rules. They do not apply if the errno goes to user space, as it does for mmap(). 1. The function returns an unsigned type: val = regcache_get_val();   <- -EINVAL becomes a register value Untag the function. If it returns the errno of a callee, untag that callee too, unless the callee is an entry point. This rule also matches BPF helpers, because th…",
+      "summary": "在 tools/bpf/resolve_btfids 的 apply_heuristics() 中新增两条解除 fmod_ret 标记规则：一是通过新增 returns_unsigned() 检查 BTF proto 返回类型，若为无符号 int 或无符号 enum，则解除该函数及其被调用者（入口点除外）的 tag；二是让扫描沿 errno 追踪到首个 WARN_ON()，仅当该 WARN 可能在返回 0 时触发且调用者不透传 errno 时解除被调用函数的 tag。x86-64/clang 下移除 16605 个 tag 中的 38 个。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15087067,
@@ -13909,14 +13926,14 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-13T22:31:20",
-      "summary": "From: Alexei Starovoitov <ast@kernel.org> A caller usually cannot stop a teardown when one step fails: module exit unregister_ip_vs_scheduler();   <- skipped: it stays on the list the module is freed               <- the list points to freed memory The scan misses such a caller if it is in a different module. It also misses a caller that logs the errno and continues. Look for words like \"free\", \"u…",
+      "summary": "fmodret_calls.c 的 apply_heuristics() 通过函数名匹配 free、unregister、done 等关键词识别 teardown 与完成回调，解除其自身及被调用者的 fmod_ret tag，避免模块 exit 时跳过 unregister 导致释放后仍被引用；同时新增 request_types[] 表，把 file、socket、msghdr、sockptr_t、nlmsghdr、nlattr、netlink_callback 等参数类型的请求处理函数视为用户可见而保留 tag，但 ->release() 与 RDMA destroy 回调例外解除。x86-64/clang 下移除 16967 个 tag 中的 362 个。",
       "tags": [
         "eBPF",
-        "TCP/IP"
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15087066,
@@ -13933,14 +13950,14 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-13T22:31:19",
-      "summary": "From: Alexei Starovoitov <ast@kernel.org> The next patches add rules that look at the name, the types and the errnos of a function. These rules also match some existing test functions. Some tests would fail, and other tests would pass for the wrong reason. Change the errnos, the names and the types of these test functions. Some tests use a kernel function that also matches an unrelated rule. Use d…",
+      "summary": "调整 selftests/bpf 的 fmodret_retval 与 fmodret_untagged 用例：修改 prog_tests/fmodret_retval.c、progs/fmodret_retval.c 及 test_kmods/bpf_testmod_retval.c 中测试函数的 errno 期望值、命名与返回类型，避免后续按名字、类型、errno 匹配的新规则误命中导致误判；同时用返回 int 的 kfunc 替换无符号返回的 BPF helper sk_skb_adjust_room()，并换掉 sock_map_delete_elem()、range_tree_set()、copy_from_kernel_nofault() 等会触发无关规则的函数。",
       "tags": [
         "eBPF",
-        "包处理"
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15087065,
@@ -14078,13 +14095,14 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-13T22:31:13",
-      "summary": "From: Alexei Starovoitov <ast@kernel.org> Some functions store through an argument before they fail. A caller can rely on that store, but a skip does not do the store: dm_blk_ioctl() dm_prepare_ioctl(&srcu_idx);    <- locks SRCU and sets srcu_idx, also when it fails dm_unprepare_ioctl(srcu_idx);   <- always unlocks SRCU After a skip the caller unlocks SRCU without a lock. The next suspend of the d…",
+      "summary": "在 fmodret_scan.c 的 analyze_func() 中将经参数指针的 store 记为对调用者对象的副作用（insn->pointers = insn->base），使返回 -EBUSY 的所有路径均含副作用时从 tag 中移除 -EBUSY，入口点不适用；解决 dm_prepare_ioctl() 失败前已锁 SRCU、调用者仍执行 dm_unprepare_ioctl() 解锁而导致设备挂起的问题。x86-64/clang 下移除 18649 个 tag 中的 889 个，另 384 个 tag 减少部分 errno。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15087059,
@@ -14101,13 +14119,14 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-13T22:31:12",
-      "summary": "From: Alexei Starovoitov <ast@kernel.org> GCC often saves an errno on the stack during a call. The scan follows only registers, so it loses the errno: call  f mov   %eax, 12(%rsp)   <- spill call  g                <- the scan loses the errno of f() here mov   12(%rsp), %eax   <- fill ret For example, the errno of xfrm_policy_insert_list() gets to a WARN() in xfrm_hash_rebuild(). With GCC the scan…",
+      "summary": "扩展 resolve_btfids 反汇编层：text_insn.h 新增 base、off、store 字段描述常见 load/store 地址，text_mc.cpp、text_mc_x86.c、text_mc_arm64.c 解码地址模式，text_retval.c 记住最近保存 errno 的地址，使扫描能跨栈 spill 跟踪 errno，例如 xfrm_policy_insert_list() 的 errno 传到 xfrm_hash_rebuild() 的 WARN()。x86-64 上 GCC 移除 17702 个 tag 中的 309 个，clang 移除 93 个。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "TCP/IP"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15087058,
@@ -14124,13 +14143,14 @@
       "state": "accepted",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-13T22:31:11",
-      "summary": "From: Alexei Starovoitov <ast@kernel.org> Some errnos report a status, not a failure. The caller tests for the errno and continues. After a skip the status can be false. For example, in a tmpfs rename: err = simple_offset_add(); if (err == -EBUSY)       <- status: \"the dentry already has an offset\" had_offset = true; else if (err)            <- failure return err; skip with -ENOSPC  ->  the rename…",
+      "summary": "fmodret_calls.c 引入 status_errnos[] 名单，把 -ENOENT、-EBUSY、-ENOSPC、-EBADMSG、-EUCLEAN、-ESTALE 视为状态而非失败：当调用者显式测试该 errno 并继续执行时，从被调用函数 tag 中剔除该 errno（入口点、无调用者测试、不在名单内的 errno 保留），避免 fmod_ret skip 后语义出错，如 simple_offset_add() 引发 tmpfs use-after-free、sk_msg_alloc() 引发 TLS oops。x86-64/clang 下移除 18822 个 tag 中的 80 个，另 108 个 tag 减少部分 errno。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "TCP/IP"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15087057,
@@ -14290,7 +14310,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Dave Seddon",
+      "submitter": "dave seddon",
       "date": "2026-12-13T22:20:31",
       "summary": "tcp_diag_dump()将192字节的sk_arr[16]与num_arr[16]栈数组从哈希桶遍历循环移至函数作用域，使CONFIG_INIT_STACK_ALL_ZERO仅在每次dump回调时清零一次，而非逐桶清零；批次仍重置accum并写入有效槽位，正确性不变。Linux 7.3.1上四次IPv4 socket、64K桶表的collector CPU时间由502.88/503.37 us降至90.38/73.50 us；两种编译器及CUBIC/BBR下每次dump节省0.40–0.43 ms，收益随表大小增长。监听路径可能额外增加约5.89–7.30 us开销。",
       "tags": [
@@ -14533,11 +14553,14 @@
       "state": "accepted",
       "submitter": "Andrey Misiurov",
       "date": "2026-12-13T17:30:56",
-      "summary": "Since commit 8bf935cf7898 (\"ptp: ocp: fix use-after-free bugs causing by ptp_ocp_watchdog\") ptp_ocp_detach() deletes the watchdog timer unconditionally. But the timer is set up only in ptp_ocp_init_clock(), and only if the board has a pps_to_clk resource. So detach deletes a timer that was never set up if the board has no pps_to_clk (the ART card), or if probe fails before ptp_ocp_init_clock(). Th…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "drivers/ptp/ptp_ocp.c 将 ptp_ocp_watchdog 的 timer_setup 从 ptp_ocp_init_clock() 前移到 ptp_ocp_probe()，确保探针首次错误退出调用 ptp_ocp_detach() 前 watchdog 已初始化；仅在存在 pps_to_clk 时用 mod_timer 启动。修复无 pps_to_clk 的 ART 卡或提前探测失败时 timer_delete_sync() 删除未初始化 timer_list，触发 debugobjects 告警并关闭 lockdep 的问题。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15086035,

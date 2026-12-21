@@ -1547,5 +1547,514 @@
     "r": "high",
     "m": 2,
     "d": "2026-12-21"
+  },
+  "15113486": {
+    "s": "修改 mlx5e TC sample offload 的对象归属：将 mlx5_modify_hdr 从 mlx5e_sample_restore 移到 mlx5e_sample_flow，并调整 sample_restore_get()，使 restore 规则仍按 obj_id 共享，而 modify_hdr 为每条流单独构建。修复相同 sample 参数的多流在 tc filter replace 或 make-before-break 更新时复用首个流的 FTEID_TO_REG post_act handle 及头部重写动作，导致旧流删除后新流无法命中 post_act 表并被静默丢弃的问题，避免转发黑洞。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-21"
+  },
+  "15113480": {
+    "s": "在 net/sched/sch_cake.c 中，cobalt_vars_init() 不再使 rec_inv_sqrt 保持 memset 后的 0，而初始化为 inv_sqrt_cache[0]；cobalt_should_drop() 更新 drop_next 后用 ktime_sub() 重算 schedule，避免新建或空闲 bucket 的第二个超目标包立即丢包或 CE 标记，确保等待完整 p->interval。问题复现于 Linux 6.12.122、2.5Gbps LAN、65Mbit WAN、约166ms RTT 环境。",
+    "t": [
+      "包处理",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-21"
+  },
+  "15113333": {
+    "s": "ch_ipsec_uld_state_change() 用 dev_mutex 保护列表增删：UP 时经 list_empty() 后 list_add_tail()，恢复、DOWN、DETACH 时加锁执行 list_del_init()；ch_ipsec_uld_add() 初始化 u_ctx->entry，ch_ipsec_exit() 先 cxgb4_unregister_uld(CXGB4_ULD_IPSEC) 再释放 uld_ctx_list，避免并发回调解引用已释放对象。仅完成 x86_64 allyesconfig/allmodconfig W=1 编译，无硬件运行测试。",
+    "t": [
+      "驱动",
+      "TCP/IP"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15112748": {
+    "s": "ftgmac100_free_buffers()改为从priv->tx_clean_pointer起按环形顺序遍历txdes与tx_skbs，先解除多分片sk_buff的FTS映射，再释放LTS，避免dev_kfree_skb()后调用skb_headlen()造成释放后重用。rx_pointer、tx_clean_pointer和tx_pointer的清零移至释放末尾及ftgmac100_init_rings()，修复初始化提前返回时环形指针未复位的问题。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-21"
+  },
+  "15112551": {
+    "s": "tcp_v6_err()取得套接字锁后新增地址族校验：通过inet_csk(sk)->icsk_af_ops->net_header_len确认是否为IPv6套接字，否则递增ICMP6_MIB_INERRORS、释放sk并返回-ENOENT。该机制阻止已重连至IPv4的套接字或v4-mapped套接字误处理ICMPv6错误，避免tcp_v6_mtu_reduced()写入错误路由、报文误路由及ip_rt_get_source()解引用空skb->dev。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-21"
+  },
+  "15112550": {
+    "s": "在内核 inet_match() 中新增协议族一致性校验：当 sk_family 为 AF_INET6、sk_rcv_saddr 为 LOOPBACK4_IPV6 且对端 sk_v6_daddr 不是 v4-mapped 地址时，拒绝已建立哈希桶中的匹配，避免 IPv4 哈希碰撞误取原生 IPv6 套接字。由此阻断 tcp_v4_rcv() 误投递及 tcp_v6_syn_recv_sock() 创建错误处理器的子套接字，修复 __ip_options_echo() 中 Destination Options 引发的栈越界（KASAN 报告写入 100 字节），提升查找正确性与安全性。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15112266": {
+    "s": "net/core/filter.c 中，bpf_skb_clear_encap() 与 bpf_lwt_seg6_action() 不再仅将 skb->encapsulation 置零，而改用 skb_clear_encap() 统一清除解封装后的内层协议、校验及相关封装元数据。修复覆盖 BPF skb room 解封装与 SRv6 End.DT6 路径，避免残留状态引发后续协议判断、校验或报文处理错误。",
+    "t": [
+      "eBPF",
+      "包处理",
+      "路由"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15111844": {
+    "s": "i40e_clean_rx_ring() 在释放 RX 缓冲槽前检查 rx_ring->xdp_ctx.xdp.data，调用 xdp_return_buff() 归还仍处于 armed 状态的 XDP 缓冲引用并清空 data，避免跨轮询待处理链式帧遗留 pagecnt_bias 引用。i40e_set_ringparam() 重建克隆 RX 队列时新增 memset 清零 xdp_ctx，阻止指向已释放页面的旧指针被复制回活动队列，修复后续帧误作续包及写入已释放内存的问题。",
+    "t": [
+      "XDP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15098032": {
+    "s": "在 tools/testing/selftests/net/bpf.mk 的 get_sys_includes 中新增 MIPS 宏探测与参数生成，通过正则提取 MIPSEL/MIPSEB、指针及 long 大小、SIM 和 ABI 定义并以 -D 传给编译器，避免 nk_forward.bpf.c 等网络 BPF 自测因缺少 __MIPSEB__ 或 __MIPSEL__ 而编译失败；改动仅涉及测试构建，不改变内核运行时代码或网络数据路径。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-21"
+  },
+  "15097308": {
+    "s": "新增 btf_dedup_split.c 的 test_split_funcs()，基于 struct btf、btf__new_empty_split() 与 btf__dedup() 构造基础及拆分 BTF，通过 btf__add_func_proto()、btf__add_func_param()、btf__add_func() 注入函数。测试设置 btf_dedup_opts.merge_base_funcs=true，验证拆分 BTF 中与基础 BTF 相同的 FUNC 被保留、内部重复 FUNC 被合并，并可合并回基础 BTF，覆盖 BTF 函数去重逻辑的正确性；正文未提供性能数据。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-21"
+  },
+  "15094939": {
+    "s": "在 drv-net 自测脚本 tc_flower_police.py 中新增 police_with_ntuple 用例，将同一流量的 ntuple 分类规则与 policer 组合，验证两种安装顺序下流量均受速率限制并进入 ntuple 队列；还覆盖设备不支持 ntuple、拒绝规则与 policer 组合等预期失败，并检查被拒绝的 policer 不会残留，确保 TC flower 分类、限速及失败清理行为正确。",
+    "t": [
+      "包处理",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-21"
+  },
+  "15093839": {
+    "s": "在 mlxsw_sp_port 的 ptp 结构中新增 shaper_lock 互斥锁，并在端口创建、销毁时初始化和释放；mlxsw_sp1_ptp_shaper_work() 全程持锁，mlxsw_sp1_ptp_hwtstamp_set() 更新时间戳状态及 shaper 时也持锁，从而串行化 workqueue 与 RTNL ioctl 路径，消除并发导致时间戳已关闭但 PTP shaper 被重新启用的竞态，修复 Spectrum-1 状态不一致问题。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-21"
+  },
+  "15111013": {
+    "s": "ftgmac100_hard_start_xmit() 在 ftgmac100_prep_tx_csum() 可能通过 skb_checksum_help() 线性化 skb 或执行 skb_pull() 后，重新读取 skb_shinfo(skb)->nr_frags，避免使用旧的片段数遍历已释放或无效的 skb_shared_info.frags[]，修复 TX DMA 描述符损坏及发送挂起问题。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-21"
+  },
+  "15110764": {
+    "s": "针对 NCSI generic netlink 查询路径，struct ncsi_dev_priv 引入 kref 与 rcu_head，ndp_from_ifindex() 在 rcu_read_lock() 内通过 kref_get_unless_zero() 获取引用，避免注销竞态；各 netlink handler 在所有退出路径调用 ncsi_dev_priv_put()，ncsi_unregister_dev() 先置 NCSI_DEV_UNREGISTERED 并执行 list_del_rcu()，最后以 kfree_rcu() 延迟释放，修复并发注销导致的 use-after-free 读取及内核 panic。KASAN 已报告 ncsi_write_package_info() 处的 4 字节 UAF 读。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-21"
+  },
+  "15110763": {
+    "s": "drivers/net/dsa/mv88e6xxx/devlink.c 将 ATU devlink 区域及快照表的容量依据从 mv88e6xxx_num_databases() 改为 mv88e6xxx_num_macs()；快照缓冲区按 MAC 容量分配，区域大小同步按 mv88e6xxx_devlink_atu_entry 重新计算。6352 系列最多可容纳 8192 项，避免原计算造成空间不足、快照越界及 devlink 区域尺寸错误，提升驱动正确性。",
+    "t": [
+      "驱动",
+      "网桥"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-21"
+  },
+  "15088578": {
+    "s": "ip6_update_pmtu() 调用 __ip6_rt_update_pmtu() 时，将 confirm_neigh 从 true 改为 false，使 ICMPv6 Packet Too Big 错误不再确认目标下一跳邻居，避免伪造 PTB 将任意下一跳刷新为 REACHABLE，破坏 RFC 4861 邻居不可达检测与故障切换。测试中首选路由器在 10 秒宕机后，无 PTB 时 36 秒切换路由，内层为 ICMPv6 时延迟至 132 秒，内层为邻居发现时为 45 秒。",
+    "t": [
+      "TCP/IP",
+      "路由",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-21"
+  },
+  "15088128": {
+    "s": "在 Micrel KSZ884x 驱动中移除 netdev_init() 的 __init 标记。该回调经 netdev_ops.ndo_init 由 pcidev_init() 的 register_netdev() 调用，模块初始化后代码会被释放；PCI rescan、热插拔或驱动 rebind 再调用会跳入已释放的 .init.text 并触发 Oops。改动使函数常驻，避免跳入已释放代码；已通过 W=1 编译验证，但未在实体硬件上测试。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-21"
+  },
+  "15087180": {
+    "s": "Microsoft MANA 驱动的 mana_select_queue() 在复用 skb 记录的 RX 队列时新增范围收敛：按 ndev->real_num_tx_queues 对越界索引取模，并对实时队列数小于 2 的拆除中端口直接返回 0，避免除零。原逻辑会返回队列 43 等越界值，触发 netdev_core_pick_tx() 告警并被 netdev_cap_txqueue() 全部压到队列 0；修复后转发流量可分散到有效 TX 队列。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15087118": {
+    "s": "修改 iproute2 的 ip/ipl2tp.c 用户态工具：解析每条 L2TP session 的 netlink 回复前，先将 cookie_len、peer_cookie_len、reorder_timeout 清零并把 ifname 置空，避免无 cookie 的会话继承上一会话的 cookie、重排超时或接口名。改动不涉及内核代码或数据路径，仅修正 ip l2tp show session 及 JSON 输出；测试中 show_cookie.t 的 12 项原有 7 项失败，修改后全部通过。",
+    "t": [
+      "TCP/IP",
+      "Socket"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15087084": {
+    "s": "在 net/core/dev_ioctl.c 与 net/core/rtnetlink.c 中屏蔽 net_device::base_addr 的用户态暴露。由于部分 MMIO 驱动会在该字段保存内核虚拟地址，未特权的 RTM_GETLINK 经 IFLA_MAP 可读完整值，SIOCGIFMAP 可读低 16 位，造成内核地址信息泄露。dev_getifmap() 的原生与兼容调用路径及 rtnl_fill_ifmap() 均改为报告 0，同时保留 UAPI 布局、其他 map 字段与 SIOCSIFMAP 写入语义不变。",
+    "t": [
+      "Linux内核网络",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15087073": {
+    "s": "扩展 tools/bpf/resolve_btfids 的 fmod_ret_deny.list，禁止 fmod_ret 优化跳过错误不可安全忽略的函数。新增 69 个已在虚拟机中导致崩溃、挂起、数据错误、安全检查绕过或泄漏的函数，以及 37 个代码审查发现的变体；包含 bio_split、page_cache_pipe_buf_confirm、aa_path_name 及 tun_xdp、veth_xdp、virtnet_xdp 等。该调整移除 x86-64 clang 下 16359 个标签中的 103 个，缩小不安全改写范围。",
+    "t": [
+      "eBPF",
+      "XDP",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15087071": {
+    "s": "调整 tools/bpf/resolve_btfids/fmodret_calls.c 的调用图剪枝规则：当函数参数含 Btrfs、JBD2、XFS 事务对象或 struct writeback_control 时，将函数及其返回被调用者错误的间接调用者取消 fmod_ret 标签；对表内回调按 follow_tables 规则区分请求处理器。该规则移除 x86-64 clang 下 16567 个标签中的 208 个，避免重命名或写入失败破坏文件系统事务与回写语义。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15087068": {
+    "s": "在 tools/bpf/resolve_btfids 的 apply_heuristics() 中新增两条解除 fmod_ret 标记规则：一是通过新增 returns_unsigned() 检查 BTF proto 返回类型，若为无符号 int 或无符号 enum，则解除该函数及其被调用者（入口点除外）的 tag；二是让扫描沿 errno 追踪到首个 WARN_ON()，仅当该 WARN 可能在返回 0 时触发且调用者不透传 errno 时解除被调用函数的 tag。x86-64/clang 下移除 16605 个 tag 中的 38 个。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15087067": {
+    "s": "fmodret_calls.c 的 apply_heuristics() 通过函数名匹配 free、unregister、done 等关键词识别 teardown 与完成回调，解除其自身及被调用者的 fmod_ret tag，避免模块 exit 时跳过 unregister 导致释放后仍被引用；同时新增 request_types[] 表，把 file、socket、msghdr、sockptr_t、nlmsghdr、nlattr、netlink_callback 等参数类型的请求处理函数视为用户可见而保留 tag，但 ->release() 与 RDMA destroy 回调例外解除。x86-64/clang 下移除 16967 个 tag 中的 362 个。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15087066": {
+    "s": "调整 selftests/bpf 的 fmodret_retval 与 fmodret_untagged 用例：修改 prog_tests/fmodret_retval.c、progs/fmodret_retval.c 及 test_kmods/bpf_testmod_retval.c 中测试函数的 errno 期望值、命名与返回类型，避免后续按名字、类型、errno 匹配的新规则误命中导致误判；同时用返回 int 的 kfunc 替换无符号返回的 BPF helper sk_skb_adjust_room()，并换掉 sock_map_delete_elem()、range_tree_set()、copy_from_kernel_nofault() 等会触发无关规则的函数。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15087060": {
+    "s": "在 fmodret_scan.c 的 analyze_func() 中将经参数指针的 store 记为对调用者对象的副作用（insn->pointers = insn->base），使返回 -EBUSY 的所有路径均含副作用时从 tag 中移除 -EBUSY，入口点不适用；解决 dm_prepare_ioctl() 失败前已锁 SRCU、调用者仍执行 dm_unprepare_ioctl() 解锁而导致设备挂起的问题。x86-64/clang 下移除 18649 个 tag 中的 889 个，另 384 个 tag 减少部分 errno。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15087059": {
+    "s": "扩展 resolve_btfids 反汇编层：text_insn.h 新增 base、off、store 字段描述常见 load/store 地址，text_mc.cpp、text_mc_x86.c、text_mc_arm64.c 解码地址模式，text_retval.c 记住最近保存 errno 的地址，使扫描能跨栈 spill 跟踪 errno，例如 xfrm_policy_insert_list() 的 errno 传到 xfrm_hash_rebuild() 的 WARN()。x86-64 上 GCC 移除 17702 个 tag 中的 309 个，clang 移除 93 个。",
+    "t": [
+      "eBPF",
+      "TCP/IP"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15087058": {
+    "s": "fmodret_calls.c 引入 status_errnos[] 名单，把 -ENOENT、-EBUSY、-ENOSPC、-EBADMSG、-EUCLEAN、-ESTALE 视为状态而非失败：当调用者显式测试该 errno 并继续执行时，从被调用函数 tag 中剔除该 errno（入口点、无调用者测试、不在名单内的 errno 保留），避免 fmod_ret skip 后语义出错，如 simple_offset_add() 引发 tmpfs use-after-free、sk_msg_alloc() 引发 TLS oops。x86-64/clang 下移除 18822 个 tag 中的 80 个，另 108 个 tag 减少部分 errno。",
+    "t": [
+      "eBPF",
+      "TCP/IP"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15086424": {
+    "s": "drivers/ptp/ptp_ocp.c 将 ptp_ocp_watchdog 的 timer_setup 从 ptp_ocp_init_clock() 前移到 ptp_ocp_probe()，确保探针首次错误退出调用 ptp_ocp_detach() 前 watchdog 已初始化；仅在存在 pps_to_clk 时用 mod_timer 启动。修复无 pps_to_clk 的 ART 卡或提前探测失败时 timer_delete_sync() 删除未初始化 timer_list，触发 debugobjects 告警并关闭 lockdep 的问题。",
+    "t": [
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15106846": {
+    "s": "在 SocketCAN 的 BCM 发送定时器中新增 TX_TIMER_FORWARD 标志，TX_SETUP 时改用 hrtimer_forward_now() 从上次到期时间推进 expiry，默认 bcm_tx_set_expiry() 行为保持不变。该机制避免软定时器回调与发送耗时逐周期累积，维持循环发送相位稳定；STM32MP157（650MHz）、2ms 间隔下平均周期由 2042us（2016–2162us）降至 1999.997us，延迟仅表现为抖动。",
+    "t": [
+      "Socket",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15106422": {
+    "s": "AF_XDP 零拷贝接收分片改由 xsk_buff_add_frag() 查询 UMEM 已固定页及其线性映射，不再对 UMEM vmap 地址调用 virt_to_netmem()，避免 CONFIG_DEBUG_VIRTUAL 下触发 __phys_addr BUG，并降低其他架构误访内存的风险。分片映射检查拒绝 highmem 及跨非相邻页的缓冲区，多缓冲零拷贝池会将此类 fill 项判为无效，32 位 HIGHMEM 环境可回退 copy 模式或绑定失败。",
+    "t": [
+      "XDP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-21"
+  },
+  "15105372": {
+    "s": "在 mtk_eth_soc 的 mtk_rx_alloc() 中，为 page_pool 启用条件新增 ring->buf_size <= MTK_PP_MAX_BUF_SIZE 门控。该池仅使用 order-0 页且最大 DMA 长度受限，描述符长度超限时改走 netdev_alloc_frag()/mtk_max_lro_buf_alloc() 路径，避免缓冲区无法映射导致接收异常。现有 MTU 下条件恒成立，9K 巨型帧支持时大环才会触发回退。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-21"
+  },
+  "15104852": {
+    "s": "在 tools/testing/selftests/bpf/config 中新增 CONFIG_PSI=y，使 BPF 自测试配置启用压力停滞信息功能，并允许依赖 PSI 的测试用例参与编译。改动仅涉及 selftest 配置，不修改 bpf_prog、xdp_buff 或网络数据处理路径；其影响是扩展 BPF 测试的可构建范围，正文未提供测试结果或性能数值。",
+    "t": [
+      "eBPF",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-21"
+  },
+  "15104846": {
+    "s": "改动针对内核 BPF preload 中的 oomd 内存回收控制：通过 proactive_min_priority 过滤候选 cgroup，并调整 oomd_select_stats/oomd_decision 的跳过统计与返回值。正文仅涉及 mem_cgroup、OOM victim 选择及整 cgroup 终止，未涉及 sk_buff、TCP/IP、XDP、Netfilter、路由或网络驱动，因此不属于 Linux 内核网络子系统。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15104843": {
+    "s": "新增 selftests/bpf/prog_tests/test_oom_proactive_kill.c 及 progs/test_oom_proactive_kill.c、test_oom_fail_ops_oom.c，验证用户态触发的主动 OOM 终止路径：BPF 程序经 map 下发目标 PID，bpf_oom_ops 回调取出后用 bpf_task_from_vpid() 解析并调用 bpf_oom_kill_process() 终止；子测试覆盖空 map 直通、OOM_SCORE_ADJ_MIN 拒绝、memcg 层级约束、PID 1 与非法 flags 拒绝、memory.events 的 oom_kill 计数，以及验证器拒绝在 bpf_oom_ops 回调内调用 bpf_out_of_memory()。",
+    "t": [
+      "eBPF",
+      "容器网络"
+    ],
+    "r": "medium",
+    "m": 4,
+    "d": "2026-12-21"
+  },
+  "15104842": {
+    "s": "新增 BPF kfunc bpf_out_of_memory()，允许 BPF 程序主动声明 OOM，并以 oc->bpf_declared 标记，使 BPF 声明的 OOM 在无可杀任务或 panic_on_oom 时不 panic 内核，且跳过 sysctl_oom_kill_allocating_task、task_will_free_mem(current)、oom_cpuset_eligible() 与 dump_header() 噪声；kfunc filter 限定 CAP_SYS_ADMIN 并只注册于 BPF_PROG_TYPE_SYSCALL，避免 CAP_BPF 程序任意 SIGKILL 宿主任务或与 oom_lock 死锁；memcontrol.h 新增 mem_cgroup_oom_kill_disabled() 以拒绝 oom_kill_disable 的 cgroup v1 memcg。",
+    "t": [
+      "eBPF",
+      "容器网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-21"
+  },
+  "15104841": {
+    "s": "为 kernel/bpf/preload/oomd/oomd_reactive.bpf.c 生成大端与小端两份 light skeleton 头文件（oomd_reactive.lskel-big-endian.h 与 -little-endian.h，由 bpftool gen skeleton -L 产出），内含 pgscan_timer、oomd_decisions、visited_cgroups、oomd_pgscan_state、oomd_react_ops 等 map 以及 start/stop/oomd_reactive_oom 程序与 link 描述符，使内核可在缺少 clang 与源码的目标机上直接内嵌 BPF OOMd 响应策略。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-21"
+  },
+  "15104838": {
+    "s": "新增 kernel/bpf/preload/oomd/oomd_priority.h，将 cgroup 的 user.oomd_omit、user.oomd_avoid、user.oomd_priority xattr 归一化为 [-1000,1000] 的 oom_score_adj 标量优先级：omit 映射 -1000 表示豁免、avoid 映射 -500 降权，多种 xattr 并存时取最低（最具保护性）值，未标记则继承父级；非 root 所有 cgroup 仍忽略 xattr 以防越权豁免；oomd_select_victim_memcg() 增加 min_priority 下限，oomd_reactive.bpf.c 改为按优先级、pgscan 增量、memory.current 依次排序，越界或格式错误返回 -EINVAL。",
+    "t": [
+      "eBPF",
+      "容器网络"
+    ],
+    "r": "medium",
+    "m": 4,
+    "d": "2026-12-21"
+  },
+  "15104837": {
+    "s": "在 kernel/bpf/preload/oomd 新增 oomd_pgscan.bpf.h，利用 bpf_timer 每秒异步采样各 cgroup 的 pgscan 总量并写入 map，条目超过 2s 未刷新则衰减为零，避免旧 OOM 遗留的陈旧扫描数据长期影响 victim 选择；oomd_cgroup_selection.bpf.h 按 优先级 → pgscan 增量 → memory.current 的顺序排序挑出 cgroup；配套新增 memory_holder_trigger_pgscan() 助手与 test_oomd_reactive 子测试，验证活跃的小 cgroup 优先于空闲大 cgroup 被选中且陈旧扫描会过期。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "medium",
+    "m": 4,
+    "d": "2026-12-21"
+  },
+  "15104836": {
+    "s": "新增 selftests/bpf/prog_tests/test_oomd_reactive.c（530 行）及 progs/test_oomd_reactive.c 骨架，验证 BPF OOMd 响应策略对 root 所有 cgroup 的 user.oomd_omit 与 user.oomd_avoid xattr 的解析、优先级沿祖先 cgroup 继承、非 root 所有 cgroup 上 xattr 被忽略，以及整 cgroup 任务批量终止时保留 OOM_SCORE_ADJ_MIN=-1000 的任务；Makefile.skel 补充对 kernel/bpf/preload/oomd/oomd_reactive.bpf.c 的依赖以便编译测试用 BPF 程序。",
+    "t": [
+      "eBPF",
+      "容器网络"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15104835": {
+    "s": "内容聚焦 BPF 实现的 OOMd 反应式 cgroup 终止策略：通过 bpf_cgroup_read_xattr() 读取 user.oomd_omit/user.oomd_avoid，按优先级执行带回溯的自顶向下 DFS 并终止合格 cgroup 任务。其对象是内存压力与 cgroup 任务管理，不涉及 socket、协议栈、路由、Netfilter、XDP 或网络驱动，因此不属于 Linux 内核网络子系统。",
+    "t": [
+      "eBPF",
+      "容器网络",
+      "性能"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-21"
+  },
+  "15104824": {
+    "s": "补丁正文未提供 Linux 内核代码或内核对象、函数的修改信息；改动仅位于 iproute2 用户态的 tc/f_flower.c 和 tc-flower(8) 手册，用于解析并下发 flower 的 psp_spi、psp_ver、psp_dev 匹配项，不属于内核网络子系统变更。",
+    "t": [
+      "包处理",
+      "驱动"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-21"
+  },
+  "15104833": {
+    "s": "新增 cgroup BPF 的 bpf_oom_ops（CGROUP_OOM_OPS）及 handle_out_of_memory 回调，通过 bpf_map__attach_cgroup_opts() 挂接自定义 OOM 策略；回调依据 oom_control 和所属 cgroup 返回值决定终止任务、调整 memcg 限额或继续交给祖先及内核 OOM 处理器。默认自 OOM cgroup 向根逐级执行，BPF_F_PREORDER 可改变优先级；SysRq OOM 保持绕过，并用 bpf_oom_is_kfunc_allowed() 限制可调用 kfunc。改动属于通用 eBPF/cgroup 内存管理而非网络路径。",
+    "t": [
+      "eBPF",
+      "容器网络",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15104628": {
+    "s": "gve以太网驱动新增gve_mbx_queue及gve_mbx_init()、gve_mbx_start()、gve_mbx_stop()，为支持邮箱控制平面ABI的设备分配TX、RX邮箱描述符环；环内存仅初始化一次并在设备reset后复用，启动时重置环状态，停机路径目前封装reset。新增gve_check_mailbox_mode()识别邮箱模式，后续依据PCI_DEV_ID_GVNIC_MBX 0x0043判定设备模式。",
+    "t": [
+      "驱动",
+      "虚拟化",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-21"
+  },
+  "15104578": {
+    "s": "在 sfc/efx 网卡驱动中，从 efx_mcdi_process_event() 的 MCDI 事件分派移除 MCDI_EVENT_CODE_PTP_FAULT 分支，并删除 efx_ptp_data 的 reset_required 状态及 ptp.c 中对应的 PTP 故障重置处理。EF10 固件不会上报该事件，清理不可达路径可省去无意义的 PTP 禁用、重新启用逻辑，同时不影响 PPS 与正常时间戳事件处理。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-21"
+  },
+  "15104574": {
+    "s": "在 sfc 驱动的 efx_ptp_enable() 中移除对 MCDI 请求字段 PTP_IN_ENABLE_QUEUE 的赋值，不再根据 efx->ptp_data->channel 传递队列 ID。5000/6000（Siena）固件曾使用该字段，而 7000/8000 与 X2 固件均忽略它，PTP_PPS、PTP_FAULT 及 HW_PPS 事件实际发往主函数相对队列 0。改动删除冗余参数，保持 PTP 启用行为与功能不变。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-21"
+  },
+  "15104571": {
+    "s": "在 drivers/net/ethernet/sfc/ptp.c 中新增 efx_phc_init() 与 efx_phc_fini()，集中管理 efx_nic、efx_ptp_data 的 PHC/PPS 生命周期。初始化仅由 primary 函数创建 sfc_pps 工作队列并调用 ptp_clock_register()，失败时销毁队列；退出时统一注销 PHC 并销毁工作队列，避免无 PTP 时资源遗留。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-21"
+  },
+  "15104478": {
+    "s": "修改 tools/testing/selftests/vsock/vmtest.sh 中的 __test_loopback_two_netns()，新增以 socktype=5 调用 __test_loopback_two_netns_sotype() 的 AF_VSOCK SOCK_SEQPACKET 回环用例，并用 rc1 记录返回码；仅当 SOCK_STREAM 与 SOCK_SEQPACKET 结果一致且均等于预期 exp_rc 时判定通过，以验证跨 netns 的两类 vsock 套接字行为，增强协议测试覆盖和回归正确性。",
+    "t": [
+      "Socket",
+      "虚拟化",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-21"
+  },
+  "15103742": {
+    "s": "在 mac802154 的 drv_stop() 中检查 ieee802154_local::started，若设备未启动便直接返回，避免扫描结束路径对同一设备重复调用 stop/start。该修正防止 at86rf230、adf7242、mcr20a 驱动在 stop() 后遗留禁用 IRQ，也避免 fakelb 对同一链表节点重复 list_del()，恢复驱动状态调用的正确配比。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-21"
   }
 }

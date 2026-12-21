@@ -1,12 +1,12 @@
 {
   "date": "2026-12-20",
-  "fetchedAt": "2026-12-21T07:02:55+0800",
+  "fetchedAt": "2026-12-21T19:30:36+0800",
   "totals": {
     "inReview": 105,
     "merged": 308,
     "rfc": 27,
-    "aiSummaries": 356,
-    "excerpts": 57
+    "aiSummaries": 368,
+    "excerpts": 45
   },
   "inReview": [
     {
@@ -24,11 +24,14 @@
       "state": "new",
       "submitter": "Ziyang Yang",
       "date": "2026-12-20T15:41:48",
-      "summary": "mlx5e_tc_sample_offload() derives the sample restore object's obj_id from the restore_obj (sample group/rate/trunc_size/tunnel_id) via mapping_add() and looks it up in tc_psample->restore_hashtbl keyed only by obj_id. Flows with identical sample parameters therefore share the restore object and its modify_hdr. However, the restore modify_hdr also contains per-flow data: - the FTEID_TO_REG post_act…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "修改 mlx5e TC sample offload 的对象归属：将 mlx5_modify_hdr 从 mlx5e_sample_restore 移到 mlx5e_sample_flow，并调整 sample_restore_get()，使 restore 规则仍按 obj_id 共享，而 modify_hdr 为每条流单独构建。修复相同 sample 参数的多流在 tc filter replace 或 make-before-break 更新时复用首个流的 FTEID_TO_REG post_act handle 及头部重写动作，导致旧流删除后新流无法命中 post_act 表并被静默丢弃的问题，避免转发黑洞。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15113480,
@@ -45,13 +48,15 @@
       "state": "new",
       "submitter": "Beyonme Devnak",
       "date": "2026-12-20T15:35:35",
-      "summary": "Fresh or idle CAKE flow buckets can trigger a premature drop or ECN mark on the second over-target packet without waiting for p->interval, due to two issues in COBALT: 1. cobalt_vars_init() clears struct cobalt_vars with memset(), leaving vars->rec_inv_sqrt set to 0 instead of inv_sqrt_cache[0] (~0U). As noted in the comment above cobalt_should_drop(), entries 0 and 1 of inv_sqrt_cache[] are ~0U (…",
+      "summary": "在 net/sched/sch_cake.c 中，cobalt_vars_init() 不再使 rec_inv_sqrt 保持 memset 后的 0，而初始化为 inv_sqrt_cache[0]；cobalt_should_drop() 更新 drop_next 后用 ktime_sub() 重算 schedule，避免新建或空闲 bucket 的第二个超目标包立即丢包或 CE 标记，确保等待完整 p->interval。问题复现于 Linux 6.12.122、2.5Gbps LAN、65Mbit WAN、约166ms RTT 环境。",
       "tags": [
-        "包处理"
+        "包处理",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15113477,
@@ -116,11 +121,14 @@
       "state": "new",
       "submitter": "Runyu Xiao",
       "date": "2026-12-20T13:43:01",
-      "summary": "uld_ctx_list is protected by dev_mutex in CXGB4_STATE_UP and ch_ipsec_exit(), but ch_ipsec_uld_state_change() calls list_del(&u_ctx->entry) without holding dev_mutex in the CXGB4_STATE_START_RECOVERY, CXGB4_STATE_DOWN, and CXGB4_STATE_DETACH cases. In addition, ch_ipsec_exit() frees u_ctx entries on uld_ctx_list before calling cxgb4_unregister_uld(CXGB4_ULD_IPSEC), allowing a concurrent state_chan…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "ch_ipsec_uld_state_change() 用 dev_mutex 保护列表增删：UP 时经 list_empty() 后 list_add_tail()，恢复、DOWN、DETACH 时加锁执行 list_del_init()；ch_ipsec_uld_add() 初始化 u_ctx->entry，ch_ipsec_exit() 先 cxgb4_unregister_uld(CXGB4_ULD_IPSEC) 再释放 uld_ctx_list，避免并发回调解引用已释放对象。仅完成 x86_64 allyesconfig/allmodconfig W=1 编译，无硬件运行测试。",
+      "tags": [
+        "驱动",
+        "TCP/IP"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15113533,
@@ -1180,13 +1188,14 @@
       "state": "new",
       "submitter": "William A. Kennington III",
       "date": "2026-12-20T08:37:54",
-      "summary": "ftgmac100_free_buffers() iterates TX descriptors from index 0 to tx_q_entries - 1. When a multi-fragment scatter-gather packet wraps around the end of the ring, its LTS descriptor at a low index is visited before its FTS descriptor at a high index: dev_kfree_skb() frees the skb on LTS, and visiting FTS later dereferences the freed skb in skb_headlen(skb) (use-after-free). In addition, ftgmac100_re…",
+      "summary": "ftgmac100_free_buffers()改为从priv->tx_clean_pointer起按环形顺序遍历txdes与tx_skbs，先解除多分片sk_buff的FTS映射，再释放LTS，避免dev_kfree_skb()后调用skb_headlen()造成释放后重用。rx_pointer、tx_clean_pointer和tx_pointer的清零移至释放末尾及ftgmac100_init_rings()，修复初始化提前返回时环形指针未复位的问题。",
       "tags": [
+        "驱动",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15112752,
@@ -1442,15 +1451,15 @@
       "state": "new",
       "submitter": "Juan Agustin Niccolini",
       "date": "2026-12-20T04:14:08",
-      "summary": "tcp_v6_err() looks up the socket that sent the quoted packet by its IPv6 addresses and handles the error as IPv6, but the socket can be one that sends IPv4: a v4-mapped socket, found when the quoted ::ffff:L -> ::ffff:R header's inet6_ehashfn() value equals its IPv4 hash, or a native socket that its owner reconnects to a v4-mapped peer before tcp_v6_err() takes the socket lock. A Packet Too Big th…",
+      "summary": "tcp_v6_err()取得套接字锁后新增地址族校验：通过inet_csk(sk)->icsk_af_ops->net_header_len确认是否为IPv6套接字，否则递增ICMP6_MIB_INERRORS、释放sk并返回-ENOENT。该机制阻止已重连至IPv4的套接字或v4-mapped套接字误处理ICMPv6错误，避免tcp_v6_mtu_reduced()写入错误路由、报文误路由及ip_rt_get_source()解引用空skb->dev。",
       "tags": [
         "TCP/IP",
         "Socket",
-        "路由"
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15112550,
@@ -1467,14 +1476,15 @@
       "state": "new",
       "submitter": "Juan Agustin Niccolini",
       "date": "2026-12-20T04:14:07",
-      "summary": "Native IPv6 TCP sockets, requests and TIME_WAIT sockets hold LOOPBACK4_IPV6 (127.0.0.6) as their IPv4 local address, and they share the established hash table with IPv4 sockets. inet_match() does not check the family, so an IPv4 segment to 127.0.0.6 whose inet_ehashfn() value equals a native socket's inet6_ehashfn() value is matched to it. tcp_v4_rcv() then delivers IPv4 data to a native IPv6 conn…",
+      "summary": "在内核 inet_match() 中新增协议族一致性校验：当 sk_family 为 AF_INET6、sk_rcv_saddr 为 LOOPBACK4_IPV6 且对端 sk_v6_daddr 不是 v4-mapped 地址时，拒绝已建立哈希桶中的匹配，避免 IPv4 哈希碰撞误取原生 IPv6 套接字。由此阻断 tcp_v4_rcv() 误投递及 tcp_v6_syn_recv_sock() 创建错误处理器的子套接字，修复 __ip_options_echo() 中 Destination Options 引发的栈越界（KASAN 报告写入 100 字节），提升查找正确性与安全性。",
       "tags": [
         "TCP/IP",
-        "Socket"
+        "Socket",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15112526,
@@ -1679,15 +1689,15 @@
       "state": "new",
       "submitter": "Kyuwon Cho",
       "date": "2026-12-20T01:20:02",
-      "summary": "BPF skb room decapsulation clears skb->encapsulation after removing the tunnel layer named by the BPF_F_ADJ_ROOM_DECAP_L4_* or _IPXIP* flags, but leaves the inner protocol and checksum metadata behind.  The End.DT6 action likewise clears only the bit after pulling the outer IPv6 and SRH headers.  Use skb_clear_encap() in both places. Fixes: ec20dee2f2c4 (\"bpf: Clear decap state on skb_adjust_room…",
+      "summary": "net/core/filter.c 中，bpf_skb_clear_encap() 与 bpf_lwt_seg6_action() 不再仅将 skb->encapsulation 置零，而改用 skb_clear_encap() 统一清除解封装后的内层协议、校验及相关封装元数据。修复覆盖 BPF skb room 解封装与 SRv6 End.DT6 路径，避免残留状态引发后续协议判断、校验或报文处理错误。",
       "tags": [
         "eBPF",
-        "TCP/IP",
-        "包处理"
+        "包处理",
+        "路由"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15112265,
@@ -1923,7 +1933,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "David Maximiliano Hermitte",
+      "submitter": "dave mad maxXx",
       "date": "2026-12-19T22:57:29",
       "summary": "In dpaa2_switch_probe(), the loop variable 'i' is reused across the port probe loop, the NAPI setup loop, and the netdev registration loop, which breaks error-path cleanup in two ways: 1. If dpaa2_switch_setup_irqs() fails and jumps to err_stop, 'i' holds DPAA2_SWITCH_RX_NUM_FQS rather than ethsw->sw_attr.num_ifs. Falling through to err_free_netdev either leaks ports (when num_ifs > DPAA2_SWITCH_R…",
       "tags": [],
@@ -2064,7 +2074,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Weiming Shi",
       "date": "2026-12-19T19:29:14",
       "summary": "在 bpf_lsm_func_proto() 中收紧 BPF_FUNC_sk_storage_get/delete 的调用条件：freplace 扩展（prog->aux->dst_prog）或非可信 LSM hook 直接返回 NULL；同时注册 bpf_lsm_sk_clone_security 并将其列为不可信钩子，避免 sk_clone() 初始化 sk_bpf_storage、sk_refcnt 前或 sk_prot_free() 释放后访问套接字状态，修复 KASAN 报告的 bpf_sk_storage_get slab-use-after-free（8 字节读取）。",
@@ -2483,14 +2493,15 @@
       "state": "new",
       "submitter": "Michal Schmidt",
       "date": "2026-12-19T17:28:29",
-      "summary": "i40e_clean_rx_irq() legitimately exits mid-packet with the ring's xdp_buff armed (\"if (!size) break\"): the remaining descriptors of a chained frame are processed in the next poll, so an armed rx_ring->xdp_ctx.xdp across polls is by design. If the ring is torn down while a packet is pending (ifdown/ifup, ethtool -G, MTU change, PF reset), the drain in i40e_clean_rx_ring() drops the pagecnt_bias ref…",
+      "summary": "i40e_clean_rx_ring() 在释放 RX 缓冲槽前检查 rx_ring->xdp_ctx.xdp.data，调用 xdp_return_buff() 归还仍处于 armed 状态的 XDP 缓冲引用并清空 data，避免跨轮询待处理链式帧遗留 pagecnt_bias 引用。i40e_set_ringparam() 重建克隆 RX 队列时新增 memset 清零 xdp_ctx，阻止指向已释放页面的旧指针被复制回活动队列，修复后续帧误作续包及写入已释放内存的问题。",
       "tags": [
         "XDP",
+        "驱动",
         "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15111806,
@@ -5894,13 +5905,14 @@
       "state": "accepted",
       "submitter": "Maxime Chevallier",
       "date": "2026-12-16T15:11:01",
-      "summary": "",
+      "summary": "在 tools/testing/selftests/net/bpf.mk 的 get_sys_includes 中新增 MIPS 宏探测与参数生成，通过正则提取 MIPSEL/MIPSEB、指针及 long 大小、SIM 和 ABI 定义并以 -D 传给编译器，避免 nk_forward.bpf.c 等网络 BPF 自测因缺少 __MIPSEB__ 或 __MIPSEL__ 而编译失败；改动仅涉及测试构建，不改变内核运行时代码或网络数据路径。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15097764,
@@ -6137,13 +6149,14 @@
       "state": "accepted",
       "submitter": "Anton Protopopov",
       "date": "2026-12-16T12:06:02",
-      "summary": "",
+      "summary": "新增 btf_dedup_split.c 的 test_split_funcs()，基于 struct btf、btf__new_empty_split() 与 btf__dedup() 构造基础及拆分 BTF，通过 btf__add_func_proto()、btf__add_func_param()、btf__add_func() 注入函数。测试设置 btf_dedup_opts.merge_base_funcs=true，验证拆分 BTF 中与基础 BTF 相同的 FUNC 被保留、内部重复 FUNC 被合并，并可合并回基础 BTF，覆盖 BTF 函数去重逻辑的正确性；正文未提供性能数据。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15097307,
@@ -6811,13 +6824,15 @@
       "state": "accepted",
       "submitter": "Mohsin Bashir",
       "date": "2026-12-15T23:41:35",
-      "summary": "",
+      "summary": "在 drv-net 自测脚本 tc_flower_police.py 中新增 police_with_ntuple 用例，将同一流量的 ntuple 分类规则与 policer 组合，验证两种安装顺序下流量均受速率限制并进入 ntuple 队列；还覆盖设备不支持 ntuple、拒绝规则与 policer 组合等预期失败，并检查被拒绝的 policer 不会残留，确保 TC flower 分类、限速及失败清理行为正确。",
       "tags": [
-        "驱动"
+        "包处理",
+        "驱动",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15094941,
@@ -7563,11 +7578,14 @@
       "state": "accepted",
       "submitter": "Petr Machata",
       "date": "2026-12-15T16:54:47",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 mlxsw_sp_port 的 ptp 结构中新增 shaper_lock 互斥锁，并在端口创建、销毁时初始化和释放；mlxsw_sp1_ptp_shaper_work() 全程持锁，mlxsw_sp1_ptp_hwtstamp_set() 更新时间戳状态及 shaper 时也持锁，从而串行化 workqueue 与 RTNL ioctl 路径，消除并发导致时间戳已关闭但 PTP shaper 被重新启用的竞态，修复 Spectrum-1 状态不一致问题。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15093837,
