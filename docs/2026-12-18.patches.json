@@ -1,12 +1,12 @@
 {
   "date": "2026-12-18",
-  "fetchedAt": "2026-12-22T11:00:05+0800",
+  "fetchedAt": "2026-12-22T18:59:07+0800",
   "totals": {
     "inReview": 370,
     "merged": 424,
     "rfc": 47,
-    "aiSummaries": 621,
-    "excerpts": 173
+    "aiSummaries": 635,
+    "excerpts": 159
   },
   "inReview": [
     {
@@ -916,14 +916,15 @@
       "state": "changes-requested",
       "submitter": "Phil Sutter",
       "date": "2026-12-18T11:42:08",
-      "summary": "The driver's changelink RTNL callback simply ignored attributes it wasn't interested in, returning 0 even if no other action happened. Return EOPNOTSUPP if unhandled attributes are present and their value differs from the old one. In theory, there are also IFLA_LINK and IFLA_LINK_NETNSID but iproute2 sets the former attribute only when also setting NLM_F_CREATE (i.e., with 'link add', not 'link se…",
+      "summary": "net/8021q/vlan_netlink.c 中，vlan_changelink() 先从 vlan_dev_priv 读取 vlan_id 与 vlan_proto，对 data[IFLA_VLAN_ID]、data[IFLA_VLAN_PROTOCOL] 的新值作差异比较；若请求修改这两项不可变配置，则通过 netlink_ext_ack 返回 EOPNOTSUPP 及具体原因，否则再调用 __vlan_changelink() 处理受支持属性。这避免驱动对无法执行的 NIC 变更静默成功并错误返回 0，提升配置接口的报错准确性与一致性。",
       "tags": [
-        "网桥",
-        "驱动"
+        "Linux内核网络",
+        "驱动",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15106870,
@@ -1499,15 +1500,15 @@
       "state": "new",
       "submitter": "Julius Bairaktaris",
       "date": "2026-12-18T10:22:41",
-      "summary": "Send TCP segments with fixed or incrementing IPv4 IDs from a packet socket, let GRO on a veth merge them, forward the merged packets into IPIP, GRE and VXLAN tunnels over IPv4 and IPv6 and into ESP tunnel and transport mode SAs offloaded to netdevsim, with segmentation done in software, and check that the IDs of the IPv4 header in front of TCP come out as they went in and the IDs of a new outer IP…",
+      "summary": "新增 tools/testing/selftests/net/tcp_fixedid.c 与 tcp_fixedid.sh 自测，利用 packet socket 构造固定或递增 IPv4 ID 的 TCP 分段，经 veth 的 GRO/GSO、IPIP、GRE、VXLAN、6in4 及 netdevsim 卸载 ESP 转发，校验内层 IPv4 ID 保持、外层 ID 唯一或按 ESP 模式递增；接收环形缓冲扩至分段数的五倍，并覆盖 fraglist GRO、非分段转发及 poll(EINTR) 重试，防止隧道封装破坏 IP ID 语义或造成丢帧。",
       "tags": [
         "TCP/IP",
-        "Socket",
-        "包处理"
+        "包处理",
+        "Socket"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15106647,
@@ -2058,11 +2059,15 @@
       "state": "superseded",
       "submitter": "Yang Luohan",
       "date": "2026-12-18T09:21:47",
-      "summary": "The NCSI generic netlink handlers obtain a struct ncsi_dev_priv pointer from ndp_from_ifindex(), which drops the net_device reference and returns the pointer without taking a reference of its own: dev = dev_get_by_index(net, ifindex); ... nd = ncsi_find_dev(dev); ndp = nd ? TO_NCSI_DEV_PRIV(nd) : NULL; dev_put(dev); return ndp; The handlers then use ndp (and the packages/channels behind it) while…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "NCSI 通用 netlink 查询路径为 struct ncsi_dev_priv 引入 kref 与 rcu_head：ndp_from_ifindex() 在 RCU 读侧调用 kref_get_unless_zero() 获取引用，各处理器退出时释放；注销流程先设置 NCSI_DEV_UNREGISTERED 并执行 list_del_rcu()，最终由 kfree_rcu() 延迟回收，避免并发注销后 ncsi_write_package_info() 等继续访问包和通道导致的释放后使用。KASAN 已捕获该函数中 4 字节释放后读取并触发内核 panic。",
+      "tags": [
+        "包处理",
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15106270,
@@ -2973,11 +2978,14 @@
       "state": "changes-requested",
       "submitter": "Vikas Gupta",
       "date": "2026-12-18T05:52:21",
-      "summary": "Select the NQ handler (bnge_nq0_msix or bnge_msix) and set the IRQ name inside bnge_nq_request_irq() via bnge_irq_set_nq_name(), instead of stamping the handler and name into irq_tbl up front with bnge_setup_msix(). Fold the rest of bnge_setup_interrupts() (netif_set_real_num_queues() and the aRFS rmap alloc) into bnge_request_irq() and drop the two now-empty helpers; the per-IRQ 'handler' and 're…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "Broadcom bnge 网卡驱动重构中断注册流程：新增 bnge_irq_set_nq_name()，在 bnge_nq_request_irq() 内按 NQ 类型选择处理函数（bnge_nq0_msix 或 bnge_msix）并写入 IRQ 名称，取代原先由 bnge_setup_msix() 预置 irq_tbl 中 name/handler 的做法；同时把 netif_set_real_num_queues() 与 aRFS rmap 分配并入 bnge_request_irq()，删除 bnge_setup_msix()、bnge_setup_interrupts() 两个空壳辅助函数，并移除 struct bnge_irq 中的 handler 与 requested 字段。命名改为 bnge_<pci>_nq<n>，不依赖 netdev 名，接口改名后 /proc/interrupts 名称保持稳定，且不同 PCI 功能不会重名。改动使中断处理函数与名称在请求时才确定，避免命名冲突与旧命名被解析脚本误匹配。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15105671,
@@ -3089,7 +3097,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Hongmei Xu",
       "date": "2026-12-18T04:49:17",
       "summary": "stmmac 驱动在 request_irq() 前由 stmmac_hw_setup() 调用 stmmac_safety_feat_configuration(false)，并改造 dwxgmac3/dwmac5_safety_feat_config()，按 safety_cfg 屏蔽 FuSa 中断并清除陈旧状态；链路建立后重新启用，关链时关闭，避免 PREEMPT_RT 下 IRQ 风暴、RCU stall 和 watchdog 崩溃。XDP 启用时跳过相关路径，避免与 XDP open/release 冲突。",
@@ -3114,7 +3122,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Hongmei Xu",
       "date": "2026-12-18T04:49:16",
       "summary": "在 stmmac 核心的 plat_stmmacenet_data 中新增 pre_reset 回调，并在 stmmac_reset() 执行 DMA 软复位前调用；Qualcomm ETHQOS 的 qcom_ethqos_dma_pre_reset() 开启 SGMII TX-RX 环回并使能功能时钟，为 RX 时钟域提供内部时钟。改动避免功能安全错误触发 dev_close()/dev_open() 后外部 PHY 的 CDR 尚未锁定，导致 GMAC4 DMA 复位位无法自清、超时挂起，提升网卡恢复可靠性。",
@@ -3671,7 +3679,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Guo Zihao",
       "date": "2026-12-18T02:24:05",
       "summary": "Both firmware loaders read more bytes than the size check they perform allows. slic_load_rcvseq_firmware() reads one 4-byte instruction word and one instruction data byte per sequencer instruction, that is five bytes per iteration, after having read the instruction count itself: 4 + 5 * codelen but it only rejects firmware whose size is smaller than codelen + 4. slic_load_firmware() sums the secti…",
@@ -8866,13 +8874,14 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-21T20:09:20",
-      "summary": "",
+      "summary": "iproute2的ip.8手册页同步命令行解析器：OBJECT补入stats，OPTIONS补入-M、-force、-batch、-echo和-help，将-rcvbuf size标为必需，并把read_family()支持范围列为inet、inet6、mpls、bridge、link；同时更正-batch缺省文件名会报错，须以“-”显式读取标准输入。该改动仅涉及用户态文档，不修改Linux内核网络对象。",
       "tags": [
-        "TCP/IP"
+        "路由",
+        "Linux内核网络"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15117114,
@@ -9010,11 +9019,11 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-21T20:09:14",
-      "summary": "",
+      "summary": "改动对象是 iproute2 的 man/man8/tc-flower.8 手册文件，删除 enc_flags 描述末尾多余的 .TP 格式控制行，修复 NOTES 段落因 groff 输入陷阱而显示为悬挂缩进段落的问题。正文未涉及 Linux 内核源码、协议栈或内核数据结构。",
       "tags": [],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15113228,
@@ -11276,13 +11285,13 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-17T17:44:31",
-      "summary": "",
+      "summary": "该补丁修改的是 iproute2 用户态命令行工具，而非 Linux 内核网络子系统，因此不适用。",
       "tags": [
         "TCP/IP"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15103013,
@@ -12245,13 +12254,15 @@
       "state": "accepted",
       "submitter": "Eric Dumazet",
       "date": "2026-12-16T20:01:28",
-      "summary": "",
+      "summary": "net/ipv4/tcp_output.c 的 tcp_tso_segs() 增加对 sk->sk_gso_max_size 的约束，将 tso_segs 下调使 tso_segs * mss_now 不超过 GSO 上限，避免 16 位字段 TCP_SKB_CB(skb)->tcp_gso_segs 溢出为 0（MSS 降至 8 字节时算出 65536 段）触发 tcp_tso_should_defer() 中 BUG_ON(tcp_skb_pcount(skb) <= 1)。该缺陷可由非特权用户命名空间的 tcp_min_tso_segs 触发；修复后超大 skb 也无需软件分段。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15098970,
@@ -12391,11 +12402,14 @@
       "state": "accepted",
       "submitter": "Brien Oberstein",
       "date": "2026-12-16T17:05:53",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "drivers/net/ethernet/mediatek/mtk_ppe.c 的 mtk_ppe_start() 原将 MTK_PPE_MIB_CFG_RD_CLR（bit1）误写入 MIB_CACHE_CTL 的使能位（bit0），使 PPE MIB 计数缓存始终关闭；改为写入 MTK_PPE_MIB_CACHE_CTL_EN，并在 mtk_ppe_stop() 中清除使能位后用 readl_poll_timeout 等待 FLUSH 位回写计数完成。实测缓存关闭时每个转发包多耗约 150 ns，MT7986 上 UDP 流转发中位数由 34.262 us 降至 34.109 us，0.7 Mpps 转发率不变。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15098563,
@@ -13190,15 +13204,15 @@
       "state": "accepted",
       "submitter": "Juan Agustin Niccolini",
       "date": "2026-12-16T08:06:34",
-      "summary": "tcp_v4_err() and udp_err() look up the socket that sent the quoted packet by its IPv4 address fields, and can find an IPv6 socket that never sends IPv4. Such a socket holds the LOOPBACK4_IPV6 placeholder (127.0.0.6) in those fields, which a remote sender can write in the quoted header, and a UDP socket bound to :: is found by port alone. The IPv4 handler then acts on the IPv6 socket. A Fragmentati…",
+      "summary": "net/ipv4/tcp_ipv4.c 新增 tcp_sk_sends_ipv6()，通过 icsk_af_ops->net_header_len 是否等于 sizeof(struct ipv6hdr)（TCP_NEW_SYN_RECV 时看 inet_reqsk(sk)->rsk_ops->family）判断套接字是否真发 IPv6，tcp_v4_err() 据此忽略 ICMP 差错；net/ipv4/route.c 的 ipv4_sk_update_pmtu() 增加 odst->ops->family != AF_INET 检查。避免 ICMP 错误命中 IPv6 套接字后把 rt6_info 当 rtable 读取，导致 KASAN 在 ip6_xmit() 越界读 32 字节，可经 v4-mapped TCP 子套接字、哈希碰撞或绑定 :: 的 L2TP UDP 套接字远程触发。",
       "tags": [
         "TCP/IP",
-        "Socket",
-        "路由"
+        "路由",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15096133,
@@ -13215,13 +13229,14 @@
       "state": "accepted",
       "submitter": "Joseph Telaak",
       "date": "2026-12-16T07:21:58",
-      "summary": "With port 5 as the CPU port and Broadcom tags, b53_brcm_hdr_setup() puts the switch in dual-IMP mode, in which frames for the CPU from the user ports still go to port 8: BPDUs, the IGMP/MLD copies b53_enable_mcast_snooping() enables, and most traffic of standalone ports. On an external switch whose port 8 is not connected these are lost, so STP never sees its peers and a loop between two user port…",
+      "summary": "drivers/net/dsa/b53/b53_common.c 在 CPU 端口为 5、端口 8 未接线的双 IMP 模式下，把 CPU 目的帧（BPDU、IGMP/MLD 拷贝等）从端口 8 镜像到端口 5，并在用户端口入口镜像桥组地址帧；b53_disable_port() 对 dev->cpu_mirror 下的 B53_CPU_PORT 直接返回，使端口 8 保持 1000 Mbps 强制 up、接收禁用仅发送 CPU 帧；交换机仅有一个镜像，故 tc mirror offload 被拒绝。修复外部交换芯片上 STP 看不到邻居、两用户端口环路致主机掉网。",
       "tags": [
+        "驱动",
         "网桥"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15096058,
@@ -14042,11 +14057,14 @@
       "state": "accepted",
       "submitter": "Ryosuke Iwahashi",
       "date": "2026-12-15T20:11:43",
-      "summary": "If an interface lookup fails, dev_load() can request a netdev-<name> alias and fall back to the bare name, subject to capability checks. An invalid interface name such as /x.ko can reach modprobe as a path. Call dev_valid_name() after the lookup miss and skip both requests for invalid names. Preserve the order and behaviour for valid names. In kmod 34.2 and kmod 10e8668512e3, modprobe treats an ar…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "net/core/dev_ioctl.c 的 dev_load() 在 dev_get_by_name_rcu() 查找失败后新增 dev_valid_name(name) 校验，非法名称（如 /x.ko、./x.ko）不再进入 request_module(\"netdev-%s\") 与裸名加载路径，避免 modprobe 将接口名当文件路径处理；合法名称的别名请求、capable(CAP_NET_ADMIN)/CAP_SYS_MODULE 权限检查与加载顺序保持不变，并用桩模块加载器验证了查找结果与别名处理行为。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15094383,
@@ -14207,14 +14225,14 @@
       "state": "accepted",
       "submitter": "Dave Seddon",
       "date": "2026-12-15T20:05:52",
-      "summary": "The JSON output of a flower filter with pfcp_opts shows only the low 32 bits of the session id: # tc qdisc add dev lo clsact # tc filter add dev lo ingress protocol ip flower \\ enc_dst_port 8805 pfcp_opts 1:123456789/ff:ffffffffff action drop # tc -j filter show dev lo ingress This prints \"seid\":591751049 (0x23456789) and, for the mask, \"seid\":4294967295. The text output is right: pfcp_opts 01:123…",
+      "summary": "tc/f_flower.c 的 flower_print_pfcp_opts() 将 PFCP seid 的 JSON 输出由 print_uint() 改为 print_u64()，避免 64 位 session id 被截断为低 32 位（0x23456789 打印成 591751049，未指定掩码时掩码显示 4294967295 而非 18446744073709551615）；文本输出保持不变。该改动位于 iproute2 用户态命令行工具，不属于内核网络代码。",
       "tags": [
-        "TCP/IP",
-        "性能"
+        "路由",
+        "包处理"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15094376,
@@ -18792,11 +18810,14 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-13T18:40:16",
-      "summary": "parse_rate_tc_bw() returns the DEVLINK_RATE_TC_ATTR_INDEX u8 straight from the message, and parse_tc_bw_entries() uses it to index rate_tc_bw[DEVLINK_RATE_TCS_MAX], so an index above the array writes past the end of struct dl_opts. The command line parser already checks this index, the reply parser did not. Reject an out of range index where it is read; both callers already skip an entry that fail…",
-      "tags": [],
+      "summary": "该变更属于 iproute2 用户态工具，不修改 Linux 内核网络子系统。devlink/devlink.c 中的 parse_rate_tc_bw() 新增 DEVLINK_RATE_TCS_MAX 上界校验，以避免回复中的流量类别索引越界并访问 struct dl_opts 数组范围之外；补丁正文未提供测试数据或性能基准。",
+      "tags": [
+        "Linux内核网络",
+        "驱动"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15086597,

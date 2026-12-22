@@ -1,12 +1,12 @@
 {
   "date": "2026-12-19",
-  "fetchedAt": "2026-12-22T11:00:05+0800",
+  "fetchedAt": "2026-12-22T18:59:07+0800",
   "totals": {
     "inReview": 210,
     "merged": 412,
     "rfc": 97,
-    "aiSummaries": 575,
-    "excerpts": 47
+    "aiSummaries": 588,
+    "excerpts": 34
   },
   "inReview": [
     {
@@ -627,11 +627,14 @@
       "state": "new",
       "submitter": "Carson White",
       "date": "2026-12-19T10:01:14",
-      "summary": "The kernel-doc directive for ETHTOOL_A_C33_PSE_EXT_SUBSTATE names two substate enums that do not exist, class_num_events and pd_dll_power_type. It omits mr_mps_valid, so the generated page does not document the underload and open connection values. List the eight substate enums in header order and remove the repeated introduction. Leave the PD_DLL_POWER_TYPE state unchanged. A comparison with the…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "修正 ethtool-netlink.rst 中 ETHTOOL_A_C33_PSE_EXT_SUBSTATE 的 kernel-doc 标识符列表：移除不存在的 class_num_events、pd_dll_power_type，补入遗漏的 mr_mps_valid，并按 UAPI 头文件顺序列出八个子状态，同时删除重复引导语，保持 PD_DLL_POWER_TYPE 状态不变。使用 kernel-doc -Werror 逐项校验，改动前识别七项、改动后识别全部八项；变更仅提升生成文档准确性，不影响运行时代码，未运行内核自测。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15111189,
@@ -673,14 +676,15 @@
       "state": "new",
       "submitter": "Yunzhi Ke",
       "date": "2026-12-19T09:36:31",
-      "summary": "seg6_get_srh() returns NULL both when the packet has no Routing Header and when a Routing Header is present but cannot be parsed or validated (truncated SRH, seg6_validate_srh() failure, ...). decap_and_validate() treats a NULL SRH as \"no SRH\" and continues with the decapsulation, so a malformed SRH bypasses both the Segments Left check and the HMAC validation required by seg6_require_hmac. Return…",
+      "summary": "seg6_get_srh() 在发现 IPv6 路由头但其截断或校验失败时改返 ERR_PTR，仅无 SRH 时返回 NULL；decap_and_validate()、get_and_validate_srh() 和 end_flv8986_core() 据此拒绝畸形报文，避免绕过 Segments Left 检查及 seg6_require_hmac 的 HMAC 验证。seg6_icmp_srh() 与 bpf_update_srh_state() 将错误指针置空，防止解引用 ERR_PTR。",
       "tags": [
-        "路由",
+        "TCP/IP",
+        "eBPF",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15111092,
@@ -1665,13 +1669,15 @@
       "state": "superseded",
       "submitter": "Graeme Smecher",
       "date": "2026-12-18T20:29:59",
-      "summary": "xdp_convert_buff_to_frame() copies an XSK zero-copy buff into a new page and releases the original. If there is no Tx ring, or igb_xmit_xdp_ring() fails, the copy is leaked. Free it. Compile-tested only. Fixes: 2c6196013f84 (\"igb: Add AF_XDP zero-copy Rx support\") Cc: stable@vger.kernel.org Signed-off-by: Graeme Smecher <gsmecher@t0.technology> ---",
+      "summary": "在 igb_xdp_xmit_back() 的 AF_XDP 零拷贝发送路径中，xdp_convert_buff_to_frame() 生成的 xdp_frame 实际是新页副本；当 TX 环不存在或 igb_xmit_xdp_ring() 失败时，原逻辑直接返回而未释放副本，造成内存泄漏。补丁通过 MEM_TYPE_XSK_BUFF_POOL 判定零拷贝，增加统一 out 清理路径，在失败及无环场景释放 xdp_frame，修复资源泄漏；仅完成编译测试，未提供性能数据。",
       "tags": [
-        "XDP"
+        "XDP",
+        "eBPF",
+        "驱动"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15109711,
@@ -5056,13 +5062,14 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-21T20:09:20",
-      "summary": "",
+      "summary": "iproute2的ip.8手册页同步命令行解析器：OBJECT补入stats，OPTIONS补入-M、-force、-batch、-echo和-help，将-rcvbuf size标为必需，并把read_family()支持范围列为inet、inet6、mpls、bridge、link；同时更正-batch缺省文件名会报错，须以“-”显式读取标准输入。该改动仅涉及用户态文档，不修改Linux内核网络对象。",
       "tags": [
-        "TCP/IP"
+        "路由",
+        "Linux内核网络"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15117114,
@@ -5200,11 +5207,11 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-21T20:09:14",
-      "summary": "",
+      "summary": "改动对象是 iproute2 的 man/man8/tc-flower.8 手册文件，删除 enc_flags 描述末尾多余的 .TP 格式控制行，修复 NOTES 段落因 groff 输入陷阱而显示为悬挂缩进段落的问题。正文未涉及 Linux 内核源码、协议栈或内核数据结构。",
       "tags": [],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15113228,
@@ -7466,13 +7473,13 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-17T17:44:31",
-      "summary": "",
+      "summary": "该补丁修改的是 iproute2 用户态命令行工具，而非 Linux 内核网络子系统，因此不适用。",
       "tags": [
         "TCP/IP"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15103013,
@@ -8435,13 +8442,15 @@
       "state": "accepted",
       "submitter": "Eric Dumazet",
       "date": "2026-12-16T20:01:28",
-      "summary": "",
+      "summary": "net/ipv4/tcp_output.c 的 tcp_tso_segs() 增加对 sk->sk_gso_max_size 的约束，将 tso_segs 下调使 tso_segs * mss_now 不超过 GSO 上限，避免 16 位字段 TCP_SKB_CB(skb)->tcp_gso_segs 溢出为 0（MSS 降至 8 字节时算出 65536 段）触发 tcp_tso_should_defer() 中 BUG_ON(tcp_skb_pcount(skb) <= 1)。该缺陷可由非特权用户命名空间的 tcp_min_tso_segs 触发；修复后超大 skb 也无需软件分段。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15098970,
@@ -8581,11 +8590,14 @@
       "state": "accepted",
       "submitter": "Brien Oberstein",
       "date": "2026-12-16T17:05:53",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "drivers/net/ethernet/mediatek/mtk_ppe.c 的 mtk_ppe_start() 原将 MTK_PPE_MIB_CFG_RD_CLR（bit1）误写入 MIB_CACHE_CTL 的使能位（bit0），使 PPE MIB 计数缓存始终关闭；改为写入 MTK_PPE_MIB_CACHE_CTL_EN，并在 mtk_ppe_stop() 中清除使能位后用 readl_poll_timeout 等待 FLUSH 位回写计数完成。实测缓存关闭时每个转发包多耗约 150 ns，MT7986 上 UDP 流转发中位数由 34.262 us 降至 34.109 us，0.7 Mpps 转发率不变。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15098563,
@@ -9380,13 +9392,15 @@
       "state": "accepted",
       "submitter": "Juan Agustin Niccolini",
       "date": "2026-12-16T08:06:34",
-      "summary": "",
+      "summary": "net/ipv4/tcp_ipv4.c 新增 tcp_sk_sends_ipv6()，通过 icsk_af_ops->net_header_len 是否等于 sizeof(struct ipv6hdr)（TCP_NEW_SYN_RECV 时看 inet_reqsk(sk)->rsk_ops->family）判断套接字是否真发 IPv6，tcp_v4_err() 据此忽略 ICMP 差错；net/ipv4/route.c 的 ipv4_sk_update_pmtu() 增加 odst->ops->family != AF_INET 检查。避免 ICMP 错误命中 IPv6 套接字后把 rt6_info 当 rtable 读取，导致 KASAN 在 ip6_xmit() 越界读 32 字节，可经 v4-mapped TCP 子套接字、哈希碰撞或绑定 :: 的 L2TP UDP 套接字远程触发。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "路由",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15096133,
@@ -9403,11 +9417,14 @@
       "state": "accepted",
       "submitter": "Joseph Telaak",
       "date": "2026-12-16T07:21:58",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "drivers/net/dsa/b53/b53_common.c 在 CPU 端口为 5、端口 8 未接线的双 IMP 模式下，把 CPU 目的帧（BPDU、IGMP/MLD 拷贝等）从端口 8 镜像到端口 5，并在用户端口入口镜像桥组地址帧；b53_disable_port() 对 dev->cpu_mirror 下的 B53_CPU_PORT 直接返回，使端口 8 保持 1000 Mbps 强制 up、接收禁用仅发送 CPU 帧；交换机仅有一个镜像，故 tc mirror offload 被拒绝。修复外部交换芯片上 STP 看不到邻居、两用户端口环路致主机掉网。",
+      "tags": [
+        "驱动",
+        "网桥"
+      ],
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15096058,
@@ -10228,11 +10245,14 @@
       "state": "accepted",
       "submitter": "Ryosuke Iwahashi",
       "date": "2026-12-15T20:11:43",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "net/core/dev_ioctl.c 的 dev_load() 在 dev_get_by_name_rcu() 查找失败后新增 dev_valid_name(name) 校验，非法名称（如 /x.ko、./x.ko）不再进入 request_module(\"netdev-%s\") 与裸名加载路径，避免 modprobe 将接口名当文件路径处理；合法名称的别名请求、capable(CAP_NET_ADMIN)/CAP_SYS_MODULE 权限检查与加载顺序保持不变，并用桩模块加载器验证了查找结果与别名处理行为。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15094383,
@@ -10393,11 +10413,14 @@
       "state": "accepted",
       "submitter": "Dave Seddon",
       "date": "2026-12-15T20:05:52",
-      "summary": "",
-      "tags": [],
+      "summary": "tc/f_flower.c 的 flower_print_pfcp_opts() 将 PFCP seid 的 JSON 输出由 print_uint() 改为 print_u64()，避免 64 位 session id 被截断为低 32 位（0x23456789 打印成 591751049，未指定掩码时掩码显示 4294967295 而非 18446744073709551615）；文本输出保持不变。该改动位于 iproute2 用户态命令行工具，不属于内核网络代码。",
+      "tags": [
+        "路由",
+        "包处理"
+      ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15094376,
@@ -14961,11 +14984,14 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-13T18:40:16",
-      "summary": "",
-      "tags": [],
+      "summary": "该变更属于 iproute2 用户态工具，不修改 Linux 内核网络子系统。devlink/devlink.c 中的 parse_rate_tc_bw() 新增 DEVLINK_RATE_TCS_MAX 上界校验，以避免回复中的流量类别索引越界并访问 struct dl_opts 数组范围之外；补丁正文未提供测试数据或性能基准。",
+      "tags": [
+        "Linux内核网络",
+        "驱动"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15086597,

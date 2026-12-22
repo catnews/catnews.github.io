@@ -1170,5 +1170,467 @@
     "r": "high",
     "m": 1,
     "d": "2026-12-22"
+  },
+  "15116538": {
+    "s": "hinic3_close() 此前只释放通道资源，漏掉 hinic3_open() 中 hinic3_init_nicio_res()/hinic3_setup_num_qps() 分配的 CI 表、SQ/RQ doorbell 地址与每队列 MSI-X 项数组，导致每次 open/close 循环泄漏。改动在关闭路径补齐 NIC I/O 资源释放，销毁队列后清零 qps_msix_entries 与 num_qp_irq；hinic3_free_db_addr() 增加 NULL 判断及 idx>=db_max_areas 的 WARN_ON_ONCE 校验，避免清除 doorbell 区外位图。修复命名空间反复迁移后 MSI-X 向量耗尽、打开时报 Failed to alloc irqs 的失败。",
+    "t": [
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15116160": {
+    "s": "smc_lgrs_shutdown() 持有 smcd_dev_list.mutex 时经 smc_smcd_terminate_all()→__smc_lgr_terminate()→smc_conn_kill()→smc_close_active_abort()→smc_clcsock_release() 调用 cancel_work_sync(&smc->smc_listen_work)，而 smc_listen_work() 中的 smc_pnet_find_ism_by_pnetid() 需获取同一 mutex，构成死锁。改为在 smcd_dev_list.mutex 与 smcd->lgr_lock 下把 link group 收集到本地链表（置 freeing=1、list_splice_tail_init），释放 mutex 后再调用 __smc_lgr_terminate()；活跃组保持 lgr_cnt 非零，使 smcd_unregister_dev() 仍等待 lgrs_deleted 后才释放 smcd。",
+    "t": [
+      "TCP/IP",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15116059": {
+    "s": "nfc_hci_failure() 原在持有 msg_tx_mutex（SHDLC 链路上还含 state_mutex）时调用 nfc_driver_failure() 获取 nfc 设备锁，而 NFC 核心持有设备锁期间会获取这些互斥锁，可致设备永久挂死。改为由 nfc_hci_dev 新增的 failure_work 上报失败，不持任何 HCI/LLC 锁；nfc_start_poll() 用 nfc_dev->poll_gen 编号轮询，失败记录 failure_poll_gen，仅当期间无新轮询才结束轮询，并在释放设备锁前发送 TARGETS_FOUND 事件清除 netlink 轮询属主。问题由 slockdep 静态锁序检查发现，仅做编译测试。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 4,
+    "d": "2026-12-22"
+  },
+  "15115605": {
+    "s": "将 xsk_pool_set_rxq_info() 从 mlx5e_alloc_rq() 的创建阶段移至 mlx5e_activate_xsk()，在 XSK RQ 激活、旧 RQ 停止收包后，再把 xsk_pool 绑定至 xdp_rxq_info。避免通道切换失败后新通道被释放，旧 RQ 仍访问已释放内存，消除 AF_XDP use-after-free。该问题在 ConnectX-7 上通过故意触发通道切换失败并接收流量复现，修复后验证正常。",
+    "t": [
+      "XDP",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15115594": {
+    "s": "内核BPF的bpf_dispatcher_update()将等待旧XDP dispatcher映像退出时的synchronize_rcu()替换为synchronize_net()，利用持有RTNL时的加速宽限期，缩短dev_xdp_install()中程序挂载、卸载及设备移除的阻塞；BPF_PROG_TEST_RUN无RTNL时仍使用普通宽限期。32-vCPU客户机循环200次测试中，generic/native挂载由8.01ms降至0.21–0.26ms，卸载由3.99–4.00ms降至0.23–0.26ms，改善约93.5%–97.4%。",
+    "t": [
+      "XDP",
+      "eBPF",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15115514": {
+    "s": "MANA 驱动在 mana_dealloc_queues() 中以 TX CQ 轮询替换 sleep 式排空：逐队列禁用 NAPI，轮询发送完成队列，共享等待上限为 5 秒，间隔由 1 ms 增至 300 ms；若仍有未完成发送则仅复位一次并释放未完成 SKB，hwc_dead 时不再复位。mana_need_log() 也识别 hwc_dead，避免后续 HWC 命令等待 60 秒而长期占用 RTNL 锁，消除最长超过 180 秒的网络阻塞和 hung task 告警。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15115398": {
+    "s": "在 vxlan_config_validate() 中预先校验 IPv6 组播配置：IPv6 被禁用，或已启用设备缺少 vn6_sock 时返回 -EAFNOSUPPORT；同时令 vxlan_igmp_join() 在族套接字为空时拒绝加入，vxlan_igmp_leave() 返回 0。该机制避免 collect_metadata 与 IPv6 组播组合时在 vxlan_igmp_join() 解引用空 vn6_sock，修复 KASAN 报告的空指针崩溃。",
+    "t": [
+      "驱动",
+      "路由",
+      "TCP/IP"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15115396": {
+    "s": "vxlan_multicast.c 修正 vxlan_multicast_join_vnigrp()、vxlan_multicast_join() 与 vxlan_group_used() 的组播回滚逻辑：以 vgood 限定已加入的 VNI，仅在 vxlan_group_used() 确认共享 vxlan_sock 无其他使用者时调用 vxlan_igmp_leave()，失败时同时退出 cfg->remote_ip 默认组。地址族判断改用 ip->sa.sa_family，并在套接字为空时返回 false，避免误退其他设备组播、默认组泄漏及跨地址族或 NULL 套接字误匹配。",
+    "t": [
+      "驱动",
+      "虚拟化",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15114497": {
+    "s": "Marvell Prestera 的 prestera_router_fini() 与 prestera_router_hw_fini() 在 rhashtable_free_and_destroy() 已销毁 FIB 哈希项和桶表后，又对 kern_fib_cache_ht/fib_ht 调用 rhashtable_destroy()，造成释放后使用及双重释放。修改移除两处冗余调用，并保留 prestera_router_init() 错误路径对 kern_fib_cache_ht 的独立清理，修复 KASAN 在 QEMU 模糊测试中发现的问题。",
+    "t": [
+      "驱动",
+      "路由"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15114327": {
+    "s": "net/sctp/outqueue.c 新增 sctp_chunk_stop_rtt()，清除 chunk->rtt_in_progress 与 transport->rto_pending，并在 sctp_prsctp_prune_sent()、sctp_retransmit_mark() 及 SACK 判过期路径 sctp_check_transmitted() 中调用，使被 PR-SCTP 放弃的分片不再挂起 RTT 采样。修复 rto_pending 残留导致 RTO 无法更新（即使 T3-rtx 已将其翻倍）的问题；测试于 ARM64 板卡、RTO.Min 20 ms、netem 注入 1% 丢包的 SCTP 消息桥接应用，最坏消息延迟明显恶化。",
+    "t": [
+      "TCP/IP",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15114331": {
+    "s": "为被放弃分片补发 FORWARD TSN：net/sctp/outqueue.c 新增辅助逻辑，把高于累计 TSN 的一个 TSN 赋给该消息首个未发送分片并挂入 abandoned 列表、释放其余分片，使后续 SACK 或 T3-rtx 后立即携带 FORWARD TSN 跳过整条消息，符合 RFC 3758 A3 同批放弃全部片段的要求。同时 sctp_datamsg_destroy() 改用 chunk->sent_count 而非 has_tsn 判定 SCTP_DATA_SENT/UNSENT，避免带 TSN 的已放弃分片被误报为未发送，修复对端无限等待消息尾部、阻塞流与接收窗口的问题。",
+    "t": [
+      "TCP/IP",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15114235": {
+    "s": "fs/nfs/nfs4idmap.c 引入 nfs_idmap_cache_mutex、原子计数 nfs_idmap_users 与延迟清理工作 nfs_idmap_clear_work：每个任务退出前先释放其缓存的 idmap key 再递减 client 计数，最后一个客户端卸载时清空 keyring 缓存（若有新 client 到达则跳过），在互斥锁外冲刷前重新核对计数，仅在进程上下文等待工作完成，nfs_idmap_quit() 中执行 cancel_work_sync()。解决 keyring 缓存钉住 nfsv4、导致模块无法卸载的问题。",
+    "t": [
+      "Linux内核网络",
+      "性能"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15114234": {
+    "s": "security/keys/gc.c 新增 key_gc_flush()：排空 link 的 RCU 回调与索引拆除工作后按 key_type 收割无用 key，索引拆除改用独立 workqueue 以免等待无关 GC 轮次；扫描分块与 synchronize_rcu() 之间释放收集锁，销毁 keyring 时同步释放其 link 并沿 keyring 搜索深度追踪引用；额外收割 request-key 授权 key，对同类型连续 key 批量更新计数，按 key_type 统计 restriction 并对非 keyring 上的 restriction 返回 -EINVAL；key_type 结构新增按 cacheline 对齐的 nr_keys、gc_pending、gc_busy 计数。",
+    "t": [
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15114230": {
+    "s": "key_init() 中分配专用 workqueue key_gc_wq，使用 WQ_PERCPU 标志以保留 schedule_work() 的 per-CPU 绑定执行与缓存局部性；security/keys/gc.c 中 key_schedule_gc()、key_schedule_gc_links()、key_gc_keytype() 改用 queue_work(key_gc_wq, &key_gc_work) 取代在默认系统 workqueue 上 schedule_work()，使密钥垃圾回收不再与无关系统工作共享执行与 flush 域，避免延迟回收或互相阻塞。",
+    "t": [
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-22"
+  },
+  "15114008": {
+    "s": "向 Linus 提交 7.5 窗口的 BPF 变更合并请求：共 440 个提交（356 patch 与 84 merge），新增 9 万行、删除 2.6 万行，新增行一半为 selftests，其余主要是 verifier 改动，并合入 bpf-fewer-and-shorter-rcu-waits-for-tcx-and-netkit 分支，涉及 tcx 与 netkit 的 RCU 等待缩短。合并说明要求在 include/linux/filter.h 同时保留 bpf_get_kallsym() 新签名与 bpf_kallsyms_query_name() 原型，另有 arm64 树冲突待处理；补丁正文未给出具体 verifier 规则与函数级改动细节。",
+    "t": [
+      "eBPF",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15113926": {
+    "s": "改动针对 Linux 密钥管理框架：为 struct key_type 增加模块所有者引用，调整 key_alloc()、keyring_restrict() 与 GC 路径中的模块引用生命周期；不属于 TCP/IP、eBPF、XDP、Netfilter 或网络驱动等网络子系统。",
+    "t": [],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-22"
+  },
+  "15113921": {
+    "s": "将 RxRPC 的 rxrpc、rxrpc_s 密钥类型及 preparse 逻辑从 key.c、server_key.c 等迁入独立的 rxrpc_keys.ko，由 rxrpc.ko 依赖，并在退出时刷新密钥 GC。密钥保留在 keyring 或缓存连接中时仅钉住密钥模块，使 AF_RXRPC 传输实现仍可卸载，避免持久密钥阻止模块释放。",
+    "t": [
+      "Socket",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-22"
+  },
+  "15113918": {
+    "s": "fs/nfs/nfs4idmap.c 增加 nfs_idmap_users 原子计数、nfs_idmap_cache_mutex 和延迟清理工作项；最后一个 NFS 客户端销毁时，通过 system_dfl_long_wq 清除 id_resolver_cache 的 thread_keyring，并删除当前 task request_key() 缓存中的匹配密钥，避免密钥固定模块导致 module_exit() 无法执行。内置配置保留缓存以避免后续挂载重复触发用户态 upcall；清理在互斥锁外执行并从进程上下文等待，避免阻塞或破坏 rpciod、nfsiod 的释放路径。",
+    "t": [
+      "Linux内核网络",
+      "虚拟化",
+      "性能"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15113828": {
+    "s": "BPF验证器读取8字节标量栈溢出槽中偏移处的1、2或4字节值时，新增scalar_rsh_const()按pos*8右移已知spill，并在大端按另一端计数，再由check_mem_access()截断。__clean_func_state()保留常量8字节spill整体，避免clang -O2为bpf_loop()回调生成的窄读被判为未知标量。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15113773": {
+    "s": "sch_htb的htb_change_class()新增hopt->quantum>INT_MAX检查，通过extack返回-EINVAL，并在分配或修改类状态前终止，避免u32 quantum截入有符号int后变负。复现值Q=4294967295；否则cl->quantum会变为负数，使htb_dequeue_tree()反向减少deficit、每包轮换类别，且tc类转储显示负quantum。",
+    "t": [
+      "包处理",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15113772": {
+    "s": "htb_dequeue_tree()改用s64 deficit执行cl->leaf.deficit[level]减qdisc_pkt_len(skb)，负值补cl->quantum后以max_t(...,INT_MIN)封底，再写回32位槽。默认最小quantum 1000小于1500字节MTU时可持续下溢；该修复阻止INT_MIN回绕为接近INT_MAX，避免约2GiB流量内停止轮换并饿死同级类。",
+    "t": [
+      "包处理",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15113571": {
+    "s": "tc-testing新增fq、fq-pie、htb、fw和taprio用例，验证内核拒绝变更后活动状态不变：fq越界bucket log、fq-pie不可变flow count、仍被filter引用的class删除、fw失败add不得安装mask、taprio被拒max-sdu不得被下次schedule继承。畸形size table与gred vq count因iproute2限制由raw netlink复现器覆盖。",
+    "t": [
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 4,
+    "d": "2026-12-22"
+  },
+  "15113564": {
+    "s": "otx2_do_set_vf_vlan()在请求VLAN与pf->vf_configs[vf].vlan均为0时，改为在mutex_lock(&pf->mbox.lock)前直接返回0。原out路径会解锁未持有的邮箱锁，QEMU lockdep已报bad unlock balance，并可能释放其他任务持有的锁、破坏AF mailbox消息串行化。",
+    "t": [
+      "驱动",
+      "虚拟化",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15117115": {
+    "s": "iproute2的ip.8手册页同步命令行解析器：OBJECT补入stats，OPTIONS补入-M、-force、-batch、-echo和-help，将-rcvbuf size标为必需，并把read_family()支持范围列为inet、inet6、mpls、bridge、link；同时更正-batch缺省文件名会报错，须以“-”显式读取标准输入。该改动仅涉及用户态文档，不修改Linux内核网络对象。",
+    "t": [
+      "路由",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15117109": {
+    "s": "改动对象是 iproute2 的 man/man8/tc-flower.8 手册文件，删除 enc_flags 描述末尾多余的 .TP 格式控制行，修复 NOTES 段落因 groff 输入陷阱而显示为悬挂缩进段落的问题。正文未涉及 Linux 内核源码、协议栈或内核数据结构。",
+    "t": [],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-22"
+  },
+  "15103546": {
+    "s": "该补丁修改的是 iproute2 用户态命令行工具，而非 Linux 内核网络子系统，因此不适用。",
+    "t": [
+      "TCP/IP"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-22"
+  },
+  "15099234": {
+    "s": "net/ipv4/tcp_output.c 的 tcp_tso_segs() 增加对 sk->sk_gso_max_size 的约束，将 tso_segs 下调使 tso_segs * mss_now 不超过 GSO 上限，避免 16 位字段 TCP_SKB_CB(skb)->tcp_gso_segs 溢出为 0（MSS 降至 8 字节时算出 65536 段）触发 tcp_tso_should_defer() 中 BUG_ON(tcp_skb_pcount(skb) <= 1)。该缺陷可由非特权用户命名空间的 tcp_min_tso_segs 触发；修复后超大 skb 也无需软件分段。",
+    "t": [
+      "TCP/IP",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15098703": {
+    "s": "drivers/net/ethernet/mediatek/mtk_ppe.c 的 mtk_ppe_start() 原将 MTK_PPE_MIB_CFG_RD_CLR（bit1）误写入 MIB_CACHE_CTL 的使能位（bit0），使 PPE MIB 计数缓存始终关闭；改为写入 MTK_PPE_MIB_CACHE_CTL_EN，并在 mtk_ppe_stop() 中清除使能位后用 readl_poll_timeout 等待 FLUSH 位回写计数完成。实测缓存关闭时每个转发包多耗约 150 ns，MT7986 上 UDP 流转发中位数由 34.262 us 降至 34.109 us，0.7 Mpps 转发率不变。",
+    "t": [
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15096296": {
+    "s": "net/ipv4/tcp_ipv4.c 新增 tcp_sk_sends_ipv6()，通过 icsk_af_ops->net_header_len 是否等于 sizeof(struct ipv6hdr)（TCP_NEW_SYN_RECV 时看 inet_reqsk(sk)->rsk_ops->family）判断套接字是否真发 IPv6，tcp_v4_err() 据此忽略 ICMP 差错；net/ipv4/route.c 的 ipv4_sk_update_pmtu() 增加 odst->ops->family != AF_INET 检查。避免 ICMP 错误命中 IPv6 套接字后把 rt6_info 当 rtable 读取，导致 KASAN 在 ip6_xmit() 越界读 32 字节，可经 v4-mapped TCP 子套接字、哈希碰撞或绑定 :: 的 L2TP UDP 套接字远程触发。",
+    "t": [
+      "TCP/IP",
+      "路由",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15096133": {
+    "s": "drivers/net/dsa/b53/b53_common.c 在 CPU 端口为 5、端口 8 未接线的双 IMP 模式下，把 CPU 目的帧（BPDU、IGMP/MLD 拷贝等）从端口 8 镜像到端口 5，并在用户端口入口镜像桥组地址帧；b53_disable_port() 对 dev->cpu_mirror 下的 B53_CPU_PORT 直接返回，使端口 8 保持 1000 Mbps 强制 up、接收禁用仅发送 CPU 帧；交换机仅有一个镜像，故 tc mirror offload 被拒绝。修复外部交换芯片上 STP 看不到邻居、两用户端口环路致主机掉网。",
+    "t": [
+      "驱动",
+      "网桥"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15094428": {
+    "s": "net/core/dev_ioctl.c 的 dev_load() 在 dev_get_by_name_rcu() 查找失败后新增 dev_valid_name(name) 校验，非法名称（如 /x.ko、./x.ko）不再进入 request_module(\"netdev-%s\") 与裸名加载路径，避免 modprobe 将接口名当文件路径处理；合法名称的别名请求、capable(CAP_NET_ADMIN)/CAP_SYS_MODULE 权限检查与加载顺序保持不变，并用桩模块加载器验证了查找结果与别名处理行为。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15094377": {
+    "s": "tc/f_flower.c 的 flower_print_pfcp_opts() 将 PFCP seid 的 JSON 输出由 print_uint() 改为 print_u64()，避免 64 位 session id 被截断为低 32 位（0x23456789 打印成 591751049，未指定掩码时掩码显示 4294967295 而非 18446744073709551615）；文本输出保持不变。该改动位于 iproute2 用户态命令行工具，不属于内核网络代码。",
+    "t": [
+      "路由",
+      "包处理"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15112722": {
+    "s": "在 tools/testing/selftests/bpf/progs/verifier_spill_fill.c 中扩展 eBPF 验证器的栈槽溢出测试，将常量 100500 同时写入 spill 两半并窄读 u32，验证无效半区仍具精度；另检查 spilled range 第三字节作为两字节缓冲区偏移时按界限决定接受或拒绝。未提供 benchmark 数据。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15112320": {
+    "s": "为 struct ncsi_dev_priv 增加 kref 和 rcu_head，修复 ndp_from_ifindex() 释放 net_device 引用后返回悬空指针的问题。查询路径在 RCU 读锁内调用 kref_get_unless_zero() 获取引用，所有 netlink handler 退出时释放；ncsi_unregister_dev() 预先设置 NCSI_DEV_UNREGISTERED 并执行 list_del_rcu()，最终用 kfree_rcu() 延迟销毁，避免 ncsi_write_package_info() 并发访问已释放的包和通道。KASAN 曾报告 4 字节 use-after-free 读取并导致内核 panic，修复后消除该竞态。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15112080": {
+    "s": "dpaa2_switch_probe() 的 err_stop 路径新增 netif_napi_del(&ethsw->fq[i].napi)，删除已添加的 NAPI 实例；并把 i 重置为 ethsw->sw_attr.num_ifs，使 err_free_netdev 按实际端口数逆序调用 dpaa2_switch_remove_port()，避免 IRQ 配置或 register_netdev() 失败后的端口泄漏、ethsw->ports[] 越界及清理循环失效。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15112031": {
+    "s": "udp_sendmsg()新增 sk_family==AF_INET6 检查：当无地址发送因并发冲刷 IPv4 cork 而进入时返回 -EINVAL，避免 IPv4 路径误用或覆盖 IPv6 socket 的缓存路由。该修复阻止 ip6_xmit() 越界读取 rt6i_idev 及错误递增 per-CPU 计数器，v4-mapped socket 的同类竞态发送也会失败。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15111915": {
+    "s": "taprio_init() 在调用 taprio_change() 前设置 Qdisc 的 __QDISC_STATE_DEACTIVATED 位，阻止 advance_sched() 通过 __netif_schedule() 将从未激活的 taprio qdisc 放入 softnet_data::output_queue。设备下线、无载波及创建回滚时，可避免 net_tx_action() 执行 taprio_dequeue_from_txq()，修复其访问已释放 q->qdiscs[] 引发的 KASAN use-after-free 和后续空指针解引用；激活时该状态位会被清除。",
+    "t": [
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15111222": {
+    "s": "修正 ethtool-netlink.rst 中 ETHTOOL_A_C33_PSE_EXT_SUBSTATE 的 kernel-doc 标识符列表：移除不存在的 class_num_events、pd_dll_power_type，补入遗漏的 mr_mps_valid，并按 UAPI 头文件顺序列出八个子状态，同时删除重复引导语，保持 PD_DLL_POWER_TYPE 状态不变。使用 kernel-doc -Werror 逐项校验，改动前识别七项、改动后识别全部八项；变更仅提升生成文档准确性，不影响运行时代码，未运行内核自测。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 1,
+    "d": "2026-12-22"
+  },
+  "15111190": {
+    "s": "seg6_get_srh() 在发现 IPv6 路由头但其截断或校验失败时改返 ERR_PTR，仅无 SRH 时返回 NULL；decap_and_validate()、get_and_validate_srh() 和 end_flv8986_core() 据此拒绝畸形报文，避免绕过 Segments Left 检查及 seg6_require_hmac 的 HMAC 验证。seg6_icmp_srh() 与 bpf_update_srh_state() 将错误指针置空，防止解引用 ERR_PTR。",
+    "t": [
+      "TCP/IP",
+      "eBPF",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15109712": {
+    "s": "在 igb_xdp_xmit_back() 的 AF_XDP 零拷贝发送路径中，xdp_convert_buff_to_frame() 生成的 xdp_frame 实际是新页副本；当 TX 环不存在或 igb_xmit_xdp_ring() 失败时，原逻辑直接返回而未释放副本，造成内存泄漏。补丁通过 MEM_TYPE_XSK_BUFF_POOL 判定零拷贝，增加统一 out 清理路径，在失败及无环场景释放 xdp_frame，修复资源泄漏；仅完成编译测试，未提供性能数据。",
+    "t": [
+      "XDP",
+      "eBPF",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15086598": {
+    "s": "该变更属于 iproute2 用户态工具，不修改 Linux 内核网络子系统。devlink/devlink.c 中的 parse_rate_tc_bw() 新增 DEVLINK_RATE_TCS_MAX 上界校验，以避免回复中的流量类别索引越界并访问 struct dl_opts 数组范围之外；补丁正文未提供测试数据或性能基准。",
+    "t": [
+      "Linux内核网络",
+      "驱动"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15107028": {
+    "s": "net/8021q/vlan_netlink.c 中，vlan_changelink() 先从 vlan_dev_priv 读取 vlan_id 与 vlan_proto，对 data[IFLA_VLAN_ID]、data[IFLA_VLAN_PROTOCOL] 的新值作差异比较；若请求修改这两项不可变配置，则通过 netlink_ext_ack 返回 EOPNOTSUPP 及具体原因，否则再调用 __vlan_changelink() 处理受支持属性。这避免驱动对无法执行的 NIC 变更静默成功并错误返回 0，提升配置接口的报错准确性与一致性。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15106649": {
+    "s": "新增 tools/testing/selftests/net/tcp_fixedid.c 与 tcp_fixedid.sh 自测，利用 packet socket 构造固定或递增 IPv4 ID 的 TCP 分段，经 veth 的 GRO/GSO、IPIP、GRE、VXLAN、6in4 及 netdevsim 卸载 ESP 转发，校验内层 IPv4 ID 保持、外层 ID 唯一或按 ESP 模式递增；接收环形缓冲扩至分段数的五倍，并覆盖 fraglist GRO、非分段转发及 poll(EINTR) 重试，防止隧道封装破坏 IP ID 语义或造成丢帧。",
+    "t": [
+      "TCP/IP",
+      "包处理",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-22"
+  },
+  "15106333": {
+    "s": "NCSI 通用 netlink 查询路径为 struct ncsi_dev_priv 引入 kref 与 rcu_head：ndp_from_ifindex() 在 RCU 读侧调用 kref_get_unless_zero() 获取引用，各处理器退出时释放；注销流程先设置 NCSI_DEV_UNREGISTERED 并执行 list_del_rcu()，最终由 kfree_rcu() 延迟回收，避免并发注销后 ncsi_write_package_info() 等继续访问包和通道导致的释放后使用。KASAN 已捕获该函数中 4 字节释放后读取并触发内核 panic。",
+    "t": [
+      "包处理",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15105673": {
+    "s": "Broadcom bnge 网卡驱动重构中断注册流程：新增 bnge_irq_set_nq_name()，在 bnge_nq_request_irq() 内按 NQ 类型选择处理函数（bnge_nq0_msix 或 bnge_msix）并写入 IRQ 名称，取代原先由 bnge_setup_msix() 预置 irq_tbl 中 name/handler 的做法；同时把 netif_set_real_num_queues() 与 aRFS rmap 分配并入 bnge_request_irq()，删除 bnge_setup_msix()、bnge_setup_interrupts() 两个空壳辅助函数，并移除 struct bnge_irq 中的 handler 与 requested 字段。命名改为 bnge_<pci>_nq<n>，不依赖 netdev 名，接口改名后 /proc/interrupts 名称保持稳定，且不同 PCI 功能不会重名。改动使中断处理函数与名称在请求时才确定，避免命名冲突与旧命名被解析脚本误匹配。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-22"
   }
 }

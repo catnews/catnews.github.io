@@ -1,12 +1,12 @@
 {
   "date": "2026-12-20",
-  "fetchedAt": "2026-12-22T11:00:05+0800",
+  "fetchedAt": "2026-12-22T18:59:07+0800",
   "totals": {
     "inReview": 105,
     "merged": 345,
     "rfc": 27,
-    "aiSummaries": 407,
-    "excerpts": 43
+    "aiSummaries": 421,
+    "excerpts": 29
   },
   "inReview": [
     {
@@ -1290,13 +1290,14 @@
       "state": "superseded",
       "submitter": "Swarn Priya",
       "date": "2026-12-20T08:12:15",
-      "summary": "Three tests: the high u32 of a constant spill whose low half is dead (the case of the bpf_loop() callback in the previous patch), and the third byte of a spilled range, which is accepted when it bounds an offset into a two-byte buffer and rejected when it does not. imprecise_scalar_spill_half_dead reads the high half of a spill of r6. With the previous patch that half of 100500 is known to be 0, a…",
+      "summary": "在 tools/testing/selftests/bpf/progs/verifier_spill_fill.c 中扩展 eBPF 验证器的栈槽溢出测试，将常量 100500 同时写入 spill 两半并窄读 u32，验证无效半区仍具精度；另检查 spilled range 第三字节作为两字节缓冲区偏移时按界限决定接受或拒绝。未提供 benchmark 数据。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15112721,
@@ -1603,11 +1604,15 @@
       "state": "new",
       "submitter": "Yang Luohan",
       "date": "2026-12-20T02:03:26",
-      "summary": "The NCSI generic netlink handlers obtain a struct ncsi_dev_priv pointer from ndp_from_ifindex(), which drops the net_device reference and returns the pointer without taking a reference of its own: dev = dev_get_by_index(net, ifindex); ... nd = ncsi_find_dev(dev); ndp = nd ? TO_NCSI_DEV_PRIV(nd) : NULL; dev_put(dev); return ndp; The handlers then use ndp (and the packages/channels behind it) while…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "为 struct ncsi_dev_priv 增加 kref 和 rcu_head，修复 ndp_from_ifindex() 释放 net_device 引用后返回悬空指针的问题。查询路径在 RCU 读锁内调用 kref_get_unless_zero() 获取引用，所有 netlink handler 退出时释放；ncsi_unregister_dev() 预先设置 NCSI_DEV_UNREGISTERED 并执行 list_del_rcu()，最终用 kfree_rcu() 延迟销毁，避免 ncsi_write_package_info() 并发访问已释放的包和通道。KASAN 曾报告 4 字节 use-after-free 读取并导致内核 panic，修复后消除该竞态。",
+      "tags": [
+        "Linux内核网络",
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15112310,
@@ -1940,11 +1945,14 @@
       "state": "new",
       "submitter": "dave mad maxXx",
       "date": "2026-12-19T22:57:29",
-      "summary": "In dpaa2_switch_probe(), the loop variable 'i' is reused across the port probe loop, the NAPI setup loop, and the netdev registration loop, which breaks error-path cleanup in two ways: 1. If dpaa2_switch_setup_irqs() fails and jumps to err_stop, 'i' holds DPAA2_SWITCH_RX_NUM_FQS rather than ethsw->sw_attr.num_ifs. Falling through to err_free_netdev either leaks ports (when num_ifs > DPAA2_SWITCH_R…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "dpaa2_switch_probe() 的 err_stop 路径新增 netif_napi_del(&ethsw->fq[i].napi)，删除已添加的 NAPI 实例；并把 i 重置为 ethsw->sw_attr.num_ifs，使 err_free_netdev 按实际端口数逆序调用 dpaa2_switch_remove_port()，避免 IRQ 配置或 register_netdev() 失败后的端口泄漏、ethsw->ports[] 越界及清理循环失效。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15112031,
@@ -1961,15 +1969,15 @@
       "state": "new",
       "submitter": "Juan Agustin Niccolini",
       "date": "2026-12-19T22:32:15",
-      "summary": "udpv6_sendmsg() passes a send without an address to udp_sendmsg() when an IPv4 datagram is corked on the socket, so that it is appended, but it checks the cork without the socket lock. If another thread sends the corked datagram first, udp_sendmsg() finds no cork and handles the send as one on a connected IPv4 socket: it uses the socket's cached route or caches its own, whatever the family of the…",
+      "summary": "udp_sendmsg()新增 sk_family==AF_INET6 检查：当无地址发送因并发冲刷 IPv4 cork 而进入时返回 -EINVAL，避免 IPv4 路径误用或覆盖 IPv6 socket 的缓存路由。该修复阻止 ip6_xmit() 越界读取 rt6i_idev 及错误递增 per-CPU 计数器，v4-mapped socket 的同类竞态发送也会失败。",
       "tags": [
         "TCP/IP",
         "Socket",
-        "路由"
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15111952,
@@ -2132,14 +2140,14 @@
       "state": "new",
       "submitter": "Xin Yi Hsu",
       "date": "2026-12-19T19:16:18",
-      "summary": "A newly allocated taprio qdisc starts with __QDISC_STATE_DEACTIVATED clear, yet taprio_init() calls taprio_change() which arms q->advance_timer in software mode. Before the newly created qdisc is first activated through transition_one_qdisc() -- during qdisc_create() error unwind, while the device is down, or while the link has no carrier -- advance_sched() can fire and call __netif_schedule(sch).…",
+      "summary": "taprio_init() 在调用 taprio_change() 前设置 Qdisc 的 __QDISC_STATE_DEACTIVATED 位，阻止 advance_sched() 通过 __netif_schedule() 将从未激活的 taprio qdisc 放入 softnet_data::output_queue。设备下线、无载波及创建回滚时，可避免 net_tx_action() 执行 taprio_dequeue_from_txq()，修复其访问已释放 q->qdiscs[] 引发的 KASAN use-after-free 和后续空指针解引用；激活时该状态位会被清除。",
       "tags": [
         "包处理",
-        "性能"
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15111914,
@@ -2574,13 +2582,14 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-21T20:09:20",
-      "summary": "",
+      "summary": "iproute2的ip.8手册页同步命令行解析器：OBJECT补入stats，OPTIONS补入-M、-force、-batch、-echo和-help，将-rcvbuf size标为必需，并把read_family()支持范围列为inet、inet6、mpls、bridge、link；同时更正-batch缺省文件名会报错，须以“-”显式读取标准输入。该改动仅涉及用户态文档，不修改Linux内核网络对象。",
       "tags": [
-        "TCP/IP"
+        "路由",
+        "Linux内核网络"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15117114,
@@ -2718,11 +2727,11 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-21T20:09:14",
-      "summary": "",
+      "summary": "改动对象是 iproute2 的 man/man8/tc-flower.8 手册文件，删除 enc_flags 描述末尾多余的 .TP 格式控制行，修复 NOTES 段落因 groff 输入陷阱而显示为悬挂缩进段落的问题。正文未涉及 Linux 内核源码、协议栈或内核数据结构。",
       "tags": [],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15113228,
@@ -4984,13 +4993,13 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-17T17:44:31",
-      "summary": "",
+      "summary": "该补丁修改的是 iproute2 用户态命令行工具，而非 Linux 内核网络子系统，因此不适用。",
       "tags": [
         "TCP/IP"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15103013,
@@ -5953,13 +5962,15 @@
       "state": "accepted",
       "submitter": "Eric Dumazet",
       "date": "2026-12-16T20:01:28",
-      "summary": "",
+      "summary": "net/ipv4/tcp_output.c 的 tcp_tso_segs() 增加对 sk->sk_gso_max_size 的约束，将 tso_segs 下调使 tso_segs * mss_now 不超过 GSO 上限，避免 16 位字段 TCP_SKB_CB(skb)->tcp_gso_segs 溢出为 0（MSS 降至 8 字节时算出 65536 段）触发 tcp_tso_should_defer() 中 BUG_ON(tcp_skb_pcount(skb) <= 1)。该缺陷可由非特权用户命名空间的 tcp_min_tso_segs 触发；修复后超大 skb 也无需软件分段。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15098970,
@@ -6099,11 +6110,14 @@
       "state": "accepted",
       "submitter": "Brien Oberstein",
       "date": "2026-12-16T17:05:53",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "drivers/net/ethernet/mediatek/mtk_ppe.c 的 mtk_ppe_start() 原将 MTK_PPE_MIB_CFG_RD_CLR（bit1）误写入 MIB_CACHE_CTL 的使能位（bit0），使 PPE MIB 计数缓存始终关闭；改为写入 MTK_PPE_MIB_CACHE_CTL_EN，并在 mtk_ppe_stop() 中清除使能位后用 readl_poll_timeout 等待 FLUSH 位回写计数完成。实测缓存关闭时每个转发包多耗约 150 ns，MT7986 上 UDP 流转发中位数由 34.262 us 降至 34.109 us，0.7 Mpps 转发率不变。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15098563,
@@ -6898,13 +6912,15 @@
       "state": "accepted",
       "submitter": "Juan Agustin Niccolini",
       "date": "2026-12-16T08:06:34",
-      "summary": "",
+      "summary": "net/ipv4/tcp_ipv4.c 新增 tcp_sk_sends_ipv6()，通过 icsk_af_ops->net_header_len 是否等于 sizeof(struct ipv6hdr)（TCP_NEW_SYN_RECV 时看 inet_reqsk(sk)->rsk_ops->family）判断套接字是否真发 IPv6，tcp_v4_err() 据此忽略 ICMP 差错；net/ipv4/route.c 的 ipv4_sk_update_pmtu() 增加 odst->ops->family != AF_INET 检查。避免 ICMP 错误命中 IPv6 套接字后把 rt6_info 当 rtable 读取，导致 KASAN 在 ip6_xmit() 越界读 32 字节，可经 v4-mapped TCP 子套接字、哈希碰撞或绑定 :: 的 L2TP UDP 套接字远程触发。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "路由",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15096133,
@@ -6921,11 +6937,14 @@
       "state": "accepted",
       "submitter": "Joseph Telaak",
       "date": "2026-12-16T07:21:58",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "drivers/net/dsa/b53/b53_common.c 在 CPU 端口为 5、端口 8 未接线的双 IMP 模式下，把 CPU 目的帧（BPDU、IGMP/MLD 拷贝等）从端口 8 镜像到端口 5，并在用户端口入口镜像桥组地址帧；b53_disable_port() 对 dev->cpu_mirror 下的 B53_CPU_PORT 直接返回，使端口 8 保持 1000 Mbps 强制 up、接收禁用仅发送 CPU 帧；交换机仅有一个镜像，故 tc mirror offload 被拒绝。修复外部交换芯片上 STP 看不到邻居、两用户端口环路致主机掉网。",
+      "tags": [
+        "驱动",
+        "网桥"
+      ],
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15096058,
@@ -7746,11 +7765,14 @@
       "state": "accepted",
       "submitter": "Ryosuke Iwahashi",
       "date": "2026-12-15T20:11:43",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "net/core/dev_ioctl.c 的 dev_load() 在 dev_get_by_name_rcu() 查找失败后新增 dev_valid_name(name) 校验，非法名称（如 /x.ko、./x.ko）不再进入 request_module(\"netdev-%s\") 与裸名加载路径，避免 modprobe 将接口名当文件路径处理；合法名称的别名请求、capable(CAP_NET_ADMIN)/CAP_SYS_MODULE 权限检查与加载顺序保持不变，并用桩模块加载器验证了查找结果与别名处理行为。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15094383,
@@ -7911,11 +7933,14 @@
       "state": "accepted",
       "submitter": "Dave Seddon",
       "date": "2026-12-15T20:05:52",
-      "summary": "",
-      "tags": [],
+      "summary": "tc/f_flower.c 的 flower_print_pfcp_opts() 将 PFCP seid 的 JSON 输出由 print_uint() 改为 print_u64()，避免 64 位 session id 被截断为低 32 位（0x23456789 打印成 591751049，未指定掩码时掩码显示 4294967295 而非 18446744073709551615）；文本输出保持不变。该改动位于 iproute2 用户态命令行工具，不属于内核网络代码。",
+      "tags": [
+        "路由",
+        "包处理"
+      ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15094376,
