@@ -803,5 +803,372 @@
     "r": "high",
     "m": 3,
     "d": "2026-12-22"
+  },
+  "15116539": {
+    "s": "华为 hinic3 网络驱动将 port_state_mutex 从状态设置辅助函数移至调用方：hinic3_maybe_set_port_state() 改名为 hinic3_set_port_state()，仅调用 hinic3_set_port_enable()；hinic3_open() 的 vport 启动序列及 hinic3_close() 的销毁流程分别持有该互斥锁，使端口启停仍串行化，并允许已持锁路径安全复用辅助函数，避免嵌套加锁导致死锁。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15116451": {
+    "s": "在 net/lapb/lapb_iface.c 的 lapb_data_request() 中，于 skb 进入 LAPB write_queue 前调用 skb_orphan(skb)，移除其与已关闭发送 socket 的关联，避免确认后释放帧时触发 sock_wfree()→sock_def_write_space() 访问已释放 socket。该改动修复 v7.4.0-rc6+ 上 KASAN 检出的 slab-use-after-free，并保持 LAPB 队列中的 sk_buff 生命周期独立于 socket。",
+    "t": [
+      "Linux内核网络",
+      "Socket",
+      "性能"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15115986": {
+    "s": "net/sched/sch_sfq.c 在 sfq_dequeue() 中新增 sfq_skip_rounds()，依据 sfq_slot 的 allot 状态批量累加当前轮次各槽位所欠 quantum，并通过访问次数限制重复扫描。长度被 size table 放大至 1 MiB、quantum 为 256 时，后续包原需约 4096 轮补充；现于第 8 次访问时批量处理，使单次出队降至 O(N)，避免持有 qdisc 锁且关闭 BH 时发生软锁死。",
+    "t": [
+      "包处理",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-22"
+  },
+  "15115674": {
+    "s": "内容属于 sched_ext 调度器而非网络子系统：调整 kernel/fork.c 的失败清理标签与 sched_cancel_fork() 调用顺序，并将 scx_pre_fork() 从 sched_fork() 延后至 sched_cgroup_fork()，在 cgroup_mutex 和 cgroup_threadgroup_rwsem 保护下重新选择 p->sched_class，以消除 cgroup 操作、CPU 热插拔与 fork 路径间的四线程死锁。",
+    "t": [],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15115673": {
+    "s": "改动位于 sched_ext 调度器：将 __scx_tid_to_task_enabled 的 static_branch_enable 移到 percpu_down_write(scx_fork_rwsem) 之前，避免 CPU 热插拔与 fork 路径形成锁死；scx_tid_hash_insert 新增 allow_exist 参数，容忍并发插入相同全局唯一 TID。内容不涉及网络协议栈、网卡驱动或数据报处理。",
+    "t": [
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15115641": {
+    "s": "在 drivers/net/ethernet/mellanox/mlx5/core/lag/lag.c 中新增 mlx5_lag_need_filter_all()，并调整 mlx5_lag_get_filter()：MPESW 模式下一律选择 MLX5_LAG_FILTER_ALL，使混合 Socket-Direct 与非 SD 设备都把 SD secondary 纳入 LAG peer 集合及 mlx5_lag_get_dev_seq() 序列计算。修复独立设备与 SD secondary 获得相同 IB 端口偏移、后者 representor 覆盖前者 representor，导致 host PF representor 缺失和 bond IB 端口范围空置的问题。",
+    "t": [
+      "驱动",
+      "虚拟化"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15115400": {
+    "s": "vxlan_process_vni_filter() 在处理 RTM_NEWTUNNEL 的 VNI 过滤配置时，提前检查 AF_INET6 组播地址：IPv6 模块未启用，或已启用的外部 vnifilter 设备缺少 vn6_sock 时返回 -EAFNOSUPPORT。该校验避免配置已修改 vxlan_dev、VNI 节点、默认 FDB 及 vninode->remote_ip 后才在 vxlan_igmp_join() 失败，防止状态残留和无效的 RTM_NEWTUNNEL 通知，提升配置原子性与正确性。",
+    "t": [
+      "驱动",
+      "路由",
+      "TCP/IP"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15115392": {
+    "s": "seg6_get_srh() 以 NULL/ERR_PTR 区分路由头缺失与解析失败：截断、校验失败或非类型4且 Segments Left 非0时返回错误，其他 ipv6_find_hdr() 错误原样传播；仅无路由头及可忽略的非类型4零剩余段返回 NULL。decap_and_validate()、get_and_validate_srh()、end_flv8986_core()、seg6_icmp_srh()和 BPF LWT 路径同步处理错误指针，防止畸形 SRH 绕过 Segments Left 与 HMAC 校验后继续解封装。",
+    "t": [
+      "TCP/IP",
+      "路由",
+      "eBPF"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15115393": {
+    "s": "在 net/ipv6/exthdrs.c 的 ipv6_srh_rcv() 中补齐 RFC 8754 4.3.1.1 要求的 SRH 校验：新增 max_last_entry = (hdr->hdrlen >> 1) - 1，若 hdr->first_segment 超过该上限，或 hdr->segments_left 大于 hdr->first_segment + 1，则判定签名段列表越界，递增 IPSTATS_MIB_INHDRERRORS（Ip6InHdrErrors），通过 icmpv6_param_prob() 以 ICMPV6_HDR_FIELD 返回指向 Segments Left 字段偏移的 ICMPv6 Parameter Problem（Code 0）并丢包。校验置于 HMAC TLV 验证之后、段地址被使用之前。此前攻击者可凭合法签名的 SRH 把 Segments Left 设在签名列表之外，内核会从 SRH TLV 区取 16 字节当作下一跳转发至未授权地址，绕过 HMAC 段列表授权；该问题在未修改的 v7.4-rc7 上可复现，打补丁后同一报文被丢弃，而内核自身生成的 encap/encap.red 签名 SRH 仍能正常送达。",
+    "t": [
+      "TCP/IP",
+      "路由",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15114634": {
+    "s": "在 tipc_enable_bearer() 发布 bearer 状态前，于 test_and_set_bit_lock() 设置 tipc_bearer 的 b->up 位前插入 smp_mb__before_atomic()；tipc_l2_rcv_msg() 与 tipc_udp_recv() 改用 test_bit_acquire() 读取该位，建立初始化先于发布、读取端获取已发布状态的内存序，避免并发接收路径观察到未完全初始化的 bearer，提升协议正确性。正文未提供完整构建、硬件测试或性能数据。",
+    "t": [
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15114631": {
+    "s": "include/net/tls.h 的 tls_offload_tx_resync_pending() 读取 tls_context.flags 中 TLS_TX_SYNC_SCHED 位后，将 smp_mb__after_atomic() 替换为 smp_rmb()，以只读屏障修正 LKMM 内存序组合并缩小屏障范围。该改动旨在降低 TLS TX 卸载同步状态检查的额外开销，同时保持标志位及后续读取的可见性；正文仅完成源码核对，未执行完整构建、硬件测试或性能基准。",
+    "t": [
+      "TCP/IP",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15114618": {
+    "s": "在 net/rds/ib_rdma.c 的 rds_ib_flush_mr_pool() 中，于 mutex_unlock(&pool->flush_lock) 后新增 smp_mb()，再检查 waitqueue_active(&pool->flush_wait)，强化解锁与等待队列检查间的内存顺序，避免MR刷新等待者漏唤醒。herd7 7.58 测试显示，AArch64 原结果为 Sometimes 1 3，修复后为 Never 0 3；RISC-V 加入 fence 后同样为 Never 0 3，提高并发正确性。",
+    "t": [
+      "驱动",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-22"
+  },
+  "15114615": {
+    "s": "在 drivers/net/ethernet/via/via-rhine.c 的 rhine_start_tx() 中，将 netif_stop_queue(dev) 后的 smp_rmb() 替换为 smp_mb__after_atomic()，强化 dirty_tx 与 rhine_tx_queue_full()/netif_wake_queue() 间的内存次序，避免 Dekker 存储-载入重排序导致队列已空却未及时唤醒、发送停顿。herd7 7.58 的 AArch64 litmus 显示，原 ISHST/ISHLD 屏障可出现“Sometimes 1 3”，新 DMB ISH 为“Never 0 3”，提升发送队列唤醒的确定性。",
+    "t": [
+      "驱动",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15114346": {
+    "s": "在 net/sched/sch_cake.c 中，将 cake_classify 改为 cake_tcf_classify：函数仍通过 tcf_classify_qdisc 处理 sk_buff 与 tcf_result，但把外部分类器产生的 flow、host 覆盖值及终止丢包 qerr 返回给调用方，由调用方负责流选择和哈希计算。该调整明确 qdisc 分类与流分配的职责边界，为后续 accounting 改动做准备；补丁说明分类结果和流选择行为保持不变，暂不影响正确性或性能。",
+    "t": [
+      "包处理",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-22"
+  },
+  "15114334": {
+    "s": "新增 selftests/net 的 sctp_inject 脚本化对端，通过 veth 上的 AF_PACKET 逐包发送 SCTP chunk，并逐步读取接收端状态；覆盖 FORWARD TSN 跳过的消息分片、跳过记录时长、实时部分交付，以及 DATA 部分交付的启动和终止条件。测试校验接收内容、ABORT 行为、部分交付中止次数和最终数据残留，并加入 CONFIG_PACKET，以稳定复现精确分块顺序，增强 SCTP 接收路径回归验证。",
+    "t": [
+      "TCP/IP",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 8,
+    "d": "2026-12-22"
+  },
+  "15114324": {
+    "s": "改动属于 Linux 内核密钥管理（keyring）子系统，不涉及 TCP/IP、eBPF、XDP、Netfilter 或网络驱动。其移除 key_type_dead、KEY_FLAG_DEAD 及死亡密钥回收逻辑，并调整 unregister_key_type()、key_gc_flush() 与密钥类型注销流程。",
+    "t": [],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15114237": {
+    "s": "改动位于 fs/smb/client，处理 CIFS 会话与内核密钥缓存的生命周期：释放最后一个会话时清除 idmap、SPNEGO 密钥，并在进程上下文中等待回收工作完成。其直接对象是 CIFS 会话、keyring 与模块卸载逻辑，不涉及 TCP/IP 协议栈、Netfilter、eBPF/XDP、路由、网桥或网络驱动。",
+    "t": [
+      "Linux内核网络",
+      "TCP/IP"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15114232": {
+    "s": "改动位于 security/keys/gc.c 的密钥垃圾回收与 workqueue 调度，属于内核密钥管理，不涉及 TCP/IP、套接字、Netfilter、XDP、路由或网络驱动。",
+    "t": [
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-22"
+  },
+  "15114081": {
+    "s": "新增 Documentation/networking/lisp.rst，说明 LISP 设备的数据面：xTR 将 IPv4/IPv6 报文封装进 LISP 头并经 UDP 发往对端 EID 的 RLOC，路由与 nexthop 用于确定 RLOC；同时记录设备解封装时对报文源的校验规则。同步更新网络文档索引、MAINTAINERS 及 drivers/net/Kconfig。正文未提供测试数据或 benchmark，未涉及运行时代码、性能或正确性变更。",
+    "t": [
+      "路由",
+      "包处理",
+      "驱动"
+    ],
+    "r": "medium",
+    "m": 4,
+    "d": "2026-12-22"
+  },
+  "15114077": {
+    "s": "新增 drivers/net/lisp.c 的 LISP 数据面隧道驱动及 Kconfig/Makefile 配置，以 net_device 承载 IPv4/IPv6 报文，并依据路由或 nexthop 的轻量隧道元数据选择 encap ip/ip6，通过 UDP 4341 封装发往 RLOC。驱动不维护 map-cache 或流状态，映射由用户态控制面提供；无 RLOC 的报文直接丢弃。",
+    "t": [
+      "驱动",
+      "路由",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 6,
+    "d": "2026-12-22"
+  },
+  "15113914": {
+    "s": "改动位于 security/keys 的密钥垃圾回收机制，通过专用 workqueue 调度 key_gc_work，不涉及 TCP/IP、eBPF、XDP、Netfilter、路由、网桥或网络驱动，因此不属于 Linux 内核网络子系统。",
+    "t": [],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-22"
+  },
+  "15113836": {
+    "s": "stmmac_xdp_release() 调整 TX 清理顺序：先通过 stmmac_disable_all_queues()、hrtimer_cancel() 和 stmmac_free_irq() 停止 NAPI、定时器及 IRQ，再调用 netif_tx_disable()，并用 synchronize_net() 等待在途 XDP 重定向后释放描述符环，防止 stmmac_tx_clean()、stmmac_tx_err() 或 stmmac_xmit() 访问已释放的 tx_q->dma_tx，修复 TX use-after-free。",
+    "t": [
+      "XDP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15113829": {
+    "s": "在 selftests/bpf/progs/verifier_spill_fill.c 新增三组 BPF 验证器测试，覆盖 8 字节标量栈槽 spill 后的窄读取：常量 0x100000007 的高 32 位在低半部失效后仍可安全读取，以及区间值的第 3 字节在能界定两字节缓冲区偏移时接受、越界时拒绝。测试通过 r0、r7 和 r10 栈槽验证精确标量传播及边界检查。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15113535": {
+    "s": "在 drivers/net/ethernet/hisilicon/hns3/hns3pf/hclge_main.c 中，hclge_set_autoneg_speed_dup() 增加对 mac->support_autoneg 的判断。铜口由外部 PHY 完成自协商，该字段为 0 且 req_autoneg 为 AUTONEG_ENABLE 时，仍调用 hclge_cfg_mac_speed_dup_hw() 显式写入 req_speed、req_duplex，并规范化双工值。这样可避免固件将 MAC 速率视为未配置而使链路持续 down，也修复缓存速度相同时配置命令被跳过导致的 tx_timeout 风暴；光纤口行为保持不变。",
+    "t": [
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-22"
+  },
+  "15117114": {
+    "s": "改动仅涉及 iproute2 用户态命令的 ip/ip.c 与 usage() 帮助文本：将 -batch、-rcvbuf 标为必需参数，补充 -force、-help，并将帮助选项写为 -he[lp]。不涉及 Linux 内核网络对象、协议栈或运行时网络行为。",
+    "t": [
+      "路由",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-22"
+  },
+  "15117113": {
+    "s": "改动仅更新 iproute2 用户空间流量控制工具 tc 的 man 手册页，补充命令行版本查询和帮助说明；未触及 Linux 内核源码，也未修改 sk_buff、qdisc、Netfilter 或其他内核网络对象与执行路径。",
+    "t": [
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-22"
+  },
+  "15117112": {
+    "s": "修改对象是 iproute2 用户态工具 tc/tc.c 的 usage() 帮助输出，不涉及 Linux 内核代码。调整了选项缩写、必填参数标记及遗漏项，使帮助文本与命令行解析器的实际行为一致；其中 -col 才是 color 的最短可接受形式，batch 模式要求提供 filename。该改动仅影响 tc 的使用提示与文档准确性。",
+    "t": [
+      "路由",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-22"
+  },
+  "15117111": {
+    "s": "仅修改 iproute2 用户空间工具的手册页 man/man8/tc.8，校正 -batch、-cf、-timestamp、-tshort、-brief 等选项的参数与缩写说明；未改动 Linux 内核的 qdisc、sk_buff、Netfilter 或其他网络对象与执行路径。",
+    "t": [
+      "路由",
+      "包处理"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-22"
+  },
+  "15117110": {
+    "s": "改动仅涉及 iproute2 的 TIPC 套接字手册文件，删除两个位于 .SS 标题前且缺少标签行的 .TP 指令，以消除 groff 的挂起输入陷阱和错误缩进；未修改 Linux 内核代码、协议栈或网络驱动。",
+    "t": [
+      "TCP/IP",
+      "Socket"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-22"
+  },
+  "15104798": {
+    "s": "修复 BPF 尾调用（tail call）在解释器与 JIT 间回退时的栈越界：原先由 do_misc_fixups() 在验证阶段为尾调用者预留 MAX_BPF_STACK，深度随后被调用者自身覆盖，目标程序可在调用者栈帧之下写入，触发 KASAN 报 stack-out-of-bounds（___bpf_prog_run 中 Write of size 8）。改动把栈帧尺寸的计算从验证期移到 __bpf_prog_select_runtime()（bpf_prog_select_interpreter() 中），使解释器一律获得 MAX_BPF_STACK 帧；不支持子程序尾调用的 JIT（x86_32、arm32）额外预留 8 字节 may_goto 与 24 字节内联 bpf_loop()，ppc32/mips/riscv32 因目标独占帧而只多留 32 字节；支持子程序尾调用的 JIT 不共享栈帧。同时更新 bpf_prog_stack_limit() 注释，说明固定尺寸帧由 bpf_prog_jit_compile() 给出，JIT 编译失败回退解释器时不再缺帧。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15100106": {
+    "s": "`bpf_object__create_maps()`改为两轮处理`struct bpf_map`：首轮创建全部映射，第二轮通过新增的`map_has_static_slots()`为外层map写入静态slot，避免内层映射尚未创建时使用占位fd导致内核返回`-EINVAL`，并保证pin前完成填充。调整后修复11项测试、156个子测试（其中115项位于linked_list），无回归，兼容Clang、GCC及静态链接器的不同声明顺序。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15096058": {
+    "s": "net/ieee802154/socket.c 的 dgram_sendmsg() 新增 lock_sock(sk)/release_sock(sk) 临界区，将 dgram_sock 的 connected、bound、src_addr、want_ack 及安全字段复制到局部变量，再于解锁后查找 IEEE 802.15.4 设备并分配 sk_buff。该机制消除与 dgram_bind() 等操作并发时的数据竞争，避免帧误发至首个设备或出现旧设备搭配新源地址，提升发送路径的一致性与正确性。",
+    "t": [
+      "Socket",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15113533": {
+    "s": "在 net/core/neighbour.c 新增 neigh_network_offset_valid()，校验 sk_buff 的 data/head、network_header、len/data_len 与线性头长度，并在 neigh_resolve_output()、neigh_connected_output() 调用 __skb_pull() 前拦截非法偏移。netkit 的 65535 字节 headroom 可令偏移变为 -65536，避免其转为超大无符号长度后造成约 4 GiB 越界访问及 eth_header 写越界内核崩溃。",
+    "t": [
+      "包处理",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-22"
+  },
+  "15112767": {
+    "s": "net/iucv 的 iucv_sock_shutdown() 在 HiperSockets 传输下改为持有 sk_lock.slock 时设置 sk_shutdown 的 RCV_SHUTDOWN，并清空 sk_receive_queue，使到达帧的状态检查与关闭操作串行化；iucv_sock_recvmsg() 设置该位时改用 WRITE_ONCE，配合读取侧 READ_ONCE 避免竞态。这样可防止帧在检查后、队列清理后入队，导致 shutdown(SHUT_RD) 返回后 recvmsg() 仍取得数据；z/VM 分支保持不变。",
+    "t": [
+      "Socket",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15112572": {
+    "s": "drivers/net/dsa/mv88e6xxx/devlink.c 中 mv88e6xxx_region_atu_snapshot() 的 kzalloc_objs() 分配计数及 mv88e6xxx_setup_devlink_regions_global() 的 ATU devlink 区域大小，均由 mv88e6xxx_num_databases() 改为 mv88e6xxx_num_macs()。ATU 最多可保存 mv88e6xxx_num_macs() 项，旧计数偏小会截断快照并导致 devlink 区域容量与实际表项数不匹配；修复后快照缓冲区及区域可完整容纳 6352 系列的 8192 项，避免越界或错误读取。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-22"
+  },
+  "15112268": {
+    "s": "`xfrm_input()`在剥离XFRM隧道外层头并经`gro_cells_receive()`重新注入内层报文前，新增`skb_clear_encap(skb)`清除`sk_buff`残留的封装元数据。该状态会保留发送端的`inner_protocol`及`inner_network_header`偏移，导致嵌套IPIP解封装后的MPLS压栈沿用过期偏移，并使OVS分片将其解释为负长度。清理覆盖tunnel、BEET和IP-TFS等移除外层头的模式，避免元数据错用并提升报文处理正确性。",
+    "t": [
+      "TCP/IP",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-22"
   }
 }

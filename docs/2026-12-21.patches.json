@@ -1,12 +1,12 @@
 {
   "date": "2026-12-21",
-  "fetchedAt": "2026-12-22T04:48:11+0800",
+  "fetchedAt": "2026-12-22T11:00:05+0800",
   "totals": {
     "inReview": 168,
-    "merged": 217,
+    "merged": 254,
     "rfc": 10,
-    "aiSummaries": 281,
-    "excerpts": 104
+    "aiSummaries": 340,
+    "excerpts": 82
   },
   "inReview": [
     {
@@ -72,11 +72,14 @@
       "state": "new",
       "submitter": "Fan Gong",
       "date": "2026-12-21T15:49:40",
-      "summary": "hinic3_vport_up() and hinic3_vport_down() program the port enable state through hinic3_maybe_set_port_state(), which takes port_state_mutex internally.  Keeping the lock inside the helper means a path that already serializes port state changes cannot reuse the helpers. Drop the inner lock and rename the helper to hinic3_set_port_state() to reflect that it no longer takes the mutex.  Take port_stat…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "华为 hinic3 网络驱动将 port_state_mutex 从状态设置辅助函数移至调用方：hinic3_maybe_set_port_state() 改名为 hinic3_set_port_state()，仅调用 hinic3_set_port_enable()；hinic3_open() 的 vport 启动序列及 hinic3_close() 的销毁流程分别持有该互斥锁，使端口启停仍串行化，并允许已持锁路径安全复用辅助函数，避免嵌套加锁导致死锁。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15116538,
@@ -141,14 +144,15 @@
       "state": "changes-requested",
       "submitter": "Hyeonwoo So",
       "date": "2026-12-21T14:57:51",
-      "summary": "When X.25 sends data through LAPB, lapb_kick() places the original skb (with sock_wfree destructor) in the ack_queue while transmitting a copy.  If the sending socket is closed before the LAPB acknowledgment arrives, lapb_frames_acked() frees the queued skb, triggering sock_wfree() -> sock_def_write_space() on an already-freed socket, causing a slab-use-after-free in sock_inode_cache. Orphan the s…",
+      "summary": "在 net/lapb/lapb_iface.c 的 lapb_data_request() 中，于 skb 进入 LAPB write_queue 前调用 skb_orphan(skb)，移除其与已关闭发送 socket 的关联，避免确认后释放帧时触发 sock_wfree()→sock_def_write_space() 访问已释放 socket。该改动修复 v7.4.0-rc6+ 上 KASAN 检出的 slab-use-after-free，并保持 LAPB 队列中的 sk_buff 生命周期独立于 socket。",
       "tags": [
+        "Linux内核网络",
         "Socket",
-        "包处理"
+        "性能"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15116402,
@@ -453,14 +457,15 @@
       "state": "new",
       "submitter": "Victor Nogueira",
       "date": "2026-12-21T12:55:15",
-      "summary": "This is a followup of commit 8f735d64382d (\"net/sched: bound qdisc_pkt_len to prevent qdisc soft lockup\") as reported by Sashiko. The issue: sfq_dequeue() refills the head slot one quantum per iteration until its allot is positive. A size table that inflates the packet length to QDISC_PKT_LEN_MAX (1 MiB) with a quantum of 256 makes every packet after the first in a slot pay ~4096 refills, so one d…",
+      "summary": "net/sched/sch_sfq.c 在 sfq_dequeue() 中新增 sfq_skip_rounds()，依据 sfq_slot 的 allot 状态批量累加当前轮次各槽位所欠 quantum，并通过访问次数限制重复扫描。长度被 size table 放大至 1 MiB、quantum 为 256 时，后续包原需约 4096 轮补充；现于第 8 次访问时批量处理，使单次出队降至 O(N)，避免持有 qdisc 锁且关闭 BH 时发生软锁死。",
       "tags": [
         "包处理",
-        "性能"
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15115994,
@@ -817,11 +822,11 @@
       "state": "new",
       "submitter": "Pavee Zheng",
       "date": "2026-12-21T10:29:34",
-      "summary": "From: Pavee Zheng <pavee.zheng@gmail.com> scx_root_enable_workfn(), scx_root_disable(), scx_sub_enable_workfn(), and scx_sub_disable() acquire scx_cgroup_lock() (which takes cgroup_mutex whenever CONFIG_EXT_GROUP_SCHED or CONFIG_EXT_SUB_SCHED is enabled) while holding scx_fork_rwsem for write. This forms a lockdep-invisible 4-thread deadlock with cgroup operations and CPU hotplug: SCX writer…",
+      "summary": "内容属于 sched_ext 调度器而非网络子系统：调整 kernel/fork.c 的失败清理标签与 sched_cancel_fork() 调用顺序，并将 scx_pre_fork() 从 sched_fork() 延后至 sched_cgroup_fork()，在 cgroup_mutex 和 cgroup_threadgroup_rwsem 保护下重新选择 p->sched_class，以消除 cgroup 操作、CPU 热插拔与 fork 路径间的四线程死锁。",
       "tags": [],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15115673,
@@ -838,11 +843,14 @@
       "state": "new",
       "submitter": "Pavee Zheng",
       "date": "2026-12-21T10:29:33",
-      "summary": "From: Pavee Zheng <pavee.zheng@gmail.com> scx_root_enable_workfn() calls static_branch_enable(&__scx_tid_to_task_enabled) while holding scx_fork_rwsem for write. With CONFIG_JUMP_LABEL enabled, static_branch_enable() acquires cpu_hotplug_lock for read, which deadlocks against CPU hotplug creating per-CPU kthreads via kthreadd: scx_root_enable_workfn()  _cpu_up()                 kthreadd ----------…",
-      "tags": [],
+      "summary": "改动位于 sched_ext 调度器：将 __scx_tid_to_task_enabled 的 static_branch_enable 移到 percpu_down_write(scx_fork_rwsem) 之前，避免 CPU 热插拔与 fork 路径形成锁死；scx_tid_hash_insert 新增 allow_exist 参数，容忍并发插入相同全局唯一 TID。内容不涉及网络协议栈、网卡驱动或数据报处理。",
+      "tags": [
+        "性能",
+        "Linux内核网络"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15115672,
@@ -908,13 +916,14 @@
       "state": "new",
       "submitter": "Tariq Toukan",
       "date": "2026-12-21T10:18:17",
-      "summary": "From: Shay Drory <shayd@nvidia.com> When MPESW is enabled over SD, the LAG spans all devices, including SD secondaries which are not port-marked in the LAG xarray. However, mlx5_lag_get_filter() returns MLX5_LAG_FILTER_PORTS for devices that are not part of an SD group, so such a device does not see the SD secondaries as its peers. This breaks setups that mix SD and non-SD devices, e.g. a BlueFiel…",
+      "summary": "在 drivers/net/ethernet/mellanox/mlx5/core/lag/lag.c 中新增 mlx5_lag_need_filter_all()，并调整 mlx5_lag_get_filter()：MPESW 模式下一律选择 MLX5_LAG_FILTER_ALL，使混合 Socket-Direct 与非 SD 设备都把 SD secondary 纳入 LAG peer 集合及 mlx5_lag_get_dev_seq() 序列计算。修复独立设备与 SD secondary 获得相同 IB 端口偏移、后者 representor 覆盖前者 representor，导致 host PF representor 缺失和 bond IB 端口范围空置的问题。",
       "tags": [
-        "Socket"
+        "驱动",
+        "虚拟化"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15115620,
@@ -1256,7 +1265,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "wangyang",
+      "submitter": "Yang Wang",
       "date": "2026-12-21T09:30:27",
       "summary": "修改 drivers/net/ipa/ipa_modem.c 中 ipa_modem_start()/ipa_modem_stop() 对 ipa->modem_state 的状态写入机制：移除 atomic_set() 之后的 smp_mb__after_atomic()，改用 atomic_set_release() 完成 RUNNING/STOPPED 的退出状态转换，使状态存储自带 release 语义；同时在 ipa_modem_stop() 中把 ipa->modem_netdev 的读取移到 atomic_cmpxchg() 状态检查之后，依赖 cmpxchg 提供的 acquire 配对排序。原实现因 atomic_set() 非 RMW 操作且屏障位于状态存储之后，在 arm64 等弱序架构上无法发布 netdev 拆除更新，导致竞争下可能使用已释放的 netdev。补丁未在高通 IPA 硬件上做构建或运行测试，仅对照主线代码核对了上下文。",
       "tags": [
@@ -1376,13 +1385,15 @@
       "state": "new",
       "submitter": "Wentao Luo",
       "date": "2026-12-21T09:01:50",
-      "summary": "Adding or updating a VNI with an IPv6 multicast group on an up external vnifilter device without IPv6 support currently fails only inside vxlan_igmp_join(), after vxlan_vni_add() and vxlan_vni_update_group() have already installed the VNI node, updated the default FDB entry and vninode->remote_ip, dropped any previous group, and emitted RTM_NEWTUNNEL. Reject IPv6 multicast groups upfront on RTM_NE…",
+      "summary": "vxlan_process_vni_filter() 在处理 RTM_NEWTUNNEL 的 VNI 过滤配置时，提前检查 AF_INET6 组播地址：IPv6 模块未启用，或已启用的外部 vnifilter 设备缺少 vn6_sock 时返回 -EAFNOSUPPORT。该校验避免配置已修改 vxlan_dev、VNI 节点、默认 FDB 及 vninode->remote_ip 后才在 vxlan_igmp_join() 失败，防止状态残留和无效的 RTM_NEWTUNNEL 通知，提升配置原子性与正确性。",
       "tags": [
+        "驱动",
+        "路由",
         "TCP/IP"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15115399,
@@ -1518,14 +1529,15 @@
       "state": "new",
       "submitter": "Yunzhi Ke",
       "date": "2026-12-21T08:59:37",
-      "summary": "seg6_get_srh() returns NULL both when the packet carries no Routing Header and when a Routing Header is present but cannot be parsed or validated (truncated SRH, seg6_validate_srh() failure, ...). decap_and_validate() treats NULL as \"no SRH\" and continues with the decapsulation, so a malformed SRH with Segments Left > Last Entry+1 is decapsulated instead of being dropped, bypassing both the Segmen…",
+      "summary": "seg6_get_srh() 以 NULL/ERR_PTR 区分路由头缺失与解析失败：截断、校验失败或非类型4且 Segments Left 非0时返回错误，其他 ipv6_find_hdr() 错误原样传播；仅无路由头及可忽略的非类型4零剩余段返回 NULL。decap_and_validate()、get_and_validate_srh()、end_flv8986_core()、seg6_icmp_srh()和 BPF LWT 路径同步处理错误指针，防止畸形 SRH 绕过 Segments Left 与 HMAC 校验后继续解封装。",
       "tags": [
+        "TCP/IP",
         "路由",
-        "包处理"
+        "eBPF"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15115394,
@@ -1565,14 +1577,15 @@
       "state": "changes-requested",
       "submitter": "Yunzhi Ke",
       "date": "2026-12-21T08:58:09",
-      "summary": "RFC 8754, section 4.3.1.1, S09-S11 requires an SRv6 segment endpoint to reject an SRH whose Last Entry exceeds (Hdr Ext Len / 2) - 1 or whose Segments Left is greater than Last Entry + 1. ipv6_srh_rcv() only verifies that Segments Left is smaller than Hdr Ext Len / 2.  An attacker in possession of a validly signed SRH can therefore set Segments Left outside the signed segment list; the kernel then…",
+      "summary": "在 net/ipv6/exthdrs.c 的 ipv6_srh_rcv() 中补齐 RFC 8754 4.3.1.1 要求的 SRH 校验：新增 max_last_entry = (hdr->hdrlen >> 1) - 1，若 hdr->first_segment 超过该上限，或 hdr->segments_left 大于 hdr->first_segment + 1，则判定签名段列表越界，递增 IPSTATS_MIB_INHDRERRORS（Ip6InHdrErrors），通过 icmpv6_param_prob() 以 ICMPV6_HDR_FIELD 返回指向 Segments Left 字段偏移的 ICMPv6 Parameter Problem（Code 0）并丢包。校验置于 HMAC TLV 验证之后、段地址被使用之前。此前攻击者可凭合法签名的 SRH 把 Segments Left 设在签名列表之外，内核会从 SRH TLV 区取 16 字节当作下一跳转发至未授权地址，绕过 HMAC 段列表授权；该问题在未修改的 v7.4-rc7 上可复现，打补丁后同一报文被丢弃，而内核自身生成的 encap/encap.red 签名 SRH 仍能正常送达。",
       "tags": [
         "TCP/IP",
+        "路由",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15115349,
@@ -1893,16 +1906,16 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "wangyang",
+      "submitter": "Yang Wang",
       "date": "2026-12-21T05:12:06",
-      "summary": "Add `smp_mb__before_atomic()` before `test_and_set_bit_lock(0, &b->up)` in `tipc_enable_bearer()` and replace `test_bit(0, &b->up)` with `test_bit_acquire(0, &b->up)` in `tipc_l2_rcv_msg()` and `tipc_udp_recv()`. Affected Location: - Repository: `https://github.com/torvalds/linux` (`linux-v7.3-rc7`) - File: `net/tipc/bearer.c:665` ```c { struct tipc_bearer *b; rcu_read_lock(); b = rcu_dereference(…",
+      "summary": "在 tipc_enable_bearer() 发布 bearer 状态前，于 test_and_set_bit_lock() 设置 tipc_bearer 的 b->up 位前插入 smp_mb__before_atomic()；tipc_l2_rcv_msg() 与 tipc_udp_recv() 改用 test_bit_acquire() 读取该位，建立初始化先于发布、读取端获取已发布状态的内存序，避免并发接收路径观察到未完全初始化的 bearer，提升协议正确性。正文未提供完整构建、硬件测试或性能数据。",
       "tags": [
-        "TCP/IP",
-        "包处理"
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15114633,
@@ -1917,7 +1930,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "wangyang",
+      "submitter": "Yang Wang",
       "date": "2026-12-21T05:12:06",
       "summary": "在 TI CPTS 驱动的 cpts_update_cur_time() 中，将 ts_push 寄存器访问从 cpts_write32/cpts_read32 的 relaxed I/O 操作改为有序 writel/readl，并在 spin_lock_irqsave() 临界区内配合 ptp_read_system_prets/postts 使用，以满足 PTP 时间戳括号对内存顺序的要求。该改动针对 CPTS 时间戳推送读取的顺序缺陷，降低寄存器访问重排导致的时间戳同步错误风险；正文未提供性能或正确性测试数据。",
       "tags": [
@@ -1942,7 +1955,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "wangyang",
+      "submitter": "Yang Wang",
       "date": "2026-12-21T05:12:06",
       "summary": "在 mvpp22_tai_gettimex64() 的 PTP 捕获流程中，于 mvpp2_tai_modify() 写入 MVPP22_TAI_TCFCR0 后、调用 ptp_read_system_postts() 前，新增 readl(base + MVPP22_TAI_TCFCR0)，强制回读 posted MMIO 寄存器以建立写后读屏障，确保捕获触达寄存器后再读取时间戳，避免取得过期 PTP 值并提高时间戳正确性。正文未提供完整构建或硬件测试结果。",
       "tags": [
@@ -1966,15 +1979,17 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "wangyang",
+      "submitter": "Yang Wang",
       "date": "2026-12-21T05:12:06",
-      "summary": "Replace `smp_mb__after_atomic()` with `smp_rmb()` in `tls_offload_tx_resync_pending()` (`include/net/tls.h`). Affected Location: - Repository: `https://github.com/torvalds/linux` (`linux-v7.3-rc7`) - File: `include/net/tls.h:498` ```c static inline bool tls_offload_tx_resync_pending(struct sock *sk) { struct tls_context *tls_ctx = tls_get_ctx(sk); bool ret; ret = test_bit(TLS_TX_SYNC_SCHED, &tls_c…",
+      "summary": "include/net/tls.h 的 tls_offload_tx_resync_pending() 读取 tls_context.flags 中 TLS_TX_SYNC_SCHED 位后，将 smp_mb__after_atomic() 替换为 smp_rmb()，以只读屏障修正 LKMM 内存序组合并缩小屏障范围。该改动旨在降低 TLS TX 卸载同步状态检查的额外开销，同时保持标志位及后续读取的可见性；正文仅完成源码核对，未执行完整构建、硬件测试或性能基准。",
       "tags": [
-        "包处理"
+        "TCP/IP",
+        "驱动",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15114630,
@@ -1989,7 +2004,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "wangyang",
+      "submitter": "Yang Wang",
       "date": "2026-12-21T05:12:06",
       "summary": "mlx5e 核心的 __flow_flag_test() 在读取 mlx5e_tc_flow 的 flags 时，由于 test_bit() 并非原子读改写操作，将 smp_mb__after_atomic() 替换为 smp_rmb()，保留检查标志位后读取流对象其他字段的顺序约束，修正 LKMM 内存序组合器误绑定及潜在并发可见性问题。补丁正文未提供 benchmark 或性能数据，且未执行完整构建和硬件测试。",
       "tags": [
@@ -2014,7 +2029,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "wangyang",
+      "submitter": "Yang Wang",
       "date": "2026-12-21T05:12:06",
       "summary": "Add `\"memory\"` clobber to `cn10k_lmt_flush()` in `include/linux/soc/marvell/octeontx2/asm.h` so prior `memcpy()` / store writes to the LMT line cannot be reordered past or eliminated before `steorl`. Affected Location: - Repository: `https://github.com/torvalds/linux` (`linux-v7.3-rc7`) - File: `include/linux/soc/marvell/octeontx2/asm.h:33` ```c * STEORL store to memory with release semantics. * T…",
       "tags": [],
@@ -2035,7 +2050,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "wangyang",
+      "submitter": "Yang Wang",
       "date": "2026-12-21T05:04:29",
       "summary": "Replace `refcount_inc_not_zero(&sk->sk_refcnt)` with `refcount_inc_not_zero_acquire(&sk->sk_refcnt)` in `mptcp_token_get_sock()` and `mptcp_token_iter_next()` (`net/mptcp/token.c`). Affected Location: - Repository: `https://github.com/torvalds/linux` (`linux-v7.3-rc7`) - File: `net/mptcp/token.c:263` ```c sk_nulls_for_each_rcu(sk, pos, &bucket->msk_chain) { msk = mptcp_sk(sk); if (READ_ONCE(msk->t…",
       "tags": [],
@@ -2056,7 +2071,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "wangyang",
+      "submitter": "Yang Wang",
       "date": "2026-12-21T05:04:29",
       "summary": "net/rds/ib_ring.c 的 rds_ib_ring_free() 在 atomic_add() 更新 rds_ib_work_ring.w_free_ctr 后新增 smp_mb__after_atomic()，在检查 __rds_ib_ring_empty() 与 waitqueue_active() 前建立内存序，修复等待 rds_ib_ring_empty_wait 的线程可能错过唤醒的问题。herd7 7.58 验证显示，AArch64 原先为 Sometimes 1 3、加 DMB ISH 后为 Never 0 3；RISC-V 原先也为 Sometimes 1 3，加 fence rw,rw 后为 Never 0 3，提升 RDS IB 环回收并发的正确性。",
       "tags": [
@@ -2080,13 +2095,17 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "wangyang",
+      "submitter": "Yang Wang",
       "date": "2026-12-21T05:04:29",
-      "summary": "Insert `smp_mb()` between `mutex_unlock(&pool->flush_lock)` and `waitqueue_active(&pool->flush_wait)` in `rds_ib_flush_mr_pool()` (`net/rds/ib_rdma.c`). Affected Location: - Repository: `https://github.com/torvalds/linux` (`linux-v7.3-rc7`) - File: `net/rds/ib_rdma.c:428` ```c atomic_sub(unpinned, &pool->free_pinned); atomic_sub(dirty_to_clean, &pool->dirty_count); atomic_sub(nfreed, &pool->item_c…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 net/rds/ib_rdma.c 的 rds_ib_flush_mr_pool() 中，于 mutex_unlock(&pool->flush_lock) 后新增 smp_mb()，再检查 waitqueue_active(&pool->flush_wait)，强化解锁与等待队列检查间的内存顺序，避免MR刷新等待者漏唤醒。herd7 7.58 测试显示，AArch64 原结果为 Sometimes 1 3，修复后为 Never 0 3；RISC-V 加入 fence 后同样为 Never 0 3，提高并发正确性。",
+      "tags": [
+        "驱动",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15114617,
@@ -2101,7 +2120,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "wangyang",
+      "submitter": "Yang Wang",
       "date": "2026-12-21T05:04:29",
       "summary": "Insert `smp_mb__after_atomic()` between `atomic_dec(&ibmr->ic->i_fastreg_inuse_count)` and `waitqueue_active(&rds_ib_ring_empty_wait)` in `rds_transition_frwr_state()` (`net/rds/ib_frmr.c`). Affected Location: - Repository: `https://github.com/torvalds/linux` (`linux-v7.3-rc7`) - File: `net/rds/ib_frmr.c:48` ```c old_state == FRMR_IS_INUSE) { /* enforce order of ibmr->u.frmr.fr_state update * befo…",
       "tags": [],
@@ -2122,7 +2141,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "wangyang",
+      "submitter": "Yang Wang",
       "date": "2026-12-21T05:04:29",
       "summary": "sis190_start_xmit() 在 netif_stop_queue(dev) 后将 smp_rmb() 替换为 smp_mb__after_atomic()，建立更强的存储—加载屏障，避免 Dekker 并发场景中 dirty_tx 读取被重排而错误判断发送队列状态、漏掉 netif_wake_queue() 唤醒。herd7 7.58 的 AArch64 litmus 显示原 DMB ISHST/ISHLD 可出现“Sometimes 1 3”，改用 DMB ISH 后为“Never 0 3”，提升队列并发正确性。",
       "tags": [
@@ -2146,13 +2165,17 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "wangyang",
+      "submitter": "Yang Wang",
       "date": "2026-12-21T05:04:29",
-      "summary": "Replace `smp_rmb()` with `smp_mb__after_atomic()` after `netif_stop_queue(dev)` in `rhine_start_tx()` (`drivers/net/ethernet/via/via-rhine.c`). Affected Location: - Repository: `https://github.com/torvalds/linux` (`linux-v7.3-rc7`) - File: `drivers/net/ethernet/via/via-rhine.c:1870` ```c iowrite8(ioread8(ioaddr + ChipCmd1) | Cmd1TxDemand, ioaddr + ChipCmd1); IOSYNC; /* dirty_tx may be pessimistica…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 drivers/net/ethernet/via/via-rhine.c 的 rhine_start_tx() 中，将 netif_stop_queue(dev) 后的 smp_rmb() 替换为 smp_mb__after_atomic()，强化 dirty_tx 与 rhine_tx_queue_full()/netif_wake_queue() 间的内存次序，避免 Dekker 存储-载入重排序导致队列已空却未及时唤醒、发送停顿。herd7 7.58 的 AArch64 litmus 显示，原 ISHST/ISHLD 屏障可出现“Sometimes 1 3”，新 DMB ISH 为“Never 0 3”，提升发送队列唤醒的确定性。",
+      "tags": [
+        "驱动",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15114614,
@@ -2167,7 +2190,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "wangyang",
+      "submitter": "Yang Wang",
       "date": "2026-12-21T05:04:29",
       "summary": "在drivers/net/ethernet/jme.c的jme_stop_queue_if_full()中，将netif_stop_queue(jme->dev)后的smp_wmb()替换为smp_mb__after_atomic()。该函数负责在txring->nr_free不足时暂停JME网卡发送队列，并在资源恢复达到tx_wake_threshold后唤醒；原写屏障仅提供存储顺序，AArch64可将其实现为DMB ISHST，无法阻止Dekker模式中的store-load重排，可能导致队列状态与唤醒判断不一致。新屏障使用完整DMB ISH语义，herd7 7.58验证结果为“Never 0 3”，消除该并发正确性缺陷并确保暂停/唤醒顺序可靠。",
       "tags": [
@@ -2329,7 +2352,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Qiliang Yuan",
       "date": "2026-12-21T02:04:49",
       "summary": "vhost_net_release() waits for an RCU grace period after putting the sockets, so that vhost_zerocopy_complete() is done touching the virtqueue before it is freed. Since vhost_dev_cleanup() is called with sync set, it waits for a grace period of its own before freeing the workers, and that one already comes after vhost_net_flush() saw every zerocopy callback drop its ubufs reference. Closing a vhost…",
@@ -2426,13 +2449,15 @@
       "state": "new",
       "submitter": "Jamal Hadi Salim",
       "date": "2026-12-21T00:23:46",
-      "summary": "Preparation: cake runs an optional external classifier from its enqueue path and then computes the flow hash inside the helper. Have the helper return the filter's overrides instead, so the caller owns the flow selection. This is preparation for the accounting changes that follow. Packet classification and flow selection are unchanged. Link: https://lore.kernel.org/netdev/179269577009.3135.5221412…",
+      "summary": "在 net/sched/sch_cake.c 中，将 cake_classify 改为 cake_tcf_classify：函数仍通过 tcf_classify_qdisc 处理 sk_buff 与 tcf_result，但把外部分类器产生的 flow、host 覆盖值及终止丢包 qerr 返回给调用方，由调用方负责流选择和哈希计算。该调整明确 qdisc 分类与流分配的职责边界，为后续 accounting 改动做准备；补丁说明分类结果和流选择行为保持不变，暂不影响正确性或性能。",
       "tags": [
-        "包处理"
+        "包处理",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15114334,
@@ -2449,14 +2474,14 @@
       "state": "new",
       "submitter": "Austin Schuh",
       "date": "2026-12-21T00:15:51",
-      "summary": "Add sctp_inject, a scripted SCTP peer, and cases for the receive path that depend on the exact order chunks arrive in, which a real sender and a lossy link only produce by chance: early and late fragments of messages a FORWARD TSN skipped, which skip is remembered and for how long, FORWARD TSNs beside a live partial delivery or skipping one, and when partial delivery of DATA can start, what waits…",
+      "summary": "新增 selftests/net 的 sctp_inject 脚本化对端，通过 veth 上的 AF_PACKET 逐包发送 SCTP chunk，并逐步读取接收端状态；覆盖 FORWARD TSN 跳过的消息分片、跳过记录时长、实时部分交付，以及 DATA 部分交付的启动和终止条件。测试校验接收内容、ABORT 行为、部分交付中止次数和最终数据残留，并加入 CONFIG_PACKET，以稳定复现精确分块顺序，增强 SCTP 接收路径回归验证。",
       "tags": [
-        "包处理",
-        "容器网络"
+        "TCP/IP",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 8,
+      "summarySource": "ai"
     },
     {
       "id": 15114333,
@@ -2648,11 +2673,11 @@
       "state": "changes-requested",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-21T00:06:57",
-      "summary": "unregister_key_type() no longer needs to retype live keys as keys and restrictions pin the module while they reference it. Remove key_type_dead, KEY_FLAG_DEAD, and associated dead-keytype reaping code and documentation from the keyring GC, and warn if unregister_key_type() is called with extant keys. Keep the former 'D' column of /proc/keys reserved. A key type can still have unreferenced keys pen…",
+      "summary": "改动属于 Linux 内核密钥管理（keyring）子系统，不涉及 TCP/IP、eBPF、XDP、Netfilter 或网络驱动。其移除 key_type_dead、KEY_FLAG_DEAD 及死亡密钥回收逻辑，并调整 unregister_key_type()、key_gc_flush() 与密钥类型注销流程。",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15114325,
@@ -2808,11 +2833,14 @@
       "state": "changes-requested",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-21T00:06:50",
-      "summary": "CIFS caches idmap and SPNEGO keys until module exit. Once the keys pin CIFS, the module cannot unload to release them. For unloadable builds, drop any matching key from the current task before decrementing the session count. Clear the caches when the last session is freed and flush both key types outside cifs_session_mutex. Wait for the work in normal process context, but not from a worker or recl…",
-      "tags": [],
+      "summary": "改动位于 fs/smb/client，处理 CIFS 会话与内核密钥缓存的生命周期：释放最后一个会话时清除 idmap、SPNEGO 密钥，并在进程上下文中等待回收工作完成。其直接对象是 CIFS 会话、keyring 与模块卸载逻辑，不涉及 TCP/IP 协议栈、Netfilter、eBPF/XDP、路由、网桥或网络驱动。",
+      "tags": [
+        "Linux内核网络",
+        "TCP/IP"
+      ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15114235,
@@ -2896,11 +2924,14 @@
       "state": "changes-requested",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-21T00:06:46",
-      "summary": "key_garbage_collector() scans the entire serial tree and destroys all unused keys in one work item. As the tree grows, a single invocation can occupy a worker for seconds and trigger workqueue lockup warnings. Limit each scan and destruction batch to 64 keys. Save the cursor and the collection state in key_gc_work and requeue the work to continue. Resume destruction without waiting for another RCU…",
-      "tags": [],
+      "summary": "改动位于 security/keys/gc.c 的密钥垃圾回收与 workqueue 调度，属于内核密钥管理，不涉及 TCP/IP、套接字、Netfilter、XDP、路由或网络驱动。",
+      "tags": [
+        "性能",
+        "Linux内核网络"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15114230,
@@ -3279,11 +3310,15 @@
       "state": "rfc",
       "submitter": "Vincent Jardin",
       "date": "2026-12-20T22:41:55",
-      "summary": "From: Vincent Jardin <vjardin@free.fr> Describe the LISP devices, how the routes and the nexthops give the RLOCs and what checks the sources of the packets that a device decapsulates. Signed-off-by: Vincent Jardin <vjardin@free.fr> ---",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "新增 Documentation/networking/lisp.rst，说明 LISP 设备的数据面：xTR 将 IPv4/IPv6 报文封装进 LISP 头并经 UDP 发往对端 EID 的 RLOC，路由与 nexthop 用于确定 RLOC；同时记录设备解封装时对报文源的校验规则。同步更新网络文档索引、MAINTAINERS 及 drivers/net/Kconfig。正文未提供测试数据或 benchmark，未涉及运行时代码、性能或正确性变更。",
+      "tags": [
+        "路由",
+        "包处理",
+        "驱动"
+      ],
+      "relevance": "medium",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15114080,
@@ -3325,15 +3360,15 @@
       "state": "rfc",
       "submitter": "Vincent Jardin",
       "date": "2026-12-20T22:41:53",
-      "summary": "From: Vincent Jardin <vjardin@free.fr> LISP (RFC 9300) carries the packets sent to an endpoint identifier (EID) over UDP, to a routing locator (RLOC) of the site of that EID. An EID prefix and its RLOCs are a mapping, which the LISP control plane (RFC 9301) provides. The data plane of a LISP router (xTR) is a tunnel device. It sends IPv4 and IPv6 packets with a LISP header over UDP (port 4341). A…",
+      "summary": "新增 drivers/net/lisp.c 的 LISP 数据面隧道驱动及 Kconfig/Makefile 配置，以 net_device 承载 IPv4/IPv6 报文，并依据路由或 nexthop 的轻量隧道元数据选择 encap ip/ip6，通过 UDP 4341 封装发往 RLOC。驱动不维护 map-cache 或流状态，映射由用户态控制面提供；无 RLOC 的报文直接丢弃。",
       "tags": [
-        "TCP/IP",
+        "驱动",
         "路由",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 6,
+      "summarySource": "ai"
     },
     {
       "id": 15114023,
@@ -3656,11 +3691,11 @@
       "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-20T20:02:56",
-      "summary": "key_gc_work is currently scheduled on the default system workqueue, sharing execution and flush domains with unrelated system work items. Allocate a dedicated key_gc workqueue in key_init() with WQ_PERCPU to preserve the per-CPU bound execution and cache locality of schedule_work(), and queue key_gc_work onto key_gc_wq. Reviewed-by: Guicai Ma <maguicai@kylinos.cn> Tested-by: Guicai Ma <maguicai@ky…",
+      "summary": "改动位于 security/keys 的密钥垃圾回收机制，通过专用 workqueue 调度 key_gc_work，不涉及 TCP/IP、eBPF、XDP、Netfilter、路由、网桥或网络驱动，因此不属于 Linux 内核网络子系统。",
       "tags": [],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15113913,
@@ -3723,13 +3758,15 @@
       "state": "new",
       "submitter": "Wen Yang",
       "date": "2026-12-20T19:45:15",
-      "summary": "From: Wen Yang <wen.yang@linux.dev> stmmac_xdp_release() frees the descriptor rings  whiile the netdev is still up. It calls netif_tx_disable before stmmac_disable_all_queues, hrtimer_cancel, and stmmac_free_irq, so a concurrent stmmac_tx_clean or stmmac_tx_err can call netif_tx_wake_queue after the  queue was stopped. stmmac_xmit() then writes the freed tx_q->dma_tx in dwmac4_setr_addr()/dwxgmac2…",
+      "summary": "stmmac_xdp_release() 调整 TX 清理顺序：先通过 stmmac_disable_all_queues()、hrtimer_cancel() 和 stmmac_free_irq() 停止 NAPI、定时器及 IRQ，再调用 netif_tx_disable()，并用 synchronize_net() 等待在途 XDP 重定向后释放描述符环，防止 stmmac_tx_clean()、stmmac_tx_err() 或 stmmac_xmit() 访问已释放的 tx_q->dma_tx，修复 TX use-after-free。",
       "tags": [
-        "XDP"
+        "XDP",
+        "驱动",
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15113829,
@@ -3746,13 +3783,14 @@
       "state": "new",
       "submitter": "Swarn Priya",
       "date": "2026-12-20T19:38:45",
-      "summary": "Three tests: the high u32 of a constant spill whose low half is dead (the case of the bpf_loop() callback in the previous patch), and the third byte of a spilled range, which is accepted when it bounds an offset into a two-byte buffer and rejected when it does not. Suggested-by: Alexei Starovoitov <ast@kernel.org> Signed-off-by: Swarn Priya <priya13swarn@gmail.com> ---",
+      "summary": "在 selftests/bpf/progs/verifier_spill_fill.c 新增三组 BPF 验证器测试，覆盖 8 字节标量栈槽 spill 后的窄读取：常量 0x100000007 的高 32 位在低半部失效后仍可安全读取，以及区间值的第 3 字节在能界定两字节缓冲区偏移时接受、越界时拒绝。测试通过 r0、r7 和 r10 栈槽验证精确标量传播及边界检查。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15113828,
@@ -3909,14 +3947,182 @@
       "state": "new",
       "submitter": "Xiaobo Jin",
       "date": "2026-12-20T16:27:49",
-      "summary": "Commit c711f6d1cee9 (\"net: hns3: fix permanent link down deadlock after reset\") changed the explicit MAC speed/duplex configuration condition from \"!mac.autoneg\" to \"!mac.req_autoneg\", so that the user-requested autoneg state is used instead of the hardware state read back from the firmware. For copper ports, however, the new condition is never true: - hclge_configure() initializes req_autoneg to…",
+      "summary": "在 drivers/net/ethernet/hisilicon/hns3/hns3pf/hclge_main.c 中，hclge_set_autoneg_speed_dup() 增加对 mac->support_autoneg 的判断。铜口由外部 PHY 完成自协商，该字段为 0 且 req_autoneg 为 AUTONEG_ENABLE 时，仍调用 hclge_cfg_mac_speed_dup_hw() 显式写入 req_speed、req_duplex，并规范化双工值。这样可避免固件将 MAC 速率视为未配置而使链路持续 down，也修复缓存速度相同时配置命令被跳过导致的 tx_timeout 风暴；光纤口行为保持不变。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    }
+  ],
+  "merged": [
+    {
+      "id": 15117115,
+      "title": "[iproute2,7/7] man: ip.8: sync the synopsis with the parser",
+      "url": "https://lore.kernel.org/r/20261221201021.409664-8-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221201021.409664-8-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221201021.409664-8-stephen@networkplumber.org/mbox/",
+      "hash": "8622973b0e7553c7f86334accc2cbf4f809ec866",
+      "commitRef": "22b558a9fb088f0474ae48a213553ae99170e1e2",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-21T20:09:20",
+      "summary": "",
+      "tags": [
+        "TCP/IP"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15117114,
+      "title": "[iproute2,6/7] ip: correct the options listed in usage",
+      "url": "https://lore.kernel.org/r/20261221201021.409664-7-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221201021.409664-7-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221201021.409664-7-stephen@networkplumber.org/mbox/",
+      "hash": "d6ce7702c6f3917b932d3ad8f5ec8ccc092aac45",
+      "commitRef": "a79e845d18cb8a7843f594ef1694791947f687fe",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-21T20:09:19",
+      "summary": "改动仅涉及 iproute2 用户态命令的 ip/ip.c 与 usage() 帮助文本：将 -batch、-rcvbuf 标为必需参数，补充 -force、-help，并将帮助选项写为 -he[lp]。不涉及 Linux 内核网络对象、协议栈或运行时网络行为。",
+      "tags": [
+        "路由",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15117113,
+      "title": "[iproute2,5/7] man: tc.8: document -Version and -help",
+      "url": "https://lore.kernel.org/r/20261221201021.409664-6-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221201021.409664-6-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221201021.409664-6-stephen@networkplumber.org/mbox/",
+      "hash": "607d5be0918a15120aa12a1b402d5a9be292d471",
+      "commitRef": "03ebac7675c19796be368f99977b2226e9e6d37d",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-21T20:09:18",
+      "summary": "改动仅更新 iproute2 用户空间流量控制工具 tc 的 man 手册页，补充命令行版本查询和帮助说明；未触及 Linux 内核源码，也未修改 sk_buff、qdisc、Netfilter 或其他内核网络对象与执行路径。",
+      "tags": [
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15117112,
+      "title": "[iproute2,4/7] tc: correct the options listed in usage",
+      "url": "https://lore.kernel.org/r/20261221201021.409664-5-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221201021.409664-5-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221201021.409664-5-stephen@networkplumber.org/mbox/",
+      "hash": "0c1ce745aa6e097cfd9b83aac0f61025d5ccd389",
+      "commitRef": "ed446d114b8ae918b1cd142f3cb6d13c563d0dfa",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-21T20:09:17",
+      "summary": "修改对象是 iproute2 用户态工具 tc/tc.c 的 usage() 帮助输出，不涉及 Linux 内核代码。调整了选项缩写、必填参数标记及遗漏项，使帮助文本与命令行解析器的实际行为一致；其中 -col 才是 color 的最短可接受形式，batch 模式要求提供 filename。该改动仅影响 tc 的使用提示与文档准确性。",
+      "tags": [
+        "路由",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15117111,
+      "title": "[iproute2,3/7] man: tc.8: correct the OPTIONS synopsis",
+      "url": "https://lore.kernel.org/r/20261221201021.409664-4-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221201021.409664-4-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221201021.409664-4-stephen@networkplumber.org/mbox/",
+      "hash": "25a7f8ab316b47187fc603fd277c1dfb4cfda244",
+      "commitRef": "aeaff6c2398b7b9b1e1041a03bee1c4c8d963590",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-21T20:09:16",
+      "summary": "仅修改 iproute2 用户空间工具的手册页 man/man8/tc.8，校正 -batch、-cf、-timestamp、-tshort、-brief 等选项的参数与缩写说明；未改动 Linux 内核的 qdisc、sk_buff、Netfilter 或其他网络对象与执行路径。",
+      "tags": [
+        "路由",
+        "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15117110,
+      "title": "[iproute2,2/7] man: tipc-socket.8: drop stray .TP before .SS headings",
+      "url": "https://lore.kernel.org/r/20261221201021.409664-3-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221201021.409664-3-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221201021.409664-3-stephen@networkplumber.org/mbox/",
+      "hash": "1bd86d71c0d21b429e1f135b5246799a3f18271e",
+      "commitRef": "e2a943e9dadbc363892491b1ae1f978cf1d91b43",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-21T20:09:15",
+      "summary": "改动仅涉及 iproute2 的 TIPC 套接字手册文件，删除两个位于 .SS 标题前且缺少标签行的 .TP 指令，以消除 groff 的挂起输入陷阱和错误缩进；未修改 Linux 内核代码、协议栈或网络驱动。",
+      "tags": [
+        "TCP/IP",
+        "Socket"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15117109,
+      "title": "[iproute2,1/7] man: tc-flower.8: drop stray .TP before NOTES",
+      "url": "https://lore.kernel.org/r/20261221201021.409664-2-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221201021.409664-2-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221201021.409664-2-stephen@networkplumber.org/mbox/",
+      "hash": "418db6e696c3b4235b8843d01b8924d24fde6600",
+      "commitRef": "6cce02cb5b2504ee6ec1fa38d12868fc2a025a57",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-21T20:09:14",
+      "summary": "",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
-    }
-  ],
-  "merged": [
+    },
     {
       "id": 15113228,
       "title": "[v2,net-next] MAINTAINERS: Add ENA maintainers mailing list and drop David Arinzon",
@@ -5912,13 +6118,14 @@
       "state": "accepted",
       "submitter": "Langston Barrett",
       "date": "2026-12-17T23:13:05",
-      "summary": "",
+      "summary": "修复 BPF 尾调用（tail call）在解释器与 JIT 间回退时的栈越界：原先由 do_misc_fixups() 在验证阶段为尾调用者预留 MAX_BPF_STACK，深度随后被调用者自身覆盖，目标程序可在调用者栈帧之下写入，触发 KASAN 报 stack-out-of-bounds（___bpf_prog_run 中 Write of size 8）。改动把栈帧尺寸的计算从验证期移到 __bpf_prog_select_runtime()（bpf_prog_select_interpreter() 中），使解释器一律获得 MAX_BPF_STACK 帧；不支持子程序尾调用的 JIT（x86_32、arm32）额外预留 8 字节 may_goto 与 24 字节内联 bpf_loop()，ppc32/mips/riscv32 因目标独占帧而只多留 32 字节；支持子程序尾调用的 JIT 不共享栈帧。同时更新 bpf_prog_stack_limit() 注释，说明固定尺寸帧由 bpf_prog_jit_compile() 给出，JIT 编译失败回退解释器时不再缺帧。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15104761,
@@ -6091,6 +6298,98 @@
       "relevance": "high",
       "readingTime": 2,
       "summarySource": "ai"
+    },
+    {
+      "id": 15104133,
+      "title": "[iproute2-next] tc: end show records with a real newline",
+      "url": "https://lore.kernel.org/r/20261217191528.533547-1-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217191528.533547-1-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217191528.533547-1-stephen@networkplumber.org/mbox/",
+      "hash": "06ce89329459a06f842c02f12fbc098edf8db1cc",
+      "commitRef": "f12e5bf3f4643611bf4c09cdbc8b907f0b5af2de",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-17T19:15:28",
+      "summary": "改动位于 iproute2 用户态的 tc 输出代码，不涉及 Linux 内核对象或网络协议栈。print_class()、print_filter() 等函数将 print_nl() 移至可选统计块的起始位置，并以字面换行符结束记录，修复 oneline 模式遗留反斜杠且缺少换行的问题。",
+      "tags": [
+        "包处理",
+        "路由"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15104058,
+      "title": "[iproute2-next] tc: JSON output for ematch expressions",
+      "url": "https://lore.kernel.org/r/20261217185436.461457-1-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217185436.461457-1-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217185436.461457-1-stephen@networkplumber.org/mbox/",
+      "hash": "243e51358790c3ebeaad7390e351ebee28c1bb88",
+      "commitRef": "9285eceb15d0fcb9bf039704fdf7e0ba242046ca",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-17T18:54:36",
+      "summary": "改动位于 iproute2-next 用户态工具 tc 的 m_ematch.c、f_basic.c、f_cgroup.c 与 f_flow.c：print_ematch() 不再直接写入 FILE，而先在内存流中构造 ematch 表达式，再作为单一 ematch 字段输出，修复 -j 模式夹杂裸文本导致的无效 JSON。该补丁未涉及 Linux 内核对象或内核代码。",
+      "tags": [
+        "路由",
+        "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15103547,
+      "title": "[iproute2] tc: ematch: bound the match index by the number of matches",
+      "url": "https://lore.kernel.org/r/20261217174555.167796-1-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217174555.167796-1-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217174555.167796-1-stephen@networkplumber.org/mbox/",
+      "hash": "6b59bf67b89bdf5e1d2f874dd9c6f1c59a8f28df",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-17T17:45:29",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15103546,
+      "title": "[iproute2] ip xfrm: check the attribute length before copying the key",
+      "url": "https://lore.kernel.org/r/20261217174456.166186-1-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217174456.166186-1-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217174456.166186-1-stephen@networkplumber.org/mbox/",
+      "hash": "c7f12af56f7b9e395d24378d84b801faca767e4b",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-17T17:44:31",
+      "summary": "",
+      "tags": [
+        "TCP/IP"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
     },
     {
       "id": 15103013,
@@ -6981,13 +7280,14 @@
       "state": "accepted",
       "submitter": "Vineet Gupta",
       "date": "2026-12-16T22:36:21",
-      "summary": "",
+      "summary": "`bpf_object__create_maps()`改为两轮处理`struct bpf_map`：首轮创建全部映射，第二轮通过新增的`map_has_static_slots()`为外层map写入静态slot，避免内层映射尚未创建时使用占位fd导致内核返回`-EINVAL`，并保证pin前完成填充。调整后修复11项测试、156个子测试（其中115项位于linked_list），无回归，兼容Clang、GCC及静态链接器的不同声明顺序。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15100086,
@@ -8041,13 +8341,421 @@
       "state": "accepted",
       "submitter": "Jiayi Zhang",
       "date": "2026-12-16T06:48:49",
-      "summary": "",
+      "summary": "net/ieee802154/socket.c 的 dgram_sendmsg() 新增 lock_sock(sk)/release_sock(sk) 临界区，将 dgram_sock 的 connected、bound、src_addr、want_ack 及安全字段复制到局部变量，再于解锁后查找 IEEE 802.15.4 设备并分配 sk_buff。该机制消除与 dgram_bind() 等操作并发时的数据竞争，避免帧误发至首个设备或出现旧设备搭配新源地址，提升发送路径的一致性与正确性。",
       "tags": [
+        "Socket",
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15096009,
+      "title": "[iproute2-next,17/17] rdma: validate numeric arguments",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-18-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-18-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-18-stephen@networkplumber.org/mbox/",
+      "hash": "1e7218b3d1cd613777786351f8a6cda5a6f54305",
+      "commitRef": "2f3e9bbf1bcf0af73bff5d65ea37eb3c8cb89516",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:30",
+      "summary": "改动位于 iproute2 用户态工具的 RDMA 子命令代码（rdma/rdma.h、rdma/utils.c），不涉及 Linux 内核网络子系统。struct filter_entry 新增 uint32_t numeric_value 字段保存已解析的数值，get_port_from_argv() 以 get_u32() 取代仅检查首字符为数字后调用 atoi() 的做法，add_filter()/rd_doit_index() 统一使用同一份转换结果，避免 atoi() 溢出（如 \"mlx5_1/99999999999\" 得 1215752191）与 \"-1\"、空串、超 UINT32_MAX 值上两处解析结果不一致的问题，属于用户态参数校验与健壮性修复。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15096008,
+      "title": "[iproute2-next,16/17] rtacct: validate scan interval and time constant",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-17-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-17-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-17-stephen@networkplumber.org/mbox/",
+      "hash": "a317ca68e456a68cb156f64ad41e0c6379e228a1",
+      "commitRef": "979c3234dc7b41b0a895a8d781a20825fbe7a4e0",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:29",
+      "summary": "改动仅涉及 iproute2 用户态工具 misc/rtacct.c：用 get_integer() 替代 atoi()/sscanf() 解析 -d、-t，先校验正数及 INT_MAX/1000 上界再乘 1000，拒绝非法字符、零值和溢出输入，避免扫描间隔与平滑时间常数发生整数回绕或产生负权重；未修改任何 Linux 内核网络对象。",
+      "tags": [
+        "路由",
+        "性能"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15096007,
+      "title": "[iproute2-next,15/17] nstat: validate scan interval and time constant",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-16-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-16-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-16-stephen@networkplumber.org/mbox/",
+      "hash": "5148c1685f26d8b111565cb5863fd1bafd392024",
+      "commitRef": "4a009dcd6b4153fe6d08e9556626591c4581dce1",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:28",
+      "summary": "改动位于 iproute2 用户态统计工具 misc/nstat.c，未修改 Linux 内核对象、函数或数据结构。其用 get_integer() 严格解析扫描间隔与时间常数，并在乘以 1000 前检查正数及 INT_MAX/1000 上限，避免整数溢出产生负平滑权重；同时拒绝原先静默无效的零扫描间隔。该改动仅提升参数校验正确性，不涉及内核网络性能优化。",
+      "tags": [
+        "Socket",
+        "性能"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15096006,
+      "title": "[iproute2-next,14/17] ifstat: validate scan interval and time constant",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-15-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-15-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-15-stephen@networkplumber.org/mbox/",
+      "hash": "16c5b8956869320c0f7a2442f293b41e22665660",
+      "commitRef": "912c6f8c9f1853c5358a2e00fd981f88a9751011",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:27",
+      "summary": "改动位于 iproute2 用户态工具 misc/ifstat.c，不属于 Linux 内核网络代码。scan_interval 与 time_constant 改用 get_integer() 严格解析，拒绝“5x”“60x”等非法输入，并在乘以 1000 前检查 INT_MAX/1000 上界，避免整数溢出导致扫描周期或平滑权重变为负数。",
+      "tags": [
+        "Linux内核网络",
+        "性能"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15096005,
+      "title": "[iproute2-next,13/17] ip: validate numeric arguments",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-14-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-14-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-14-stephen@networkplumber.org/mbox/",
+      "hash": "d60cb17e871324de69d10e8cbac3ec77e8550757",
+      "commitRef": "02d878ae20fb3146f77b089c6ce53cd66c649a2e",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:26",
+      "summary": "改动位于 iproute2 用户态工具：ip/ip.c 以 get_integer() 替换 atoi() 解析 max_flush_loops，并拒绝带尾随字符及负数；ip/iplink.c 同样改用 get_integer() 校验 link index 必须大于 0。修改不涉及 Linux 内核对象、协议栈或内核网络路径。",
+      "tags": [
+        "路由",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15096004,
+      "title": "[iproute2-next,12/17] tipc: peer: validate address argument",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-13-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-13-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-13-stephen@networkplumber.org/mbox/",
+      "hash": "8e61295ea31156f1e75c801bb5dc034dd6099767",
+      "commitRef": "3bd35954a6b5468d597220d082b487b390612728",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:25",
+      "summary": "改动位于 iproute2 用户态工具的 tipc/peer.c，不涉及 Linux 内核代码。TIPC peer 删除命令改用 get_u32() 校验地址参数，替换会接受“42x”等非法输入的 atoi() 回退逻辑，并对非法或零地址输出错误、返回 -EINVAL，从而改善命令行参数校验和错误提示。",
+      "tags": [
+        "TCP/IP",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15096003,
+      "title": "[iproute2-next,11/17] tipc: node: validate numeric arguments",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-12-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-12-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-12-stephen@networkplumber.org/mbox/",
+      "hash": "9c2647002f1a6848bc019003dbd60e8610297287",
+      "commitRef": "870e6a9a4234b74bd0660b709a1f0b95d3f12a13",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:24",
+      "summary": "改动位于 iproute2 用户态 TIPC 节点管理工具，而非 Linux 内核代码。tipc/node.c 中将 rekeying 间隔的 atoi() 解析替换为 get_u32()，非法字符串返回 -EINVAL，避免类似“42x”被截断为 42 或超大数值回绕；netid 变量也改用 __u32 进行无符号参数解析。",
+      "tags": [
+        "TCP/IP",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15096002,
+      "title": "[iproute2-next,10/17] tipc: media: validate numeric arguments",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-11-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-11-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-11-stephen@networkplumber.org/mbox/",
+      "hash": "0d3b08efc665ef87c875ac2ff2bdb04f1b98832b",
+      "commitRef": "5c5345e7c67372aa03c676ea0c7702806390126f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:23",
+      "summary": "改动位于 iproute2 用户态工具 tipc/media.c 的 cmd_media_set_prop()，不涉及 Linux 内核对象。数值属性参数不再由 atoi() 宽松解析，而改用 get_u32() 校验并写入 __u32 val；遇到非法或带尾随字符的输入时返回 -EINVAL，避免类似“priority 5x”被当作 5 接受。该项属于命令行参数正确性修复。",
+      "tags": [
+        "TCP/IP",
         "Socket"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15096001,
+      "title": "[iproute2-next,09/17] tipc: link: validate numeric arguments",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-10-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-10-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-10-stephen@networkplumber.org/mbox/",
+      "hash": "0f5c1febd6c1dad68b957661503562289b6b697f",
+      "commitRef": "3be24b7481d8728029cd4e51326e69051f31017f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:22",
+      "summary": "改动位于 iproute2 用户态的 tipc/link.c，并非 Linux 内核代码。link 属性设置、广播比例及监控阈值不再使用 atoi()，改由 get_u32() 严格解析 __u32；非法字符或溢出值会返回 -EINVAL，避免“priority 5x”被误接受为 5，以及超大阈值发生整数回绕。",
+      "tags": [
+        "TCP/IP",
+        "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15096000,
+      "title": "[iproute2-next,08/17] tipc: bearer: validate numeric arguments",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-9-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-9-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-9-stephen@networkplumber.org/mbox/",
+      "hash": "ea64a29978535b5f79aea4f40f6949a555c76fbd",
+      "commitRef": "7d9266e2f250e81e44d9b0502196b5205f2b3447",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:21",
+      "summary": "改动位于 iproute2 用户态的 tipc/bearer.c，将 bearer domain 与 priority 参数解析由 atoi() 替换为 get_u32()，遇到非法字符或超出 u32 范围时返回 -EINVAL，避免“5x”被解析为 5及大整数回绕后写入 netlink 属性。代码不涉及 Linux 内核对象或数据结构，属于网络配置工具而非内核补丁。",
+      "tags": [
+        "TCP/IP",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15095999,
+      "title": "[iproute2-next,07/17] bridge: vni: validate VNI arguments",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-8-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-8-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-8-stephen@networkplumber.org/mbox/",
+      "hash": "6a7cd7aef6d0d237a43a4b3c21d47d374aee0e2e",
+      "commitRef": "80a1553ee7679727a2a7d13e7a389cd470238cec",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:20",
+      "summary": "补丁正文修改的是 iproute2 用户态工具 bridge/vni.c，并非 Linux 内核代码。新增 get_vni() 校验 24 位 VNI 上限，并拒绝非法或非递增区间，同时处理 parse_vni_filter() 的失败返回。",
+      "tags": [
+        "网桥",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15095998,
+      "title": "[iproute2-next,06/17] bridge: link: validate numeric arguments",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-7-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-7-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-7-stephen@networkplumber.org/mbox/",
+      "hash": "61c21b5e205c4c0dd0918badf7998fe70941ef62",
+      "commitRef": "40abdf81cb6e72ab7338fe5a67352e96593dfef1",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:19",
+      "summary": "改动位于 iproute2 用户态工具的 bridge/link.c，而非 Linux 内核代码。brlink_modify() 以 get_u8()、get_u16()、get_u32() 替换 atoi() 解析 mcast_router、priority 和 cost，并增加数值范围检查，避免带尾随字符的输入、整数溢出及负值回绕导致属性被错误跳过。",
+      "tags": [
+        "网桥",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15095997,
+      "title": "[iproute2-next,05/17] bridge: vlan: validate VLAN ID arguments",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-6-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-6-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-6-stephen@networkplumber.org/mbox/",
+      "hash": "c05c353d4d0db2bf1a9d46e129f502339b960f1d",
+      "commitRef": "f887b11bafc53d2da3fc5ee5319fc00f54f0c4f8",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:18",
+      "summary": "修改对象为 iproute2 的用户态 bridge/vlan 命令行工具，不属于 Linux 内核网络子系统；补丁正文未提供内核函数或结构体、网络数据路径及性能/正确性测试数据。",
+      "tags": [
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15095996,
+      "title": "[iproute2-next,04/17] bridge: mdb: validate VLAN ID arguments",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-5-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-5-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-5-stephen@networkplumber.org/mbox/",
+      "hash": "9b3bc2e7eb3408824b7675f331c8edfeef4a1b11",
+      "commitRef": "605d171375092eedc25842fee712cad2442523b6",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:17",
+      "summary": "改动位于 iproute2 用户态的 bridge/mdb.c：以 get_vlan_id() 替换 atoi() 解析并校验 VLAN ID，同时将 vid 改为与 br_mdb_entry.vid 一致的 __u16，避免“7x”被截断为 7及越界值被接受；未修改 Linux 内核对象或函数。",
+      "tags": [
+        "网桥",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15095995,
+      "title": "[iproute2-next,03/17] bridge: fdb: validate VLAN ID arguments",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-4-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-4-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-4-stephen@networkplumber.org/mbox/",
+      "hash": "7713fb71839ca91456832ecaee69d67fae0c5839",
+      "commitRef": "eef522c8df5d50624b5016d6cb6f7af969abf198",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:16",
+      "summary": "改动位于 iproute2 用户态工具而非 Linux 内核：bridge/fdb.c 在 FDB 查询和修改路径中以 get_vlan_id() 替换 atoi()，拒绝带尾随字符或越界的 VLAN ID，避免 short 类型回绕后被 vid >= 0 判断静默丢弃；fdb_flush() 中因而不再可达的范围检查被移除。",
+      "tags": [
+        "网桥"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15095994,
+      "title": "[iproute2-next,02/17] utils: add get_vlan_id helper",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-3-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-3-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-3-stephen@networkplumber.org/mbox/",
+      "hash": "69f671ae3d802209dd7865511b8d631c3cffba34",
+      "commitRef": "02a7b820805886ebc4e30dc7a38e9809fdbbb65b",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:15",
+      "summary": "改动仅涉及 iproute2 用户态工具：在 include/utils.h 声明 get_vlan_id()，并在 lib/utils.c 基于 get_u16() 解析 12 位 VLAN ID，拒绝大于等于 4096 的值，同时保留调用方对保留值 0 和 4095 的语义检查。未修改 Linux 内核对象、函数或数据结构，因此不属于内核网络子系统。",
+      "tags": [
+        "路由",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15095993,
+      "title": "[iproute2-next,01/17] rtacct: use the common generic_proc_open",
+      "url": "https://lore.kernel.org/r/20261216061203.430016-2-stephen@networkplumber.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-2-stephen@networkplumber.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216061203.430016-2-stephen@networkplumber.org/mbox/",
+      "hash": "9b289760e30eab53fad1b75d1adc45ad35125937",
+      "commitRef": "ed374a20dc21356f87cd11b550461fc7b6dee269",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Stephen Hemminger",
+      "date": "2026-12-16T06:04:14",
+      "summary": "改动位于 iproute2 用户态工具 misc/rtacct.c，移除私有 generic_proc_open()，改用 lib/utils.c 的公共实现，并以 fread() 读取 net/rt_acct 表；不涉及 Linux 内核代码、协议栈或网络驱动。",
+      "tags": [
+        "路由",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15095860,
@@ -8442,6 +9150,219 @@
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
+    },
+    {
+      "id": 15094383,
+      "title": "[iproute2,9/9] tc: refuse a handle that is not a number for basic, cgroup and matchall",
+      "url": "https://lore.kernel.org/r/20261215200559.1930298-10-dave.seddon.ca@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-10-dave.seddon.ca@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-10-dave.seddon.ca@gmail.com/mbox/",
+      "hash": "24196d0b7be8752323e9f97a6d9696e24f042ee6",
+      "commitRef": "c24fdfd4e3121184f3275c399513898d7a014379",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Dave Seddon",
+      "date": "2026-12-15T20:05:58",
+      "summary": "用户态 tc 的 basic、cgroup、matchall 分类器将 handle 解析从 strtol() 改为 get_u32()，结果写入 tcm_handle；仅接受 0..4294967295，拒绝“1junk”“foo”“0x”“1.5”、空值、4294967296/7及64位下-1，避免无效句柄截断或溢出后进入内核。",
+      "tags": [
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15094382,
+      "title": "[iproute2,8/9] tc: filter: refuse a pref above 65535 in show",
+      "url": "https://lore.kernel.org/r/20261215200559.1930298-9-dave.seddon.ca@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-9-dave.seddon.ca@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-9-dave.seddon.ca@gmail.com/mbox/",
+      "hash": "45a340793d4e578a38152eadb33fa87bcacfb2ac",
+      "commitRef": "66543397045ee7a6d6bee9a0a773a27e7066ba5f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Dave Seddon",
+      "date": "2026-12-15T20:05:57",
+      "summary": "用户态 tc_filter_list() 为 filter show 的 pref 解析新增 prio > 0xFFFF 校验，与 add、change、replace、del、get 的16位限制一致；此前 pref 70000 因低16位截断会列出 pref 4464 的过滤器，65536 会列出全部过滤器，现输出 invalid preference 并拒绝查询。",
+      "tags": [
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15094381,
+      "title": "[iproute2,7/9] tc: red: send max_P 0xffffffff for a probability of 1",
+      "url": "https://lore.kernel.org/r/20261215200559.1930298-8-dave.seddon.ca@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-8-dave.seddon.ca@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-8-dave.seddon.ca@gmail.com/mbox/",
+      "hash": "64e229e7864b092796d23ffad5fb130ba418a226",
+      "commitRef": "bf46e796fc9ccccae64087cded890b8732b2b3a6",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Dave Seddon",
+      "date": "2026-12-15T20:05:56",
+      "summary": "用户态 RED、GRED、CHOKE、SFQ 配置路径新增 tc_red_max_P()，将 probability×2^32 饱和转换为对应 MAX_P 属性；probability=1 发送 UINT32_MAX，不再溢出为0并触发内核按 Plog 推导，1.5也饱和为1，修复原先0.915513、0.610347、0.000762893等错误显示。",
+      "tags": [
+        "包处理",
+        "性能"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15094380,
+      "title": "[iproute2,6/9] tc: tbf: compute the burst time from the 64-bit rate",
+      "url": "https://lore.kernel.org/r/20261215200559.1930298-7-dave.seddon.ca@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-7-dave.seddon.ca@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-7-dave.seddon.ca@gmail.com/mbox/",
+      "hash": "2359cabe177bd277f98dd9a51d738df3f6460a9c",
+      "commitRef": "528511046a2f22f3c62b2508c60dc31a8db494a4",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Dave Seddon",
+      "date": "2026-12-15T20:05:55",
+      "summary": "用户态 TBF 解析在计算 opt.buffer 的突发时间时，把 tc_calc_xmittime() 的输入由32位 opt.rate.rate 换成64位 rate64，使4GiB及以上 burst 使用真实速率换算；40gbit、burst 4gb 原显示5000000320b，2^33 bytes/s 时误为8Gb，修复后均为4Gb。",
+      "tags": [
+        "包处理",
+        "性能"
+      ],
+      "relevance": "low",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15094379,
+      "title": "[iproute2,5/9] tc: police: say why rate with avrate is refused",
+      "url": "https://lore.kernel.org/r/20261215200559.1930298-6-dave.seddon.ca@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-6-dave.seddon.ca@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-6-dave.seddon.ca@gmail.com/mbox/",
+      "hash": "a540314deb72671d7923812a2dee7f35b42ff233",
+      "commitRef": "4645bdcc89cc7512c47491cf973913001c281d0e",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Dave Seddon",
+      "date": "2026-12-15T20:05:54",
+      "summary": "用户态 police 动作解析函数 act_parse_police() 在 rate64 与 avrate 同时存在时，返回 -1 前新增“二者不能用于同一动作”的明确错误；原先仅给出 bad action parsing 和 Illegal action。action_errors.t 中4个相关行由失败转为通过，其他3行及退出状态不变，仅改善诊断。",
+      "tags": [
+        "包处理",
+        "性能"
+      ],
+      "relevance": "low",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15094378,
+      "title": "[iproute2,4/9] tc: actions: stop after a failed get or delete",
+      "url": "https://lore.kernel.org/r/20261215200559.1930298-5-dave.seddon.ca@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-5-dave.seddon.ca@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-5-dave.seddon.ca@gmail.com/mbox/",
+      "hash": "e7ea4f6f68eb5b38a539d082f0822f2dc91647e0",
+      "commitRef": "98ee94b62dd4825dab7605bddba3b9a926160c17",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Dave Seddon",
+      "date": "2026-12-15T20:05:53",
+      "summary": "用户态 tc_action_gd() 在 RTM_GETACTION、RTM_DELACTION 请求失败或 dump 终止时，将返回值从1改为-1，使 do_action() 立即停止，避免将后续“action”误作命令并追加错误；action_errors.t 的7个相关行由失败转为通过，退出状态仍为255，成功路径输出不变。",
+      "tags": [
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15094377,
+      "title": "[iproute2,3/9] tc: flower: print the whole pfcp seid in JSON",
+      "url": "https://lore.kernel.org/r/20261215200559.1930298-4-dave.seddon.ca@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-4-dave.seddon.ca@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-4-dave.seddon.ca@gmail.com/mbox/",
+      "hash": "69b015822811242a9d469a0f254217e02567dcbb",
+      "commitRef": "e0880ed44302559c2ea4a87aa6b3f9f37a1bdb8a",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Dave Seddon",
+      "date": "2026-12-15T20:05:52",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15094376,
+      "title": "[iproute2,2/9] tc: filter: do not ask for a parent in get on a block",
+      "url": "https://lore.kernel.org/r/20261215200559.1930298-3-dave.seddon.ca@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-3-dave.seddon.ca@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-3-dave.seddon.ca@gmail.com/mbox/",
+      "hash": "e1095a77f2a6062c51e7aad67355e889a88f3aa1",
+      "commitRef": "4135f6d8877102c0af7539f4f9f78237cf892195",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Dave Seddon",
+      "date": "2026-12-15T20:05:51",
+      "summary": "修改对象为 iproute2 用户态工具中的 tc_filter_get()，而非 Linux 内核代码。函数在 tcm_parent 未指定且未提供 block_index 时才拒绝查询；新增对 block_index 的判断后，可直接按共享 block 查询 filter 或 chain，避免 tcm_parent 与 tcm_block_index 共用字段导致校验误拒绝。该行为仅修复命令行查询结果与退出状态，不涉及内核 qdisc、filter 或 netlink 数据结构的变更。",
+      "tags": [
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15094375,
+      "title": "[iproute2,1/9] tc: ematch: accept a match that ends the command line",
+      "url": "https://lore.kernel.org/r/20261215200559.1930298-2-dave.seddon.ca@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-2-dave.seddon.ca@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215200559.1930298-2-dave.seddon.ca@gmail.com/mbox/",
+      "hash": "72fee416358bfe7151fd3849a58cc3f7c73718d6",
+      "commitRef": "e13b7e167e909204e38fc6fbebb490db99de7bc8",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Dave Seddon",
+      "date": "2026-12-15T20:05:50",
+      "summary": "改动位于 iproute2 的用户态 tc ematch 解析器：通过导出 ematch_char，并仅在解析器实际因 token 停止时回退 argv，避免命令行末尾缺少 look-ahead 词时把最后一个表达式参数交还调用方。它不修改 Linux 内核对象或代码，因此不属于内核网络子系统；补丁正文未提供 benchmark 或性能数据。",
+      "tags": [
+        "包处理",
+        "路由"
+      ],
+      "relevance": "low",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15094308,
