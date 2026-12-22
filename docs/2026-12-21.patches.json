@@ -1,12 +1,12 @@
 {
   "date": "2026-12-21",
-  "fetchedAt": "2026-12-22T18:59:07+0800",
+  "fetchedAt": "2026-12-23T02:45:08+0800",
   "totals": {
-    "inReview": 168,
-    "merged": 254,
+    "inReview": 166,
+    "merged": 257,
     "rfc": 10,
-    "aiSummaries": 372,
-    "excerpts": 50
+    "aiSummaries": 374,
+    "excerpts": 49
   },
   "inReview": [
     {
@@ -487,14 +487,15 @@
       "state": "new",
       "submitter": "Victor Nogueira",
       "date": "2026-12-21T12:55:14",
-      "summary": "This is a followup of commit 8f735d64382d (\"net/sched: bound qdisc_pkt_len to prevent qdisc soft lockup\") as reported by Sashiko. The issue: drr_dequeue() refills the head class one quantum per iteration until its packet fits the deficit. With a quantum of 256 and a size table that inflates the packet length to QDISC_PKT_LEN_MAX (1 MiB), one dequeue over 16384 backlogged classes spins under the qd…",
+      "summary": "net/sched/sch_drr.c 的 drr_dequeue() 引入 drr_skip_rounds()，在活动类均不可出队时按各类 quantum 批量补足所欠 deficit，替代逐轮 refill；第8次访问时触发扫描，并按上次扫描类数限频。quantum 为256、包长被 size table 放大至1 MiB且积压16384类时，可避免持 qdisc 锁并关闭BH约1秒的忙循环。另用 sch_tree_lock() 保护 cl->quantum 更新。",
       "tags": [
         "包处理",
-        "性能"
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15115985,
@@ -825,7 +826,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Pavee",
+      "submitter": "Pavee Zheng",
       "date": "2026-12-21T10:29:34",
       "summary": "内容属于 sched_ext 调度器而非网络子系统：调整 kernel/fork.c 的失败清理标签与 sched_cancel_fork() 调用顺序，并将 scx_pre_fork() 从 sched_fork() 延后至 sched_cgroup_fork()，在 cgroup_mutex 和 cgroup_threadgroup_rwsem 保护下重新选择 p->sched_class，以消除 cgroup 操作、CPU 热插拔与 fork 路径间的四线程死锁。",
       "tags": [],
@@ -846,7 +847,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Pavee",
+      "submitter": "Pavee Zheng",
       "date": "2026-12-21T10:29:33",
       "summary": "改动位于 sched_ext 调度器：将 __scx_tid_to_task_enabled 的 static_branch_enable 移到 percpu_down_write(scx_fork_rwsem) 之前，避免 CPU 热插拔与 fork 路径形成锁死；scx_tid_hash_insert 新增 allow_exist 参数，容忍并发插入相同全局唯一 TID。内容不涉及网络协议栈、网卡驱动或数据报处理。",
       "tags": [
@@ -3400,56 +3401,6 @@
       "summarySource": "ai"
     },
     {
-      "id": 15114023,
-      "title": "[GIT,PULL] Networking for v7.5",
-      "url": "https://lore.kernel.org/r/20261220222308.3384451-1-kuba@kernel.org",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220222308.3384451-1-kuba@kernel.org/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220222308.3384451-1-kuba@kernel.org/mbox/",
-      "hash": null,
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Jakub Kicinski",
-      "date": "2026-12-20T22:23:08",
-      "summary": "tap 的 open()、release()及队列 ioctl 缩小 RTNL_LOCK 临界区；引入尚不可用的 QUIC 套接字基础设施，并让 IP 隧道支持超过 64kB 的 sk_buff；AF_UNIX 新增 SO_PASSCRED_THREAD 以传递发送线程 TID；sk_buff 辅助代码加强异常几何布局的报错，TCP 重构接收队列碎片整理并消除硬件时间戳处理的伪共享，小消息性能提升 3%。",
-      "tags": [
-        "TCP/IP",
-        "Socket",
-        "性能"
-      ],
-      "relevance": "high",
-      "readingTime": 2,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15114008,
-      "title": "[GIT,PULL] BPF changes for 7.5",
-      "url": "https://lore.kernel.org/r/20261220220522.3340437-1-alexei.starovoitov@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220220522.3340437-1-alexei.starovoitov@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220220522.3340437-1-alexei.starovoitov@gmail.com/mbox/",
-      "hash": null,
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Alexei Starovoitov",
-      "date": "2026-12-20T22:05:22",
-      "summary": "向 Linus 提交 7.5 窗口的 BPF 变更合并请求：共 440 个提交（356 patch 与 84 merge），新增 9 万行、删除 2.6 万行，新增行一半为 selftests，其余主要是 verifier 改动，并合入 bpf-fewer-and-shorter-rcu-waits-for-tcx-and-netkit 分支，涉及 tcx 与 netkit 的 RCU 等待缩短。合并说明要求在 include/linux/filter.h 同时保留 bpf_get_kallsym() 新签名与 bpf_kallsyms_query_name() 原型，另有 arm64 树冲突待处理；补丁正文未给出具体 verifier 规则与函数级改动细节。",
-      "tags": [
-        "eBPF",
-        "性能",
-        "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 2,
-      "summarySource": "ai"
-    },
-    {
       "id": 15113925,
       "title": "[v9,15/15] KEYS: Remove key_type_dead",
       "url": "https://lore.kernel.org/r/20261220200308.2963925-16-jarkko@kernel.org",
@@ -4005,6 +3956,27 @@
   ],
   "merged": [
     {
+      "id": 15118505,
+      "title": "[net] net: ipa: Fix programming of QSB_MAX_READS",
+      "url": "https://lore.kernel.org/r/20261222085857.14297-1-d0b34y@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222085857.14297-1-d0b34y@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222085857.14297-1-d0b34y@gmail.com/mbox/",
+      "hash": "52b2a32bb4d195d4f073ea5799810baecffd6eee",
+      "commitRef": "28180aece46c948468c1d7d3de4f7187882ac732",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "DeeBumG",
+      "date": "2026-12-22T08:58:57",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15117115,
       "title": "[iproute2,7/7] man: ip.8: sync the synopsis with the parser",
       "url": "https://lore.kernel.org/r/20261221201021.409664-8-stephen@networkplumber.org",
@@ -4168,6 +4140,56 @@
       "tags": [],
       "relevance": "low",
       "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15114023,
+      "title": "[GIT,PULL] Networking for v7.5",
+      "url": "https://lore.kernel.org/r/20261220222308.3384451-1-kuba@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220222308.3384451-1-kuba@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220222308.3384451-1-kuba@kernel.org/mbox/",
+      "hash": null,
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jakub Kicinski",
+      "date": "2026-12-20T22:23:08",
+      "summary": "tap 的 open()、release()及队列 ioctl 缩小 RTNL_LOCK 临界区；引入尚不可用的 QUIC 套接字基础设施，并让 IP 隧道支持超过 64kB 的 sk_buff；AF_UNIX 新增 SO_PASSCRED_THREAD 以传递发送线程 TID；sk_buff 辅助代码加强异常几何布局的报错，TCP 重构接收队列碎片整理并消除硬件时间戳处理的伪共享，小消息性能提升 3%。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15114008,
+      "title": "[GIT,PULL] BPF changes for 7.5",
+      "url": "https://lore.kernel.org/r/20261220220522.3340437-1-alexei.starovoitov@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220220522.3340437-1-alexei.starovoitov@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220220522.3340437-1-alexei.starovoitov@gmail.com/mbox/",
+      "hash": null,
+      "commitRef": "52ea7895c537e60cb3b6e15831ab729d3f9fac2e",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Alexei Starovoitov",
+      "date": "2026-12-20T22:05:22",
+      "summary": "向 Linus 提交 7.5 窗口的 BPF 变更合并请求：共 440 个提交（356 patch 与 84 merge），新增 9 万行、删除 2.6 万行，新增行一半为 selftests，其余主要是 verifier 改动，并合入 bpf-fewer-and-shorter-rcu-waits-for-tcx-and-netkit 分支，涉及 tcx 与 netkit 的 RCU 等待缩短。合并说明要求在 include/linux/filter.h 同时保留 bpf_get_kallsym() 新签名与 bpf_kallsyms_query_name() 原型，另有 arm64 树冲突待处理；补丁正文未给出具体 verifier 规则与函数级改动细节。",
+      "tags": [
+        "eBPF",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
       "summarySource": "ai"
     },
     {
@@ -6409,11 +6431,14 @@
       "state": "accepted",
       "submitter": "Stephen Hemminger",
       "date": "2026-12-17T17:45:29",
-      "summary": "",
-      "tags": [],
+      "summary": "改动位于 iproute2 用户态的 tc/ematch 解析代码，并非 Linux 内核。print_ematch_seq() 新增 nmatches 参数...",
+      "tags": [
+        "包处理",
+        "路由"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15103546,
