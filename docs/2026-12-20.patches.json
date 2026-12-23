@@ -1,12 +1,12 @@
 {
   "date": "2026-12-20",
-  "fetchedAt": "2026-12-23T02:45:08+0800",
+  "fetchedAt": "2026-12-23T08:09:43+0800",
   "totals": {
-    "inReview": 105,
-    "merged": 348,
+    "inReview": 103,
+    "merged": 382,
     "rfc": 27,
-    "aiSummaries": 424,
-    "excerpts": 29
+    "aiSummaries": 452,
+    "excerpts": 33
   },
   "inReview": [
     {
@@ -142,7 +142,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Weiming Shi",
       "date": "2026-12-20T13:27:02",
       "summary": "在 net/core/neighbour.c 新增 neigh_network_offset_valid()，校验 sk_buff 的 data/head、network_header、len/data_len 与线性头长度，并在 neigh_resolve_output()、neigh_connected_output() 调用 __skb_pull() 前拦截非法偏移。netkit 的 65535 字节 headroom 可令偏移变为 -65536，避免其转为超大无符号长度后造成约 4 GiB 越界访问及 eth_header 写越界内核崩溃。",
@@ -1337,37 +1337,14 @@
       "state": "new",
       "submitter": "Liu Chao",
       "date": "2026-12-20T06:09:17",
-      "summary": "__netdev_rx() takes the buffer index from the completion descriptor the device wrote: entry = (desc_status >> 16) & 0x7ff; which spans 2048 values, while rx_info[] has only RX_RING_SIZE (256) entries.  The index is then used to read rx_info[entry].skb and .mapping, so a descriptor with the upper bits set makes the driver dereference whatever follows the array as an skb and hand it to the network s…",
+      "summary": "Adaptec starfire 驱动的 __netdev_rx() 从完成描述符提取 11 位缓冲区索引（范围 0–2047），但 rx_info[] 仅含 256 个 RX_RING_SIZE 项。新增 entry >= RX_RING_SIZE 检查，异常描述符直接计入 rx_errors 并跳到下一轮，阻止越界读取 rx_info[entry].skb/.mapping 后将无效 skb 交给网络栈，修正潜在越界访问与崩溃风险。",
       "tags": [
         "驱动",
-        "包处理"
-      ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
-    },
-    {
-      "id": 15112629,
-      "title": "[net] net: typhoon: validate the receive descriptors before using them",
-      "url": "https://lore.kernel.org/r/20261220060905.1692872-1-liuc63@xiaopeng.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220060905.1692872-1-liuc63@xiaopeng.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220060905.1692872-1-liuc63@xiaopeng.com/mbox/",
-      "hash": "0b1c1bfb184d9f6514593941bc17c2544a28a61c",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Liu Chao",
-      "date": "2026-12-20T06:09:05",
-      "summary": "typhoon_rx() 在使用设备写入的 rx_desc 前新增边界校验：rx->addr 必须小于 RXENT_ENTRIES，否则跳过描述符，避免越界访问 tp->rxbuffers[]；转换后的 rx->frameLen 不得超过 PKT_BUF_SZ，超限时回收对应 rx skb，防止 skb_put() 将尾指针移出接收缓冲区。该改动可阻断畸形描述符导致的越界读写和内存破坏，提升网卡接收路径的健壮性与安全性。",
-      "tags": [
-        "驱动",
-        "包处理"
+        "包处理",
+        "Linux内核网络"
       ],
       "relevance": "high",
-      "readingTime": 3,
+      "readingTime": 2,
       "summarySource": "ai"
     },
     {
@@ -1894,7 +1871,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Naman Gulati",
       "date": "2026-12-20T00:23:49",
       "summary": "veth 将 veth_gro_requested() 改为依据 dev->features 的 NETIF_F_GRO 判断真实启用状态，不再使用可能残留于 wanted_features 的请求位。这样可避免 veth_close() 对从未启用的 NAPI 执行 napi_disable()，防止 NAPI_STATE_SCHED、NAPI_STATE_NPSVC 导致持 rtnl_lock 和 netdev_lock 无限等待，也避免 XDP 路径发布未初始化或失效的 rq->napi。",
@@ -2435,13 +2412,14 @@
       "state": "new",
       "submitter": "Linus Walleij",
       "date": "2026-12-19T17:51:50",
-      "summary": "With no VLAN configured since boot, adding VID 100 to a VLAN-filtering bridge with vlan_default_pvid=0 fails with \"VLAN ID not valid\". Adding VID 2 first allows VID 100 to be added afterwards. The VLAN-add callback validates against the 16-entry member-table limit while vlan4k_enabled is false, before enabling the 4K lookup table. Member configuration indexes are not the limit on the VID accepted…",
+      "summary": "rtl8366rb_is_vlan_valid()改为始终依据RTL8366RB_NUM_VIDS校验完整的4096项VID范围，并移除realtek_priv参数；rtl8366rb_set_vlan()、rtl8366rb_set_pvid()及VLAN新增路径统一采用该规则。16个成员配置槽仅限制表索引，驱动启用4K查表前不再误拒VID 100等高位VID，越界值仍返回-EINVAL。改动已在DIR-685硬件验证，修复VLAN过滤桥首次添加高位VID失败的问题。",
       "tags": [
-        "网桥"
+        "网桥",
+        "驱动"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15111863,
@@ -2458,13 +2436,15 @@
       "state": "new",
       "submitter": "Kaixuan Li",
       "date": "2026-12-19T17:50:26",
-      "summary": "Since commit 78ccf1a70c63 (\"ethtool: rss: fix hkey leak when indir_size is 0\"), rss_get_data_alloc() stores the base of its allocation in data->indir_table even when the device reports an indirection table size of 0, and rss_prepare_get() passes that pointer to the driver as rxfh.indir. The ioctl path only sets rxfh.indir when there is a table to fill, and drivers rely on that: they only check rxf…",
+      "summary": "net/ethtool/rss.c 的 rss_prepare_get() 仅在 data->indir_size 非零时设置 rxfh.indir，同时保留分配基址以避免 hkey 泄漏。由此阻止 tg3、efx 和 sfc 在 RSS 表大小为 0 时向 ZERO_SIZE_PTR 或仅容纳 40 字节 key 的内存写入 512 字节表，避免内存破坏。测试模块在未修复的 v7.3.9 上复现，补丁未提供修复后测试数据。",
       "tags": [
-        "驱动"
+        "驱动",
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15111857,
@@ -2486,31 +2466,6 @@
         "eBPF",
         "性能",
         "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 3,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15111844,
-      "title": "[net,v2] i40e: free the armed xdp_buff when cleaning the Rx ring",
-      "url": "https://lore.kernel.org/r/20261219172829.153772-1-mschmidt@redhat.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219172829.153772-1-mschmidt@redhat.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219172829.153772-1-mschmidt@redhat.com/mbox/",
-      "hash": "37e3d51b7a373279aa35507a3b19bb2ff4b73051",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Michal Schmidt",
-      "date": "2026-12-19T17:28:29",
-      "summary": "i40e_clean_rx_ring() 在释放 RX 缓冲槽前检查 rx_ring->xdp_ctx.xdp.data，调用 xdp_return_buff() 归还仍处于 armed 状态的 XDP 缓冲引用并清空 data，避免跨轮询待处理链式帧遗留 pagecnt_bias 引用。i40e_set_ringparam() 重建克隆 RX 队列时新增 memset 清零 xdp_ctx，阻止指向已释放页面的旧指针被复制回活动队列，修复后续帧误作续包及写入已释放内存的问题。",
-      "tags": [
-        "XDP",
-        "驱动",
-        "包处理"
       ],
       "relevance": "high",
       "readingTime": 3,
@@ -2582,6 +2537,31 @@
       "state": "accepted",
       "submitter": "DeeBumG",
       "date": "2026-12-22T08:58:57",
+      "summary": "在 drivers/net/ipa/ipa_main.c 的 ipa_hardware_config_qsb() 中，QSB_MAX_READS 寄存器值原先直接赋值写入 GEN_QMB_1_MAX_READS，覆盖此前编码的 GEN_QMB_0_MAX_READS。修改将赋值改为按位或 |=，同时保留 QMB0、QMB1 的 max_reads 及 max_reads_beats 配置，避免双 QSB master 时 QMB0 上限被错误编程为 0，保障队列限流参数正确性。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15117135,
+      "title": "[mptcp-net,v2] mptcp: diag: do not dump a released subflow context",
+      "url": "https://lore.kernel.org/r/20261221210317.1610900-1-matthewmckeever767@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221210317.1610900-1-matthewmckeever767@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221210317.1610900-1-matthewmckeever767@gmail.com/mbox/",
+      "hash": "760de2886750595ec66e0f2eb58ef8a63e8c571e",
+      "commitRef": "a229aea7c95a285039e8eac09ef748077a67a9d0",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Matt McKeever",
+      "date": "2026-12-21T21:03:17",
       "summary": "",
       "tags": [],
       "relevance": "low",
@@ -2755,6 +2735,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15115606,
+      "title": "[net] net/mlx5e: Fix check of Socket Direct queue counters in ethtool stats",
+      "url": "https://lore.kernel.org/r/20261221100559.3191430-1-tariqt@nvidia.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221100559.3191430-1-tariqt@nvidia.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221100559.3191430-1-tariqt@nvidia.com/mbox/",
+      "hash": "93e7908f549f63aabe29295800b106fe668fe9f5",
+      "commitRef": "d7c4f02a852fb3406e95cf3960cc4941eb5762c6",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tariq Toukan",
+      "date": "2026-12-21T10:05:59",
+      "summary": "mlx5e 驱动 en_stats.c 的 q_counter_any() 移除对 priv->q_counter 索引的额外 i++，避免与 mlx5_sd_for_each_dev() 自带的递增重复，从而正确遍历 Socket Direct 的各 mdev 设备。修复前会漏检次设备队列计数器，导致 ethtool -S 不上报 rx_out_of_buffer；ConnectX-6 Dx 双 PF 测试中，修复后可准确统计次设备因 RX 缓冲区不足而丢弃的报文。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
       "id": 15114023,
       "title": "[GIT,PULL] Networking for v7.5",
       "url": "https://lore.kernel.org/r/20261220222308.3384451-1-kuba@kernel.org",
@@ -2878,6 +2883,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15111844,
+      "title": "[net,v2] i40e: free the armed xdp_buff when cleaning the Rx ring",
+      "url": "https://lore.kernel.org/r/20261219172829.153772-1-mschmidt@redhat.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219172829.153772-1-mschmidt@redhat.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219172829.153772-1-mschmidt@redhat.com/mbox/",
+      "hash": "37e3d51b7a373279aa35507a3b19bb2ff4b73051",
+      "commitRef": "1f1e9f64baa901fe4abb78e9bdd8bc590a310244",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Michal Schmidt",
+      "date": "2026-12-19T17:28:29",
+      "summary": "i40e_clean_rx_ring() 在释放 RX 缓冲槽前检查 rx_ring->xdp_ctx.xdp.data，调用 xdp_return_buff() 归还仍处于 armed 状态的 XDP 缓冲引用并清空 data，避免跨轮询待处理链式帧遗留 pagecnt_bias 引用。i40e_set_ringparam() 重建克隆 RX 队列时新增 memset 清零 xdp_ctx，阻止指向已释放页面的旧指针被复制回活动队列，修复后续帧误作续包及写入已释放内存的问题。",
+      "tags": [
+        "XDP",
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15111576,
       "title": "[pull-request] NFC updates for next-next 2026-12-19",
       "url": "https://lore.kernel.org/r/30ce6b4d-65fa-4fdd-91a2-334d5500441c@ixit.cz",
@@ -2900,6 +2930,30 @@
       ],
       "relevance": "high",
       "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15111222,
+      "title": "[net,v2] docs: networking: ethtool: Fix the C33 PSE substate list",
+      "url": "https://lore.kernel.org/r/20261219100114.532-1-carsonwhite060@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219100114.532-1-carsonwhite060@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219100114.532-1-carsonwhite060@gmail.com/mbox/",
+      "hash": "157c5a4f74ba61d2313ab7cd2de75b2602baf561",
+      "commitRef": "5a448d46a7ccedc553b3fc549eca75f12437d0a7",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Carson White",
+      "date": "2026-12-19T10:01:14",
+      "summary": "修正 ethtool-netlink.rst 中 ETHTOOL_A_C33_PSE_EXT_SUBSTATE 的 kernel-doc 标识符列表：移除不存在的 class_num_events、pd_dll_power_type，补入遗漏的 mr_mps_valid，并按 UAPI 头文件顺序列出八个子状态，同时删除重复引导语，保持 PD_DLL_POWER_TYPE 状态不变。使用 kernel-doc -Werror 逐项校验，改动前识别七项、改动后识别全部八项；变更仅提升生成文档准确性，不影响运行时代码，未运行内核自测。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
+      "readingTime": 1,
       "summarySource": "ai"
     },
     {
@@ -3270,6 +3324,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15110566,
+      "title": "[net,v3] tcp_metrics: replace reclaimed entries under RCU",
+      "url": "https://lore.kernel.org/r/20261219002655.12016-1-parri.andrea@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219002655.12016-1-parri.andrea@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219002655.12016-1-parri.andrea@gmail.com/mbox/",
+      "hash": "b5dc39cae5804da29798ffbd3d3d089499afaa50",
+      "commitRef": "c2db7ff6d88e137d8ac3d75c858eaf8233b7fcd5",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Andrea Parri",
+      "date": "2026-12-19T00:26:54",
+      "summary": "net/ipv4/tcp_metrics.c 将 tcp_metrics_hash 的回收改为分配并填充新的 tcp_metrics_block，用 rcu_assign_pointer() 替换最老节点，并通过 kfree_rcu() 延迟释放，确保并发读者只能看到完整的新旧记录，避免跨网络命名空间读取混合字段；tcpm_net 发布后固定，移除 READ_ONCE()/WRITE_ONCE()，tcpm_suck_dst() 也不再需要 fastopen_clear。回收分配改用 GFP_ATOMIC，失败时保留旧项，提高并发正确性但增加分配开销。",
+      "tags": [
+        "TCP/IP",
+        "Linux内核网络",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15109823,
       "title": "[bpf-next,v7,1/2] bpf: Size the tail call frame when selecting the runtime",
       "url": "https://lore.kernel.org/r/20261218212936.2353958-2-langston@galois.com",
@@ -3291,6 +3370,31 @@
       ],
       "relevance": "high",
       "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15109131,
+      "title": "[net,v2] ipv6: cap RTA_DST and RTA_SRC copy size in rtm_to_fib6_config()",
+      "url": "https://lore.kernel.org/r/20261218191836.4000637-1-weir@nebusec.ai",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261218191836.4000637-1-weir@nebusec.ai/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261218191836.4000637-1-weir@nebusec.ai/mbox/",
+      "hash": "6ec228765c0c00a17f8617c4d3808da79a29965d",
+      "commitRef": "1652daa01848c9abdb134ff73fcaa2b8dff9e647",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ren Wei",
+      "date": "2026-12-18T19:18:36",
+      "summary": "在 net/ipv6/route.c 的 rtm_to_fib6_config() 中，把 RTA_DST、RTA_SRC 的 nla_memcpy() 长度限制为不超过 sizeof(cfg->fc_dst) 或 sizeof(cfg->fc_src)。此前前缀长度在验证前可使 plen 达 32 字节，向 16 字节 struct in6_addr 写出界并可能覆盖相邻 fc_prefsrc；修复阻止路由配置栈内存破坏，同时保留既有 RTM_DELROUTE 行为。",
+      "tags": [
+        "TCP/IP",
+        "路由",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
       "summarySource": "ai"
     },
     {
@@ -3365,6 +3469,27 @@
       "relevance": "high",
       "readingTime": 2,
       "summarySource": "ai"
+    },
+    {
+      "id": 15108671,
+      "title": "[net] mlxsw: core_env: Fix recursive locking when a line card becomes active",
+      "url": "https://lore.kernel.org/r/20261218164825.3544605-1-sashal@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261218164825.3544605-1-sashal@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261218164825.3544605-1-sashal@kernel.org/mbox/",
+      "hash": "b2ae17ae0e64746037d20e85e9f6ef7add6a14d8",
+      "commitRef": "6e395498bd92bdfb375351c9859ceae6b152e260",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Sasha Levin",
+      "date": "2026-12-18T16:48:25",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
     },
     {
       "id": 15108569,
@@ -3755,6 +3880,56 @@
         "Linux内核网络"
       ],
       "relevance": "low",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15106699,
+      "title": "[v2,net] tcp: do not WARN on MSG_PEEK with a huge SO_PEEK_OFF value",
+      "url": "https://lore.kernel.org/r/20261218103653.1015874-1-edumazet@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261218103653.1015874-1-edumazet@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261218103653.1015874-1-edumazet@kernel.org/mbox/",
+      "hash": "8afbb2b82a0b9695aaf8f0d2b49e375deb0e05fc",
+      "commitRef": "dc1d97f4255bf6696e2f1277df7d244dfbb9ed0c",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Eric Dumazet",
+      "date": "2026-12-18T10:36:53",
+      "summary": "tcp_recvmsg_locked()遍历sk_receive_queue时，若MSG_PEEK配合INT_MAX级SO_PEEK_OFF导致序号越过当前skb，不再触发“TCP recvmsg seq # bug”告警，而是继续遍历至队尾，使last指向尾skb并符合sk_wait_data()预期。该机制修复panic_on_warn主机崩溃，以及多skb时阻塞recvmsg反复告警、忽略SO_RCVTIMEO并忙循环的问题；非MSG_PEEK路径仍保留告警并中止遍历。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15106688,
+      "title": "[net] ice: unmap the fragments of redirected XDP frames",
+      "url": "https://lore.kernel.org/r/20261218102918.88855-1-fourier.thomas@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261218102918.88855-1-fourier.thomas@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261218102918.88855-1-fourier.thomas@gmail.com/mbox/",
+      "hash": "4ed181252262907bd563ba11497024cbfbb37bde",
+      "commitRef": "a74eeabc42ca68a512ea6305b26e904c9bd3474f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Thomas Fourier",
+      "date": "2026-12-18T10:29:16",
+      "summary": "在 ice_clean_xdp_tx_buf() 中新增 ICE_TX_BUF_FRAG 分支，使用 dma_unmap_single() 配合 dma_unmap_addr()、dma_unmap_len() 解除 ice_xdp_xmit() 所发帧分片的 DMA 映射。原先仅回收 XDP 帧头，分片映射可能泄漏；此改动补全资源清理，避免持续发送时映射资源耗尽。补丁正文未提供测试数据或性能数值。",
+      "tags": [
+        "XDP",
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 2,
       "summarySource": "ai"
     },
@@ -4312,6 +4487,31 @@
         "Linux内核网络",
         "性能",
         "驱动"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15106430,
+      "title": "[net] net/mlx5e: xsk: Don't call virt_to_page() on UMEM",
+      "url": "https://lore.kernel.org/r/20261218094821.965419-1-bjorn@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261218094821.965419-1-bjorn@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261218094821.965419-1-bjorn@kernel.org/mbox/",
+      "hash": "333f06f20f21949ce0029822e7e89a509b9b993d",
+      "commitRef": "b35b81bfe7c906f26ba52d291968e89ac2d4520f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Björn Töpel",
+      "date": "2026-12-18T09:48:16",
+      "summary": "mlx5e_xmit_xdp_buff() 将 xdp_buff 数据的 virt_to_page() 转换从函数入口延后到确认使用 page_pool 的路径；AF_XDP 零拷贝队列的 UMEM vmap 地址不再被错误转换。修复 XDP_TX 在 NAPI 上下文触发 __phys_addr() 的 VIRTUAL_BUG_ON，避免 CONFIG_DEBUG_VIRTUAL 下崩溃，并仅保留 page_pool 所需的页指针。",
+      "tags": [
+        "XDP",
+        "驱动",
+        "包处理"
       ],
       "relevance": "high",
       "readingTime": 3,
@@ -5076,6 +5276,27 @@
       "summarySource": "ai"
     },
     {
+      "id": 15103419,
+      "title": "[net] net/sched: sch_fq: avoid signed overflow in band credit refill",
+      "url": "https://lore.kernel.org/r/20261217171338.1107500-1-jbt24@mails.tsinghua.edu.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217171338.1107500-1-jbt24@mails.tsinghua.edu.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217171338.1107500-1-jbt24@mails.tsinghua.edu.cn/mbox/",
+      "hash": "c5bb1f1ef6f9a97fe12ee937540f9a3c2fed875c",
+      "commitRef": "e2f64e35adb34f5775f3cde96b6b72f9daadf2a6",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Baiting Jiang",
+      "date": "2026-12-17T17:13:38",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15103013,
       "title": "[net-next,v2,2/2] nfc: nfcmrvl: drop tx_in_flight when URB submission fails",
       "url": "https://lore.kernel.org/r/20261217160500.27476-3-ahmetbilalyazicioglu@gmail.com",
@@ -5122,6 +5343,50 @@
       "relevance": "low",
       "readingTime": 1,
       "summarySource": "ai"
+    },
+    {
+      "id": 15103059,
+      "title": "[v2,net] tcp: reject connect() of a former listener before TCP_SYN_SENT",
+      "url": "https://lore.kernel.org/r/20261217160243.823744-1-edumazet@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217160243.823744-1-edumazet@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217160243.823744-1-edumazet@kernel.org/mbox/",
+      "hash": "0dfd8012e34316f7d0d4c9da70c093589a245c5f",
+      "commitRef": "6e4bcf8ffdffe06965407cfec3ff9de1c2cc6df6",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Eric Dumazet",
+      "date": "2026-12-17T16:02:43",
+      "summary": "",
+      "tags": [
+        "TCP/IP"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15103058,
+      "title": "[net] net/sched: pie: do not let prob exceed MAX_PROB",
+      "url": "https://lore.kernel.org/r/20261217160100.823430-1-edumazet@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217160100.823430-1-edumazet@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217160100.823430-1-edumazet@kernel.org/mbox/",
+      "hash": "327ab489f220aa4f698e7f06baa9cf6fb94598ae",
+      "commitRef": "a050b073d1df9191e40c5a08ca2bb3b1d65c9d63",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Eric Dumazet",
+      "date": "2026-12-17T16:01:00",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
     },
     {
       "id": 15102978,
@@ -5539,6 +5804,76 @@
       "summarySource": "ai"
     },
     {
+      "id": 15102271,
+      "title": "[net-next,v2] octeontx2-af: Fix leaks on partial NIX health reporter setup",
+      "url": "https://lore.kernel.org/r/20261217123753.3582626-1-202635561@mail.sdu.edu.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217123753.3582626-1-202635561@mail.sdu.edu.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217123753.3582626-1-202635561@mail.sdu.edu.cn/mbox/",
+      "hash": "e2a049260e97fe419a2ec8685d66842cb583800d",
+      "commitRef": "56bccb540a7b6ee8a01690e051642addef875ea3",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Guanxin Li",
+      "date": "2026-12-17T12:37:53",
+      "summary": "rvu_nix_health_reporters_destroy() 在 rvu_hw_nix_ras_reporter 为 NULL 时直接返回，使 NIX devlink 健康报告器部分初始化失败时泄漏 container、event context 和已创建的 reporter。改为仅在 nix_reporters 缺失时提前返回，并按 IS_ERR_OR_NULL(rvu_hw_nix_ras_reporter) 与 rvu_dl->devlink_wq 判断是否执行 rvu_nix_unregister_interrupts() 及 intr_work/gen_work/err_work/ras_work 的 cancel_work_sync()，让早期失败路径逐个释放已获取资源。IMMI 报告泄漏，运行时复现与硬件测试待完成。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15102193,
+      "title": "[net,v2,2/2] net: stmmac: xgmac: fix disabling flexible PPS outputs 1-3 before core 3.20",
+      "url": "https://lore.kernel.org/r/20261217120421.1533890-3-jjc@jclark.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217120421.1533890-3-jjc@jclark.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217120421.1533890-3-jjc@jclark.com/mbox/",
+      "hash": "62a8ef35d85787376e01c47af348c632edaa495b",
+      "commitRef": "12a60aac04a9998048f9f056e18bdea367843d0d",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "James Clark",
+      "date": "2026-12-17T12:04:21",
+      "summary": "stmmac 驱动的 __dwxgmac2_flex_pps_config() 调整 XGMAC_PPS_CONTROL 写入顺序：先检查核心版本与 PPSEN0，再处理 PPSCMD_STOP。对 3.20 前的 XGMAC，禁用 PPS 输出1-3时先清除输出0字段并置位 PPSEN0，使固定模式信号停止，避免 MAC 复位后 PTP_PEROUT_REQUEST 返回成功却仍持续输出 1 PPS。DE25-Nano（Agilex 5、核心3.10）实测禁用输出1后不再产生 1 PPS。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15102192,
+      "title": "[net,v2,1/2] net: stmmac: xgmac: fix flexible PPS outputs 1-3 before core 3.20",
+      "url": "https://lore.kernel.org/r/20261217120421.1533890-2-jjc@jclark.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217120421.1533890-2-jjc@jclark.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217120421.1533890-2-jjc@jclark.com/mbox/",
+      "hash": "dad985b6742d73c8fbb85c4deb1044bba586f979",
+      "commitRef": "f81c3423e96e3acf8dda5e5d564899998903f96a",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "James Clark",
+      "date": "2026-12-17T12:04:20",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15102043,
       "title": "[net-next,v2,3/3] net: stmmac: xgmac: enable the timestamp interrupt for external timestamps",
       "url": "https://lore.kernel.org/r/4a155a3ff6cbffc68709c086c96db8f2e6f5993f.1797505982.git.jjc@jclark.com",
@@ -5680,6 +6015,30 @@
       ],
       "relevance": "high",
       "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15101669,
+      "title": "[net] tcp: roccet: do not grow cwnd when entering RTT probe",
+      "url": "https://lore.kernel.org/r/20261217093819.667451-1-zhangminghui01@kylinos.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217093819.667451-1-zhangminghui01@kylinos.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217093819.667451-1-zhangminghui01@kylinos.cn/mbox/",
+      "hash": "4614366d66b0f82556e4af63aa33e811be1c70d3",
+      "commitRef": "e3450d3153622c3ed2465404e2f634d528ae40a1",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Minghui Zhang",
+      "date": "2026-12-17T09:38:19",
+      "summary": "roccet_enter_min_rtt_probe() 在按 cwnd 比例计算 probe_cwnd 后增加 min(probe_cwnd, tcp_snd_cwnd(tp)) 限制。原先 loss 或 ECN 使 cwnd 降至 TCP_INIT_CWND 以下时，探测会把 cwnd 从 5 抬到 10；修正后进入最小 RTT 探测绝不放大窗口，避免测得更大的 min RTT 与更小的 srRTT。",
+      "tags": [
+        "TCP/IP",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
       "summarySource": "ai"
     },
     {
@@ -5902,6 +6261,51 @@
       "summarySource": "ai"
     },
     {
+      "id": 15100599,
+      "title": "[net] sctp: ignore a late T1-cookie timer in COOKIE_WAIT",
+      "url": "https://lore.kernel.org/r/20261217011328.103012-1-z2ad0nam@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217011328.103012-1-z2ad0nam@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217011328.103012-1-z2ad0nam@gmail.com/mbox/",
+      "hash": "8cd1ce95af833a5c3425475cccbda382b4b33bb0",
+      "commitRef": "ce4ab1f4b1187ba24f382c7da5f686a31565176d",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Sanghyun Park",
+      "date": "2026-12-17T01:13:28",
+      "summary": "将 SCTP other_event_table 中 COOKIE_WAIT 状态处理 SCTP_EVENT_TIMEOUT_T1_COOKIE 的 sctp_sf_bug() 替换为 sctp_sf_timer_ignore()。timer_delete() 不等待已运行回调，Stale Cookie ERROR 退回 COOKIE_WAIT 后，迟到的 T1-cookie 定时器可能在 softirq 中触发 BUG；忽略该事件可消除崩溃。未修改的 x86_64 QEMU 可复现，改动后复现器不再触发。",
+      "tags": [
+        "TCP/IP",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15100574,
+      "title": "[net,v2] pfkey: fix kernel stack leak in pfkey_migrate()",
+      "url": "https://lore.kernel.org/r/20261217002257.1526923-1-kuba@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217002257.1526923-1-kuba@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217002257.1526923-1-kuba@kernel.org/mbox/",
+      "hash": "8118290393828839884527614d9583b1b3a009c5",
+      "commitRef": "ae2e00d8debd09eec15ce49f5f88c6b6c23fdb3e",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jakub Kicinski",
+      "date": "2026-12-17T00:22:57",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15100108,
       "title": "[bpf-next,v2,3/3] selftests/bpf: Link an outer map ahead of its inner map",
       "url": "https://lore.kernel.org/r/20261216223623.1795514-4-vineet.gupta@linux.dev",
@@ -6022,6 +6426,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15099235,
+      "title": "[net,v2] net: mvpp2: don't arm stats_work from ethtool get_stats on a down port",
+      "url": "https://lore.kernel.org/r/20261216-kbug-l2870-v2-1-6b497121cb77@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216-kbug-l2870-v2-1-6b497121cb77@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216-kbug-l2870-v2-1-6b497121cb77@gmail.com/mbox/",
+      "hash": "5dda944d6bf594fc29e5c8ae444b53012292692c",
+      "commitRef": "0c64f31787c927a1e7f856159c74bb8af4d0ee3a",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Zijie Zhao",
+      "date": "2026-12-16T20:03:30",
+      "summary": "mvpp2_ethtool_get_stats() 仅在 netif_running(dev) 为真时调用 mvpp2_gather_hw_statistics()，重新调度自重入 stats_work；端口关闭时则在 gather_stats_lock 保护下直接执行 mvpp2_read_stats()。这可避免停机端口每秒轮询，并防止设备移除后待执行 work 访问已释放 port 的 use-after-free。allmodconfig W=1 编译无新增告警。",
+      "tags": [
+        "驱动",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15099234,
       "title": "[v2,net] tcp: make tcp_tso_segs() honor sk_gso_max_size",
       "url": "https://lore.kernel.org/r/20261216200128.604488-1-edumazet@kernel.org",
@@ -6069,6 +6498,27 @@
       "relevance": "low",
       "readingTime": 1,
       "summarySource": "ai"
+    },
+    {
+      "id": 15098885,
+      "title": "[net,v3] sctp: preserve linked associations on send errors",
+      "url": "https://lore.kernel.org/r/20261216182843.515742-1-ryosuke@ikotaslabs.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216182843.515742-1-ryosuke@ikotaslabs.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216182843.515742-1-ryosuke@ikotaslabs.com/mbox/",
+      "hash": "d807042989065e4cdbead1f671c08541f7b70647",
+      "commitRef": "d91232657fbf7797ed366247b3c810b1f89417c6",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ryosuke Iwahashi",
+      "date": "2026-12-16T18:28:43",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
     },
     {
       "id": 15098879,
@@ -6218,6 +6668,27 @@
       "summarySource": "ai"
     },
     {
+      "id": 15098564,
+      "title": "[net] net: xgene: release the SFP/RXLOS GPIO on remove and probe failure",
+      "url": "https://lore.kernel.org/r/rc-900-20261201-vc-503-c0a8c5be4dd5@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/rc-900-20261201-vc-503-c0a8c5be4dd5@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/rc-900-20261201-vc-503-c0a8c5be4dd5@gmail.com/mbox/",
+      "hash": "9875eb7ff792ba8a71e51523baa4a5f2904fd3ab",
+      "commitRef": "093f2c353462d1bdd8d38f9ca08c4304dbc02a3b",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Yige Jiang",
+      "date": "2026-12-16T16:51:44",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15098204,
       "title": "[net] tcp: restore IPv6 operations when reconnecting a reused dual-stack socket",
       "url": "https://lore.kernel.org/r/20261216155002.361760-1-edumazet@kernel.org",
@@ -6289,6 +6760,30 @@
       ],
       "relevance": "high",
       "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15097742,
+      "title": "net: octeontx2: Unmap PF-AF mailbox when first init fails",
+      "url": "https://lore.kernel.org/r/bxuWygdYV7CttB94KQSbelm0T47aqk9igbRQv37V0auH9OgSVmy0oSs4FBzl0IwHpfNN1yNcCcVjQTRwfGesUADV9P1BThMdbHG65tnCyjQ=@proton.me",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/bxuWygdYV7CttB94KQSbelm0T47aqk9igbRQv37V0auH9OgSVmy0oSs4FBzl0IwHpfNN1yNcCcVjQTRwfGesUADV9P1BThMdbHG65tnCyjQ=@proton.me/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/bxuWygdYV7CttB94KQSbelm0T47aqk9igbRQv37V0auH9OgSVmy0oSs4FBzl0IwHpfNN1yNcCcVjQTRwfGesUADV9P1BThMdbHG65tnCyjQ=@proton.me/mbox/",
+      "hash": "b6244e96dd6b6caad611022c7b64d8cd58876efd",
+      "commitRef": "1c8f63913019fb7552a0d902105cd980321b708a",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Minwoo Choi",
+      "date": "2026-12-16T13:48:46",
+      "summary": "在 otx2_pf.c 的 otx2_pfaf_mbox_init() 错误路径中新增清理：首次 otx2_mbox_init() 失败且平台不是 CN20K 时，对尚未写入 mbox->mbox.hwbase 的局部 hwbase 调用 iounmap()，避免 ioremap_wc() 映射泄漏；CN20K 仍使用 pf->reg_base 内偏移映射。KUnit 故障注入在 x86_64 QEMU 中验证，修改前存在残留 vmalloc 映射，修改后无映射。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 1,
       "summarySource": "ai"
     },
     {
@@ -6916,6 +7411,31 @@
       "summary": "将 sysctl_net_ipv4.c 的 tcp_min_snd_mss_max 从 65535 改为由 IP_MAX_MTU 减去 iphdr、tcphdr 长度计算，上限降为 65495，并同步 ip-sysctl.rst 的取值范围。由此 __tcp_mtu_to_mss() 不会再生成令 TSO gso_size 达到保留值 GSO_BY_FRAGS（0xFFFF）的 MSS，避免 skb_segment() 在 TCP skb 无 frag_list 时于 tcp_gso_segment() 解引用 NULL，修复内核崩溃。",
       "tags": [
         "TCP/IP",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15096584,
+      "title": "[net] tipc: Defer purging cong_links to tipc_sock_destruct()",
+      "url": "https://lore.kernel.org/r/20261216092222.1355846-1-lee@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216092222.1355846-1-lee@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261216092222.1355846-1-lee@kernel.org/mbox/",
+      "hash": "7427ca3047d61f3a49da8f6a239f0ba277b93ad2",
+      "commitRef": "20b596b03182ee5a6043b783216ed6fac81e0a55",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Lee Jones",
+      "date": "2026-12-16T09:22:13",
+      "summary": "将cong_links清理从tipc_release()延后至tipc_sock_destruct()，并移除release_sock()后对cong_link_cnt的无锁清零，避免并发tipc_sk_rcv()处理SOCK_WAKEUP并调用tipc_dest_del()时与tipc_dest_list_purge()竞态，防止struct tipc_dest链表损坏、释放后使用及重复释放，提升TIPC套接字销毁正确性。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
         "包处理"
       ],
       "relevance": "high",
@@ -7823,6 +8343,27 @@
       "relevance": "medium",
       "readingTime": 2,
       "summarySource": "ai"
+    },
+    {
+      "id": 15094697,
+      "title": "[net] net: thunderx: Free the RBDR page cache array on teardown",
+      "url": "https://lore.kernel.org/r/20261215-kbug-l3390-v1-1-b5ef623e80df@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215-kbug-l3390-v1-1-b5ef623e80df@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215-kbug-l3390-v1-1-b5ef623e80df@gmail.com/mbox/",
+      "hash": "4c4b31dc44fda780794e86ea8c3d720708b71aa5",
+      "commitRef": "6993daa63f84b80739b8d608a8d24d371242eaae",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Zijie Zhao",
+      "date": "2026-12-15T22:24:55",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
     },
     {
       "id": 15094428,
@@ -8808,6 +9349,79 @@
       "summarySource": "ai"
     },
     {
+      "id": 15093558,
+      "title": "[net,RESEND,3/3] net/mlx5e: IPoIB, open PKEY child with max_nch channels",
+      "url": "https://lore.kernel.org/r/45d661ce65c1e303b805668fbf2afe55a4b867c9.1797345886.git.eaujames@ddn.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/45d661ce65c1e303b805668fbf2afe55a4b867c9.1797345886.git.eaujames@ddn.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/45d661ce65c1e303b805668fbf2afe55a4b867c9.1797345886.git.eaujames@ddn.com/mbox/",
+      "hash": "901d7bfd19b50a47b2cf57b05bccf901e4d3a986",
+      "commitRef": "3e3dce3e39689c23be83730cb2c41386e2440f1a",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Etienne AUJAMES",
+      "date": "2026-12-15T15:18:02",
+      "summary": "在 mlx5i_pkey_init() 中把 mlx5i PKEY 子接口的 channels.params.num_channels 设为 priv->max_nch，确保子接口 RX 通道数不少于父接口可用的 rq->ix 范围，使 mlx5i_complete_rx_cqe() 访问 channel_stats[] 时不会因数组过小而失败，并避免通道数校验拒绝子接口。该问题仅在超过128个CPU且PF MSI-X向量足够时出现；ConnectX-6默认PF_NUM_PF_MSIX为63且不能超过127，尚未复现。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15093553,
+      "title": "[net,RESEND,2/3] net/mlx5e: IPoIB, compare real rx queues when creating a PKEY child",
+      "url": "https://lore.kernel.org/r/50727c88c992dd1879d2e421b6084977915d44eb.1797345886.git.eaujames@ddn.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/50727c88c992dd1879d2e421b6084977915d44eb.1797345886.git.eaujames@ddn.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/50727c88c992dd1879d2e421b6084977915d44eb.1797345886.git.eaujames@ddn.com/mbox/",
+      "hash": "dc02045be04496d6dc4a55129ba072763d6fa783",
+      "commitRef": "6e47bc68e8d340550dd48e4aba7329aee25d415b",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Etienne AUJAMES",
+      "date": "2026-12-15T15:17:18",
+      "summary": "mlx5i_pkey_dev_init() 将 PKEY 子设备与父设备的 RX 队列校验从 dev->num_rx_queues 改为 dev->real_num_rx_queues，并同步修改告警输出。后者反映实际打开的通道数，可避免子设备通道不足导致父 rq->ix 越界访问子设备 channel_stats[]，修正 IPoIB PKEY 子接口创建条件及统计数组越界问题。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15093552,
+      "title": "[net,RESEND,1/3] net/mlx5e: IPoIB, add the PKEY child underlay QPN rule after opening channels",
+      "url": "https://lore.kernel.org/r/f3a3464b2e553629f08d7497aa18b114c9ff9a7e.1797345886.git.eaujames@ddn.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/f3a3464b2e553629f08d7497aa18b114c9ff9a7e.1797345886.git.eaujames@ddn.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/f3a3464b2e553629f08d7497aa18b114c9ff9a7e.1797345886.git.eaujames@ddn.com/mbox/",
+      "hash": "4162d2d409550f480be11a2b0f597d76c44e6402",
+      "commitRef": "e3f50b1d538e3f0e0ea723a72af2545d51affb17",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Etienne AUJAMES",
+      "date": "2026-12-15T15:16:46",
+      "summary": "调整 mlx5i_pkey_open() 的初始化顺序：先执行 mlx5e_open_channels()、update_rx() 和 mlx5e_activate_priv_channels()，再添加 underlay QPN steering rule，并在失败路径回滚规则或通道。这样父 NAPI 不会在子 PKEY 的 channel_stats[] 尚未分配时接收报文并触发 NULL 访问；MOFED 24.10 生产环境曾在 CPU 42 记录相关 page fault。",
+      "tags": [
+        "驱动",
+        "Linux内核网络",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15093412,
       "title": "[net-next] netdevsim: fix use-after-free of peer cfg in nsim_start_xmit()",
       "url": "https://lore.kernel.org/r/20261215145120.3617490-1-flashhhhha@gmail.com",
@@ -8998,6 +9612,31 @@
       ],
       "relevance": "high",
       "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15092962,
+      "title": "[net] net: dsa: mt7530: refresh port isolation when joining a bridge",
+      "url": "https://lore.kernel.org/r/20261215-mt7530-isolation-v1-1-d7a116ad41fc@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215-mt7530-isolation-v1-1-d7a116ad41fc@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261215-mt7530-isolation-v1-1-d7a116ad41fc@gmail.com/mbox/",
+      "hash": "7425f0a46956a62c9b8a8975c32723df0c8e621d",
+      "commitRef": "533fe0736cb2f3234c69ca7e83d38880b7028674",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Gleb Pesin",
+      "date": "2026-12-15T13:20:57",
+      "summary": "在 drivers/net/dsa/mt7530.c 中修正 DSA MT7530 交换芯片的桥端口隔离缓存逻辑：mt7530_port_bridge_join() 新增获取 dsa_port_to_bridge_port()，在调用 mt7530_update_port_member() 之前用 br_port_flag_is_set(brport, BR_ISOLATED) 读取桥端口标志并写入 priv->ports[port].isolated；mt7530_port_bridge_flags() 将 isolated 字段赋值移入 reg_mutex 保护区内，与端口成员矩阵一同更新；离开桥时清除缓存标志。原因是端口退出桥后旧的 isolated 缓存值残留，再次加入默认标志的桥时互为对端的端口仍被排除在转发矩阵之外，且 DSA 未继承或清除 BR_ISOLATED。QEMU 内 KUnit 测试配合内存 regmap 验证：修复前两个掩码仅含 CPU 端口，修复后还包含对端端口，端口使能反复切换后仍然正确；另在 WE826-T2（MT7620 RFC 协议栈）上验证相同状态转换，未运行 net selftest 且未测试分立 MT7530/MT7531。",
+      "tags": [
+        "驱动",
+        "网桥",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
       "summarySource": "ai"
     },
     {
@@ -9335,11 +9974,14 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-15T11:49:36",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "drivers/net/can/usb/gs_usb.c 将 gs_host_frame_header::echo_id 的合法性校验从 gs_get_tx_context() 迁入 gs_usb_host_frame_header_valid()，校验顺序改为先 Echo ID 后长度；对超出允许区间的 echo_id 用 net_ratelimit 限速输出十进制与十六进制 echo_id 及允许上限。相应地 gs_get_tx_context() 删除 id < GS_MAX_TX_URBS 判断，改由调用者保证索引合法，避免重复边界检查与越界访问 tx_context[]。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15092665,
@@ -9380,11 +10022,14 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-15T11:49:34",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "gs_can_start_xmit() 在把 skb 数据写入 gs_can_frame 前对 can_id 做掩码：置 CAN_EFF_FLAG 时保留 CAN_EFF_MASK|CAN_EFF_FLAG（经典帧额外保留 CAN_RTR_FLAG），否则仅保留 CAN_SFF_MASK|CAN_RTR_FLAG，从而剔除 TX 路径上无效的 CAN_ERR_FLAG 等标志位，并把实际 CAN ID 限制到 11 位或 29 位后再 cpu_to_le32 写入 hf->can_id。属驱动侧一致性清理，正文说明已知 gs_usb 设备无因此产生的问题。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15092670,
@@ -10881,14 +11526,61 @@
       "state": "accepted",
       "submitter": "Tobias Wiesing",
       "date": "2026-12-14T18:45:14",
-      "summary": "",
+      "summary": "tcp_v4_reqsk_send_ack() 与 tcp_v6 对应路径新增 tcp_rsk_tsval() 取值，在 inet_rsk(req)->tstamp_ok 成立时用 WRITE_ONCE 将该 ACK 的 TSval 写入 tcp_rsk(req)->snt_tsval_last，使 tcp_check_req() 接受的 TSecr 区间覆盖 request socket 发出的 ACK，避免第三次握手 ACK 因 TSecr 越界被丢弃并触发 challenge ACK。实测 TCP_DEFER_ACCEPT=30s 场景下请求读取时间由 52.75s 降到 0.02s，TcpExtTSEcrRejected 由 +9 变为 +0。",
       "tags": [
         "TCP/IP",
         "Socket"
       ],
-      "relevance": "low",
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15090143,
+      "title": "[net] hinic: Fix out-of-bounds read in hinic_get_link_ksettings()",
+      "url": "https://lore.kernel.org/r/20261214181245.527551-1-irogers@google.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261214181245.527551-1-irogers@google.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261214181245.527551-1-irogers@google.com/mbox/",
+      "hash": "5ba18097c74611e1abdc3a1759bb2680b51e147b",
+      "commitRef": "dab06e925883dfcb06fc13c0c5996c1288dac2d6",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ian Rogers",
+      "date": "2026-12-14T18:12:45",
+      "summary": "hinic_get_link_ksettings() 删除中间的 struct cmd_link_settings（u64 supported/advertising）与 ETHTOOL_ADD_*_SPEED_LINK_MODE 宏，改用 linkmode_set_bit()、ethtool_link_ksettings_add_link_mode() 直接填充 link_ksettings->link_modes.{supported,advertising} 与 base.port。因 __ETHTOOL_LINK_MODE_MASK_NBITS 达 125 位（16 字节），linkmode_copy() 从 8 字节 u64 读取越界，污染高位 link-mode 位并覆盖已设置的 Autoneg 位，且 1UL << 36 类移位在 32 位架构上溢出。",
+      "tags": [
+        "驱动"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
+    },
+    {
+      "id": 15089982,
+      "title": "[net,v3] net/sched: sch_frag: keep the fragment state off the per-CPU lock",
+      "url": "https://lore.kernel.org/r/QDISC-R0QC.v3.r0.20261214121019-1@mojatatu.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/QDISC-R0QC.v3.r0.20261214121019-1@mojatatu.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/QDISC-R0QC.v3.r0.20261214121019-1@mojatatu.com/mbox/",
+      "hash": "06d37c5a51f95c6c12265f64882200a9491bd653",
+      "commitRef": "11329569f37b83539d891c1ea6431a370ab2329d",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jamal Hadi Salim",
+      "date": "2026-12-14T17:33:14",
+      "summary": "net/sched/sch_frag.c 以 struct sch_frag_state（内嵌 rt6_info/rtable union、qdisc_skb_cb、l2_data、VLAN 头等）替换 per-CPU 的 sch_frag_data 与 local_lock_t bh_lock；sch_fragment() 把状态放在自身栈上并将内嵌 dst 作为 fake dst 安装到 skb，sch_frag_xmit() 由 skb_dst() 加 container_of 取回。这样不再跨 dev_queue_xmit() 持锁，消除 act_mirred 重定向重入 TC egress 时的递归死锁（PREEMPT_RT）与同 CPU 状态被内层调用覆盖的问题。",
+      "tags": [
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15089815,
@@ -10986,6 +11678,76 @@
       ],
       "relevance": "high",
       "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15089813,
+      "title": "[net,3/3] dpaa2-eth: increase the timeouts for QBMan software portal commands",
+      "url": "https://lore.kernel.org/r/20261214165246.4117056-4-ioana.ciornei@nxp.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261214165246.4117056-4-ioana.ciornei@nxp.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261214165246.4117056-4-ioana.ciornei@nxp.com/mbox/",
+      "hash": "b996b01dc63831bf30f2abe57770dfbd05a9fb1e",
+      "commitRef": "e753a09660039531a496c14cf7dd14cb8baaf90a",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ioana Ciornei",
+      "date": "2026-12-14T16:52:46",
+      "summary": "dpaa2-eth 将 DPAA2_ETH_SWP_BUSY_RETRIES 由 1000 提升至 10000，fsl-mc dpio 的 qbman_swp_mc_complete() 轮询上限由 2000 次提升至 10000 次。在 LX2160A 上 QBMan 软件 portal 与 FlexSPI 内存映射区共用互连路径，flash 读操作占用共享路径时 portal 命令超时，导致 dpaa2_io_service_rearm() 失败、通道数据可用通知无法重新使能，dpaa2-eth 不再处理该通道，网络流量完全停滞。延长超时在测试中已避免复现。",
+      "tags": [
+        "驱动"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15089812,
+      "title": "[net,2/3] dpaa2-eth: determine the needed headroom after skb_unclone_full()",
+      "url": "https://lore.kernel.org/r/20261214165246.4117056-3-ioana.ciornei@nxp.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261214165246.4117056-3-ioana.ciornei@nxp.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261214165246.4117056-3-ioana.ciornei@nxp.com/mbox/",
+      "hash": "0e269110264288c1c70a166d38b5a1e27a212530",
+      "commitRef": "666d5b819e2ac86b6bd9c4364e70f0cad4205877",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ioana Ciornei",
+      "date": "2026-12-14T16:52:45",
+      "summary": "",
+      "tags": [
+        "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15089811,
+      "title": "[net,1/3] dpaa2-switch: initialize the status variable with zero",
+      "url": "https://lore.kernel.org/r/20261214165246.4117056-2-ioana.ciornei@nxp.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261214165246.4117056-2-ioana.ciornei@nxp.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261214165246.4117056-2-ioana.ciornei@nxp.com/mbox/",
+      "hash": "5f078856b8a02124e925a6051fe4a023bdc570d8",
+      "commitRef": "ffc99c21915a532dc17d42156925489b4128b9f6",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ioana Ciornei",
+      "date": "2026-12-14T16:52:44",
+      "summary": "在 dpaa2_switch_irq0_handler_thread() 中将传给 dpsw_get_irq_status() 的 u32 status 显式初始化为 0。该变量既承载 MC 固件返回的中断状态，也作为固件命令输入；此前未初始化栈内容会参与决定哪些事件被自动清除。置零可消除不确定的中断掩码行为，确保 dpaa2-switch 中断状态读取与清除基于确定值，提升驱动正确性。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
       "summarySource": "ai"
     },
     {
