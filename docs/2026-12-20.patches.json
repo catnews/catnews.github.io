@@ -1,6 +1,6 @@
 {
   "date": "2026-12-20",
-  "fetchedAt": "2026-12-23T19:09:40+0800",
+  "fetchedAt": "2026-12-24T02:39:31+0800",
   "totals": {
     "inReview": 101,
     "merged": 395,
@@ -477,7 +477,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Piyus Kedia",
       "date": "2026-12-20T09:12:49",
       "summary": "net/rds FRMR 路径的并发缺陷修复：在 rds_connection_path 中引入 atomic cp_rdma_map_pending（连接路径初始化时置 0），__rds_rdma_map() 在登记该计数后检查路径是否仍 up；rds_ib_conn_path_shutdown() 在 rdma_disconnect() 之后通过 wait_event(cp->cp_waitq, !cp_rdma_map_pending) 等待在途注册请求退出，再执行 flush。解决 rds_ib_conn_path_shutdown() 释放 QP/cm_id 与 FRMR 注册并发导致的 KASAN slab-use-after-free（栈为 rds_ib_post_reg_frmr→rxe_post_send→rdma_destroy_qp 释放路径，以及 rds_ib_post_inv 中读取已释放 cm_id）；路径已 down 时映射返回 -ENODEV，sendmsg() 返回 -EAGAIN。",
@@ -5544,7 +5544,7 @@
       "state": "accepted",
       "submitter": "Baiting Jiang",
       "date": "2026-12-17T17:13:38",
-      "summary": "",
+      "summary": "Commit 29f834aa326e (\"net_sched: sch_fq: add 3 bands and WRR scheduling\") refills int pband->credit in fq_dequeue() with min(pband->credit + pband->quantum, pband->quantum) using fixed weights, and commit 49e7265fd098 (\"net_sched: sch_fq: add TCA_FQ_WEIGHTS attribute\") exposes signed 32-bit weights in [FQ_MIN_WEIGHT, INT_MAX]. If pband->credit > 0 and the sum exceeds INT_MAX (e.g. weight >= 0x4000…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -5613,7 +5613,7 @@
       "state": "accepted",
       "submitter": "Eric Dumazet",
       "date": "2026-12-17T16:02:43",
-      "summary": "",
+      "summary": "After listen() + shutdown(SHUT_RD), a listener is moved to TCP_CLOSE and unhashed; inet_unhash() records inet_csk(sk)->unhashed_state = TCP_LISTEN. A subsequent connect() then enters tcp_v4_connect() / tcp_v6_connect(), which set TCP_SYN_SENT *before* calling inet_hash_connect(): tcp_set_state(sk, TCP_SYN_SENT); err = inet_hash_connect(tcp_death_row, sk); if (err) goto failure;\t\t/* -> TCP_CLOSE */…",
       "tags": [
         "TCP/IP"
       ],
@@ -5636,8 +5636,10 @@
       "state": "accepted",
       "submitter": "Eric Dumazet",
       "date": "2026-12-17T16:01:00",
-      "summary": "",
-      "tags": [],
+      "summary": "Blamed commit changed MAX_PROB from U64_MAX to U64_MAX >> 8, but pie_calculate_probability() still relies on a u64 wrap to detect that vars->prob went over its maximum value. vars->prob can then grow up to 256 times MAX_PROB when the queue delay stays above the target. This has two effects: - tc -s qdisc reports a wrong probability for pie, because pie_dump_stats() shifts vars->prob left by 8 bits…",
+      "tags": [
+        "性能"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -6121,7 +6123,7 @@
       "state": "accepted",
       "submitter": "James Clark",
       "date": "2026-12-17T12:04:20",
-      "summary": "",
+      "summary": "On a Terasic DE25-Nano (Agilex 5, XGMAC core 3.10), enabling PPS output 1 with PTP_PEROUT_REQUEST leaves it outputting 1 PPS instead of the requested pulse train. This was observed by looping PPS output 1 back to an external timestamp input. In MAC_PPS_CONTROL on XGMAC cores before 3.20, PPSEN0 switches all PPS outputs between fixed and flexible mode, and PPSEN1-3 are read-only 0. While PPSEN0 is…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -6142,7 +6144,7 @@
       "state": "accepted",
       "submitter": "James Clark",
       "date": "2026-12-17T11:14:55",
-      "summary": "",
+      "summary": "On an XGMAC core, external timestamp events are not delivered after being enabled with the PTP_EXTTS_REQUEST ioctl. This was found while testing external timestamps on a Terasic DE25-Nano (Agilex 5), and independently by Zxyan Zhu on another DWXGMAC2 board. This is because the timestamp interrupt is never enabled: XGMAC_INT_DEFAULT_EN does not include XGMAC_TSIE. Enable the timestamp interrupt whi…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -6482,7 +6484,7 @@
       "state": "accepted",
       "submitter": "Odin Bjerke",
       "date": "2026-12-17T01:55:42",
-      "summary": "",
+      "summary": "Add filter_leader_exit: the target's thread group leader exits before the attach, and another thread hits the probe. The program must run. Signed-off-by: Odin Bjerke <od.bjerke@gmail.com> ---",
       "tags": [
         "eBPF"
       ],
@@ -6578,7 +6580,7 @@
       "state": "accepted",
       "submitter": "Jakub Kicinski",
       "date": "2026-12-17T00:22:57",
-      "summary": "",
+      "summary": "pfkey_migrate() fills the on-stack m[] and k from PF_KEY sockaddrs. For AF_INET pfkey_sockaddr_extract() writes only the first 4 bytes of each 16-byte xfrm_address_t, leaving the rest as stack garbage, while xfrm_migrate() passes the addresses on whole. They reach user space in the XFRM_MSG_MIGRATE multicast to XFRMNLGRP_MIGRATE listeners (the kmaddress and every m[] entry), and in GETSA and GETPO…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -6793,8 +6795,10 @@
       "state": "accepted",
       "submitter": "Ryosuke Iwahashi",
       "date": "2026-12-16T18:28:43",
-      "summary": "",
-      "tags": [],
+      "summary": "An addressed send can create an implicit association and then drop the socket lock in sctp_wait_for_sndbuf(). Another sender can find the association through the transport hash and establish it. If the creating send times out, sctp_sendmsg() frees the association and the other sender loses its connection. Holding a reference keeps the object allocated but does not prevent this teardown. Check whet…",
+      "tags": [
+        "Socket"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -6961,7 +6965,7 @@
       "state": "accepted",
       "submitter": "Yige Jiang",
       "date": "2026-12-16T16:51:44",
-      "summary": "",
+      "summary": "On XGMII ports with rxlos-gpios or sfp-gpios, xgene_enet_gpiod_get() and the link work's xgene_enet_gpio_lookup() request the line with gpiod_get(), but neither xgene_enet_remove() nor the probe error path ever calls gpiod_put(). After an unbind, a module reload or a probe failure past that point, the line stays requested and keeps a reference on its gpio_device and on the GPIO provider module. Th…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -8638,7 +8642,7 @@
       "state": "accepted",
       "submitter": "Zijie Zhao",
       "date": "2026-12-15T22:24:55",
-      "summary": "",
+      "summary": "From: Zijie Zhao <zzjas98@gmail.com> nicvf_init_rbdr() allocates rbdr->pgcache each time the queue set is enabled, but nicvf_free_rbdr() only drops the page references held in it and never frees the array, so it leaks on every RBDR teardown. Free it in nicvf_free_rbdr(). Found by a static analysis tool. Fixes: 5836b4429777 (\"net: thunderx: Support for page recycling\") Signed-off-by: Zijie Zhao <zz…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -9240,8 +9244,10 @@
       "state": "accepted",
       "submitter": "Petr Machata",
       "date": "2026-12-15T16:54:53",
-      "summary": "",
-      "tags": [],
+      "summary": "mlxsw_sp1_ptp_mtpppc_update() needs to adjust possibly up to two HW configuration items, both global: the parsing depth setting, which sets up how far into the packet the HW looks; and the timestamping configuration (MTPPPC), which has to cover the requests of all ports. MTPPPC is written on every update, parsing depth is only adjusted on first enablement or last disablement. This function also se…",
+      "tags": [
+        "包处理"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -9428,10 +9434,13 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-15T16:47:14",
-      "summary": "",
-      "tags": [],
+      "summary": "From: Chris Mason <mason@kernel.org> An established MPTCP connection that falls back to TCP after a zero window probe or a reinjection can stall in one direction, so that recv() returns neither the remaining data nor end of file. After a fallback, subflow_check_data_avail() gives each skb a dummy mapping, at the data sequence number (DSN) iasn + SSN - 1, where iasn is the DSN of the peer's first b…",
+      "tags": [
+        "TCP/IP",
+        "包处理"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -9449,7 +9458,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-15T16:47:13",
       "summary": "内核路径管理器为带端口的 signal 端点创建监听 socket 时，mptcp_pm_nl_create_listen_socket() 未调用 sock_prot_inuse_add()，而关闭流程 mptcp_check_listen_stop() 会递减计数，导致 /proc/net/protocols 中 MPTCP/MPTCPv6 的 sockets 数少计。修改在监听创建成功后补加协议套接字计数，并在失败时通过 inet_sk_state_store(newsk, TCP_CLOSE) 恢复 subflow 状态，避免删除端点后统计持续偏低。",
       "tags": [
@@ -9474,10 +9483,13 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-15T16:47:12",
-      "summary": "",
-      "tags": [],
+      "summary": "From: Geliang Tang <tanggeliang@kylinos.cn> On passive TFO, the map_seq of the skb carrying the data from the SYN is set to -skb->len, computed on 32 bits, then shifted by ack_seq at the 3rd ACK until commit f03afb3aeb9d (\"mptcp: drop __mptcp_fastopen_gen_msk_ackseq()\"). Either way, \"ack_seq - map_seq\" in mptcp_inq_hint() is above INT_MAX while this skb is queued, and SIOCINQ/FIONREAD/TCP_CM_INQ r…",
+      "tags": [
+        "TCP/IP",
+        "包处理"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -9495,7 +9507,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-15T16:47:11",
       "summary": "在 net/mptcp/protocol.c 中新增 mptcp_orphan_handover()，用于 MPTCP 回退到 TCP 后孤儿（orphan）子流已交出全部数据与 FIN 的场景：当 msk->snd_nxt == msk->write_seq、sock_flag(sk, SOCK_DEAD) 且 __mptcp_check_fallback(msk) 成立时，逐个 mptcp_for_each_subflow 取得子流 sock 并置 subflow->closing = 1，停止向 msk 传递后续数据，使子流按正常优雅关闭路径结束，从而让 TCP 在其孤儿超时限制内把剩余数据发出，避免此前关闭超时触发子流 RST 导致数据丢失（对端读取缓慢时尤甚）。若仍有未读数据（mptcp_data_avail() 为真或 backlog_len 非零），则仍需发送 reset。该逻辑由 mptcp_check_fastclose()/mptcp_worker() 调用，修正 d21f83485518 引入的 fastclose 边界问题。",
       "tags": [
@@ -9520,7 +9532,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-15T16:47:10",
       "summary": "在 mptcp_established_options() 和 mptcp_sendmsg_frag() 中，依据 subflow->send_infinite_map 为待发送的无限映射保留 DSS 选项空间并调整 MSS。MPTCP 回退到 TCP 后，携带 DSS 的 sk_buff 不再因分段超过 MTU 而被丢弃，避免后续报文等待造成连接停滞；空间仅保留至该 sk_buff 创建，以免 PMTU 变化后 MSS 收缩引发黑洞。新增 Packetdrill 场景修复前会报“Timed out waiting for packet”。",
       "tags": [
@@ -9545,7 +9557,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-15T16:47:09",
       "summary": "在 net/mptcp/protocol.c 的 __mptcp_subflow_error_report() 中，为 MPTCP socket 的 sk_shutdown 增加 SEND_SHUTDOWN 标志，并在设置 sk_err 后通过 smp_wmb() 与 mptcp_poll() 的读取顺序配对；当子流进入 TCP_CLOSE 且 socket 未死亡时，再调用 mptcp_set_state()。这样在 TCP 回退或 MPC 子流错误传播后，阻塞于 send() 的线程能可靠被唤醒并看到错误，避免错误被另一线程消费后再次永久睡眠；同时保留 RCV_SHUTDOWN 行为，避免改变 recv() 语义。",
       "tags": [
@@ -9570,7 +9582,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-15T16:47:08",
       "summary": "在 net/mptcp/protocol.c 中，__mptcp_alloc_tx_skb() 对子流队列为空时的首个 sk_buff 改用 sk_forced_mem_schedule() 强制计入 TCP 内存；mptcp_sendmsg_frag() 通过 tcp_wmem_schedule() 获取可用额度并仅发送获准字节。修复 TCP 回退后内存超过 tcp_mem 硬上限时，MPTCP 推送因计费被拒而滞留数据、无 ACK 无法恢复的问题，避免连接停滞。",
       "tags": [
@@ -9595,10 +9607,12 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-15T16:47:07",
-      "summary": "",
-      "tags": [],
+      "summary": "A DATA_FIN received in a DSS option with a data mapping, or without data in the middle of a mapping, is recorded by get_mapping_status(), but its processing was left to the code moving the mapped data to the MPTCP socket. If this data is old, e.g. the last data retransmitted at the MPTCP level with the DATA_FIN, it is discarded at the subflow level, and never moved to the MPTCP socket: the DATA_FI…",
+      "tags": [
+        "Socket"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
@@ -9616,7 +9630,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-15T16:47:06",
       "summary": "net/mptcp/options.c 的 mptcp_parse_option() 在读取 MPTCP 子类型前增加 opsize<3 提前返回，并在 DSS 分支校验 opsize 至少为 TCPOLEN_MPTCP_DSS_BASE，避免畸形短选项越过当前选项乃至 sk_buff 包尾读取。原越界读虽仅影响随后忽略的解析，却可由远端触发并引发 KMSAN 报告；含 2 字节 MPTCP 选项和 TFO 选项的 SYN（1e 02 22 02）已复现。",
       "tags": [
@@ -9788,7 +9802,7 @@
       "state": "accepted",
       "submitter": "Alexis Lothoré",
       "date": "2026-12-15T13:57:56",
-      "summary": "",
+      "summary": "The trace_event sample attaches a perf_event program on various perf events: - HW CPU cycles - SW CPU clock - HW cache L1D - HW cache branch misses - retired instructions - intel lock loads The BPF part then retrieves some info about the execution context, like task name, user and kernel stacks and perf event value. Those info are passed to userspace through some maps (hash map and stack map). The…",
       "tags": [
         "eBPF"
       ],
@@ -11456,7 +11470,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-14T18:47:23",
       "summary": "mptcp_inq_hint() 将空接收队列的终止提示依据从 sk_state==TCP_CLOSE 或 RCV_SHUTDOWN 改为 sock_flag(sk,SOCK_DONE)，与 tcp_inq_hint() 对齐。SOCK_DONE仅在对端DATA_FIN或回退FIN时置位，因此本地shutdown、关闭或未连接套接字及无DATA_FIN的异常关闭不再误报可读；Packetdrill的fallback_rst.pkt曾出现期望0而实际1的TCP_CM_INQ cmsg错误。",
       "tags": [
@@ -11481,7 +11495,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-14T18:47:22",
       "summary": "新增mptcp_inq()，以mptcp_data_avail()的bytes_received减bytes_consumed计算MPTCP可读字节；握手态返回0，可用量达到INT_MAX时饱和为INT_MAX。SIOCINQ改用该函数后不再计入FIN字节，FIONREAD与tcp_ioctl()语义一致，DATA_FIN后无数据时返回0。Packetdrill用例曾观测到期望50、实际51，现已对齐。",
       "tags": [
@@ -11506,7 +11520,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-14T18:47:21",
       "summary": "__mptcp_recvmsg_mskq()仅在flags不含MSG_PEEK时调用mptcp_rcv_space_adjust(msk,copied)，同时保持recvmsg返回的copied字节数不变，避免窥视数据仍在接收队列却被重复记作已消费，虚增sk_rcvbuf预算。回环测试中固定32KiB队列连续peek 4096次，修复前sk_rcvbuf增至8MiB上限，修复后预算与队列均不变，后续消费读取仍返回原数据。",
       "tags": [
@@ -11531,7 +11545,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-14T18:47:20",
       "summary": "Linux 内核 MPTCP 在 net/mptcp/options.c 的 mptcp_update_rcv_data_fin() 中，先写入 mptcp_sock 的 rcv_data_fin_seq，再写入 rcv_data_fin，并加入 smp_wmb()；在 net/mptcp/protocol.c 的 mptcp_pending_data_fin() 中读取 rcv_data_fin 后用 smp_rmb() 再读取序号，确保弱内存序架构下两者可见顺序一致，避免读到已置位但过期的 DATA_FIN 序号，提升并发读取正确性。",
       "tags": [
@@ -11556,7 +11570,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-14T18:47:19",
       "summary": "修改 mptcp_join.sh 的 endpoint_tests：循环 3 次调用 pm_nl_del_endpoint/pm_nl_add_endpoint 删除并重建 ID 0 端点，并从第二轮以 signal、subflow 标志重新加入，校验子流数始终为 2，覆盖 pm 中 ID 0 端点计数未递减导致无法再建子流的问题。测试用 nft 丢弃 MPTCP ADD_ADDR，避免服务端回连干扰计数；nft 规则插入失败时跳过相应验证。",
       "tags": [
@@ -11581,7 +11595,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-14T18:47:18",
       "summary": "mptcp_pm_create_subflow_or_signal_addr()不再为ID 0端点递增mptcp_sock的pm.local_addr_used，并将signal_and_subflow分支改为仅在local.addr.id非零时计数，修正地址ID替换导致的计数泄漏，避免端点达到local_addr_max后无法创建子流。测试中四轮后计数由应有的1增至5，删除重加时仅得2:2子流而预期3。",
       "tags": [
@@ -11605,7 +11619,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-14T18:47:17",
       "summary": "mptcp_graft_subflows() 处理 msk->join_list 时新增 mem_cgroup_from_sk(ssk) 判断：子流若已在 mptcp_finish_join() 阶段继承 memory cgroup，则跳过 __mptcp_inherit_cgrp_data()，避免 accept 窗口内已持有页面被重复 charge、却只 uncharge 一次，修正 memcg 计费；补丁正文未提供可按需触发的测试数据。",
       "tags": [
@@ -11630,7 +11644,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-14T18:47:16",
       "summary": "mptcp_listen() 在设置 TCP_LISTEN 前记录 listening 状态，仅当套接字尚未监听时才调用 sock_prot_inuse_add() 并发送 MPTCP_EVENT_LISTENER_CREATED，重复 listen() 只更新 backlog。修复 /proc/net/protocols 中 MPTCP sockets 计数虚高及路径管理器收到多余创建事件；修复前实测 listening 为 2（应为 1）、closed 为 1（应为 0）。",
       "tags": [
@@ -11655,7 +11669,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-14T18:47:15",
       "summary": "在 net/mptcp/protocol.c 的 mptcp_sk_clone_init() 创建子流程套接字时，将从监听器复制来的 msk->fastopening 清零，避免并发 sendmsg(MSG_FASTOPEN) 污染新建 msk。该错误状态会使 mptcp_disconnect() 路径中的 connect(AF_UNSPEC) 返回 EBUSY；Packetdrill 测试及人为延迟可稳定复现，未修复时返回 -1、errno 为 16，修复后返回 0。",
       "tags": [
@@ -11679,7 +11693,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-14T18:47:14",
       "summary": "mptcp_sendmsg_fastopen() 的错误重试分支新增 sk_state != TCP_LISTEN 与 sk_socket->state != SS_CONNECTED 条件，避免 MSG_FASTOPEN 失败后再次 mptcp_disconnect() 关闭监听或已连接套接字，防止 SYN 被 RST 取代及未读数据与 DATA_FIN 丢失。Packetdrill 显示修复前 IPv4 总长期望 60、实际 40，read 期望 1000 字节却返回 errno 107。",
       "tags": [
@@ -11704,7 +11718,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-14T18:47:13",
       "summary": "在 net/mptcp/protocol.c 的 mptcp_do_fastclose() 中，对处于 TCP_SYN_SENT 的子流跳过携带 MP_FASTCLOSE 的 RST，并立即调用 tcp_set_state(ssk, TCP_CLOSE)，避免发送含未知密钥 0 的无效重置及 TCP Fast Open Connect 在 SYN 前重置。新增 Packetdrill 场景验证断开后收到 SYN-ACK；此前包长实际为 56、期望为 40，修复后不再多发重置。",
       "tags": [
@@ -11729,7 +11743,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-14T18:47:12",
       "summary": "mptcp_disconnect() 在置 TCP_CLOSE 后调用 inet_clear_bit(DEFER_CONNECT, sk)，清除从首个子流复制的延迟连接标志，避免 AF_UNSPEC 断开后下次 write() 误走 mptcp_sendmsg_fastopen()、以空地址重连至 SYN_SENT 并分配 token、递增 MPCapableActive，同时修正 diag 状态和错误码；Packetdrill 中 send() 预期 errno 32，实际却得到 22。",
       "tags": [
@@ -11754,7 +11768,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-14T18:47:11",
       "summary": "net/mptcp/protocol.c 的 mptcp_connect() 在子流连接成功后新增 WRITE_ONCE(sk->sk_err, 0)，清除 sock 上一次连接遗留的 sk_err，避免 AF_UNSPEC 断开并重连后，poll()、SO_ERROR 或首次 send()/recv() 继续返回旧的 ECONNRESET。清零仅发生在连接成功之后，因此新连接的早期失败仍可被正确上报，提升 MPTCP 重连时错误状态的一致性与正确性。",
       "tags": [
@@ -11997,8 +12011,9 @@
       "state": "accepted",
       "submitter": "Ioana Ciornei",
       "date": "2026-12-14T16:52:45",
-      "summary": "",
+      "summary": "The headroom required on Tx depends on the skb: none for a non-linear skb, which is sent as a S/G frame, and up to 256 bytes for a linear skb which requests a hardware Tx timestamp. __dpaa2_eth_tx() computes this value before calling skb_unclone_full(), which turns a cloned non-linear skb into a linear one. In this case, the headroom is checked against a stale value of 0 and the S/G fallback is sk…",
       "tags": [
+        "TCP/IP",
         "包处理"
       ],
       "relevance": "low",
