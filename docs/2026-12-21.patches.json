@@ -1,12 +1,12 @@
 {
   "date": "2026-12-21",
-  "fetchedAt": "2026-12-23T08:09:43+0800",
+  "fetchedAt": "2026-12-23T19:09:40+0800",
   "totals": {
-    "inReview": 142,
-    "merged": 282,
+    "inReview": 134,
+    "merged": 295,
     "rfc": 10,
-    "aiSummaries": 380,
-    "excerpts": 44
+    "aiSummaries": 387,
+    "excerpts": 42
   },
   "inReview": [
     {
@@ -690,55 +690,6 @@
       "summarySource": "ai"
     },
     {
-      "id": 15115605,
-      "title": "[net] net/mlx5e: XSK, Set the pool RXQ info when the RQ is activated",
-      "url": "https://lore.kernel.org/r/20261221100252.3190641-1-tariqt@nvidia.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221100252.3190641-1-tariqt@nvidia.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221100252.3190641-1-tariqt@nvidia.com/mbox/",
-      "hash": "0bba6280c769dd41f5a8f94718ebb993bfc90d98",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Tariq Toukan",
-      "date": "2026-12-21T10:02:52",
-      "summary": "将 xsk_pool_set_rxq_info() 从 mlx5e_alloc_rq() 的创建阶段移至 mlx5e_activate_xsk()，在 XSK RQ 激活、旧 RQ 停止收包后，再把 xsk_pool 绑定至 xdp_rxq_info。避免通道切换失败后新通道被释放，旧 RQ 仍访问已释放内存，消除 AF_XDP use-after-free。该问题在 ConnectX-7 上通过故意触发通道切换失败并接收流量复现，修复后验证正常。",
-      "tags": [
-        "XDP",
-        "驱动",
-        "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 3,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15115602,
-      "title": "[net] net/mlx5: LAG, flush the LAG workqueue before freeing a member's devcom",
-      "url": "https://lore.kernel.org/r/20261221100106.3190051-1-tariqt@nvidia.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221100106.3190051-1-tariqt@nvidia.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221100106.3190051-1-tariqt@nvidia.com/mbox/",
-      "hash": "aceff893959b856cab8136e125359b85e9e27ecf",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Tariq Toukan",
-      "date": "2026-12-21T10:01:06",
-      "summary": "在 mlx5_lag_remove_mdev() 移除成员后、注销其 devcom 句柄前新增 flush_workqueue(ldev->wq)，确保已排入 LAG 工作队列的任务完成，避免 mlx5_do_bond_work() 或 mlx5_mpesw_work() 锁定随后释放的 mlx5_devcom_comp_dev 句柄；同时修正 mlx5_lag_get_devcom_comp() 的生命周期注释，修复并发移除成员导致的 use-after-free 风险。",
-      "tags": [
-        "驱动",
-        "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 2,
-      "summarySource": "ai"
-    },
-    {
       "id": 15115594,
       "title": "[bpf-next] bpf: Use synchronize_net() for XDP dispatcher updates",
       "url": "https://lore.kernel.org/r/20261221-feat-xdp-dispatcher-sync-net-v1-1-e0ba1265669f@linux.dev",
@@ -758,31 +709,6 @@
         "XDP",
         "eBPF",
         "性能"
-      ],
-      "relevance": "high",
-      "readingTime": 3,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15115596,
-      "title": "[net] net/mlx5e: Fix L2 flow table index of ethtool rules with two DMACs",
-      "url": "https://lore.kernel.org/r/20261221095613.3189079-1-tariqt@nvidia.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221095613.3189079-1-tariqt@nvidia.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221095613.3189079-1-tariqt@nvidia.com/mbox/",
-      "hash": "b24df0828307561258227b9238e3388aaeecbbb4",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Tariq Toukan",
-      "date": "2026-12-21T09:56:13",
-      "summary": "修改 mlx5e 驱动 en_fs_ethtool.c 的 validate_flow()：ETHER_FLOW 规则同时在 ether_spec 与 FLOW_MAC_EXT 扩展中匹配目的 MAC 时，扩展 h_dest 不再重复计入 num_tuples。set_flow_attrs() 实际将两者写入同一 DMAC 字段，原计数可使双 DMAC、源 MAC、EtherType、VLAN 规则达到 5 个 tuple，超过 ETHTOOL_NUM_L2_FTS=4，导致 get_flow_table() 的 l2_ft[] 越界（索引 -1）并误入最后 L3/L4 表。该修正避免越界；ConnectX-7 上 UBSAN 已复现并验证修复。",
-      "tags": [
-        "驱动",
-        "包处理",
-        "Linux内核网络"
       ],
       "relevance": "high",
       "readingTime": 3,
@@ -924,31 +850,6 @@
       "summarySource": "ai"
     },
     {
-      "id": 15115550,
-      "title": "[net,V2] net/mlx5e: Fix shared buffer size underflow",
-      "url": "https://lore.kernel.org/r/20261221093646.3176788-1-tariqt@nvidia.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221093646.3176788-1-tariqt@nvidia.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221093646.3176788-1-tariqt@nvidia.com/mbox/",
-      "hash": "2cf1744b474ea726da558ba5959feed25c32a1e6",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Tariq Toukan",
-      "date": "2026-12-21T09:36:46",
-      "summary": "mlx5e 的 port_update_shared_buffer() 以 u32 计算 total_buffer_size-new_headroom_size；新 headroom 超过可用总量时会下溢，绕过 shared_buffer_size<4 校验并向 SBPR 写入错误拆分值。修改在更新 SBPR、PBMC 前增加 new_headroom_size>total_buffer_size 检查并返回 -EINVAL，阻止无效 QoS 池配置；此前 mlnx_qos 可成功退出且池大小异常为 32709/32748 cells。",
-      "tags": [
-        "驱动",
-        "包处理",
-        "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 1,
-      "summarySource": "ai"
-    },
-    {
       "id": 15115608,
       "title": "net: ipa: use atomic_set_release() for modem_state transitions",
       "url": "https://lore.kernel.org/r/179784542789.438758.8435227566049237943@otcaix.iscas.ac.cn",
@@ -1034,7 +935,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Yangyang Lian",
       "date": "2026-12-21T09:21:12",
       "summary": "在 LoongArch 的 bpf_jit.c 中重写 bpf_jit_supports_kfunc_ret_reg_pair()，始终返回 true，声明 JIT 支持 kfunc 的 R0:R2 返回寄存器对。依据 LoongArch psABI，A1 对应 BPF_REG_2，16 字节返回值的高半部可直接进入 R2，低半部沿用调用后的 a0→R0 移动，从而允许验证器接受超过 8 字节的聚合返回。测试程序增加 LoongArch 架构条件，并在 bpf_testmod 中开放 i128 kfunc；未启用时 aggregate_ret_kfunc_precise 因 -EOPNOTSUPP 失败，启用后 1/1 PASSED、1 SKIPPED、0/0 FAILED。",
@@ -1313,31 +1214,6 @@
       "summarySource": "excerpt"
     },
     {
-      "id": 15115204,
-      "title": "[net] net: dsa: qca8k: fix NULL PHY dereference on fixed-link user ports",
-      "url": "https://lore.kernel.org/r/20261221075319.1852612-1-stas2z@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221075319.1852612-1-stas2z@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221075319.1852612-1-stas2z@gmail.com/mbox/",
-      "hash": "9db3178ee6fef157a205ee81806965f8433c7f82",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Alexey Golyshin",
-      "date": "2026-12-21T07:53:19",
-      "summary": "drivers/net/dsa/qca/qca8k-common.c 的 qca8k_port_enable() 移除对 phy_support_asym_pause() 的调用，避免 DSA 用户端口未绑定 PHY 时传入空 phydev；固定链路端口在启用阶段不再访问无效 PHY，暂停能力由实际挂载 PHY 的路径处理。OpenWrt 6.18.68 实测 plc0 达到 1 Gbit/s 全双工且 QCA7550 可响应 plctool，WAN 口仍协商为 1 Gbit/s 全双工，ethtool -a 暂停模式不变。",
-      "tags": [
-        "Linux内核网络",
-        "驱动",
-        "包处理"
-      ],
-      "relevance": "low",
-      "readingTime": 2,
-      "summarySource": "ai"
-    },
-    {
       "id": 15115203,
       "title": "net: ftgmac100: Fix use-after-free of NC-SI device on remove",
       "url": "https://lore.kernel.org/r/20261221-b4-fix-ftgmac100-ncsi-remove-uaf-v1-1-a69b2dd513b0@aspeedtech.com",
@@ -1408,30 +1284,6 @@
       "summarySource": "excerpt"
     },
     {
-      "id": 15115061,
-      "title": "[net] net/mlx5e: Fix promisc state when the promisc table creation fails",
-      "url": "https://lore.kernel.org/r/20261221074249.3076978-1-tariqt@nvidia.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221074249.3076978-1-tariqt@nvidia.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221074249.3076978-1-tariqt@nvidia.com/mbox/",
-      "hash": "5a8523fdd1983ded9bb51855c073586056d4daac",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Tariq Toukan",
-      "date": "2026-12-21T07:42:49",
-      "summary": "在 drivers/net/ethernet/mellanox/mlx5/core/en_fs.c 的 mlx5e_fs_set_rx_mode_work() 中，mlx5e_create_promisc_table() 失败时改为清除 ea->promisc_enabled，而非仅清除已不再使用的 enable_promisc，避免无混杂表和规则时仍将 vport 上下文标记为混杂并阻止后续重试。该问题在 ConnectX-7 测试构建中通过强制建表失败复现，修正后验证可恢复重试。",
-      "tags": [
-        "驱动",
-        "包处理"
-      ],
-      "relevance": "high",
-      "readingTime": 2,
-      "summarySource": "ai"
-    },
-    {
       "id": 15114970,
       "title": "[net-next,v2] net/smc: validate smc_diag_req length before reading diag_ext",
       "url": "https://lore.kernel.org/r/20261221072034.55411-2-mjambigi@linux.ibm.com",
@@ -1474,55 +1326,6 @@
       "summary": "在 kernel/bpf/helpers.c 中将 __bpf_kfunc bpf_strrchr() 的待查找字符参数由 int 改为 char，与 bpf_strchr() 等接口保持一致的截断语义，避免内核 -funsigned-char 与 BPF clang 对高位字节采用不同扩展方式而匹配失败。string_kfuncs_success 新增高位字节用例，x86_64 和 arm64 上返回值均由 -2 修正为预期的 5。",
       "tags": [
         "eBPF",
-        "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 2,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15114773,
-      "title": "[net] net/mlx5e: kTLS, Count decrypted packets merged by HW GRO",
-      "url": "https://lore.kernel.org/r/20261221063812.2993330-1-tariqt@nvidia.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221063812.2993330-1-tariqt@nvidia.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221063812.2993330-1-tariqt@nvidia.com/mbox/",
-      "hash": "66aef9ace4fafdc553722434b669caebe0b3984a",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Tariq Toukan",
-      "date": "2026-12-21T06:38:12",
-      "summary": "mlx5e_shampo_complete_rx_cqe() 现在会为 HW GRO 合并后的每个 CQE 调用 mlx5e_ktls_handle_rx_skb()，仅更新 rx_tls_decrypted_packets 与 rx_tls_decrypted_bytes，避免首个 CQE 被误计为单个解密包且解密字节统计偏小。ConnectX-7 实测启用 HW GRO 后，两项计数与完全卸载流的实际接收包数、字节数一致。",
-      "tags": [
-        "驱动",
-        "TCP/IP",
-        "性能"
-      ],
-      "relevance": "high",
-      "readingTime": 3,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15114772,
-      "title": "[net] net/mlx5: Fix uninitialized MNVDA buffers in total_vfs set and validate",
-      "url": "https://lore.kernel.org/r/20261221063655.2990359-1-tariqt@nvidia.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221063655.2990359-1-tariqt@nvidia.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221063655.2990359-1-tariqt@nvidia.com/mbox/",
-      "hash": "d34024346f5d4871fa65363cd3b55b4166c8b2d9",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Tariq Toukan",
-      "date": "2026-12-21T06:36:55",
-      "summary": "mlx5 网卡驱动的 mlx5_devlink_total_vfs_set() 与 mlx5_devlink_total_vfs_validate() 将栈上 mnvda、cap 缓冲区改为零初始化。由于 MNVDA 访问仅填写部分请求头，未初始化字段（如 access_mode）此前会携带残留栈数据发给固件并可能被拒绝；ConnectX-7 已观测到该现象，修复后 total_vfs 配置与校验请求更可靠。",
-      "tags": [
-        "驱动",
         "Linux内核网络"
       ],
       "relevance": "high",
@@ -1928,7 +1731,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Yuqi Xu",
       "date": "2026-12-21T03:17:00",
       "summary": "From: Yuqi Xu <xuyq21@lenovo.com> A NULL pointer dereference in __dev_queue_xmit() was reported on a shared NCSI port in the field. ncsi_xmit_cmd() arms the response timer before passing nr->cmd to dev_queue_xmit(). If the timer expires first, the timeout handler can clear nr->cmd. Taking a local skb reference alone would still leave the transmit error path using a request slot that may already ha…",
@@ -3426,11 +3229,14 @@
       "state": "accepted",
       "submitter": "Matt McKeever",
       "date": "2026-12-21T21:03:17",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "mptcp diag 的 subflow_get_info() 在 RCU 读侧通过 icsk_ulp_data 取 mptcp_subflow_context；若 subflow 已关闭，tcp_cleanup_ulp()→subflow_ulp_release() 用 kfree_rcu() 释放上下文却不清空 icsk_ulp_data，宽限期过后读取已释放内存并复制到 diag 应答，触发 KASAN slab-use-after-free（tcp_diag_dump→inet_sk_diag_fill→subflow_get_info）。修复是在 RCU 临界区同时读取 icsk_ulp_ops，并校验 ulp_ops->get_info 是否仍等于 subflow_get_info，不匹配则按无信息返回，避免使用已释放上下文。",
+      "tags": [
+        "TCP/IP",
+        "Socket"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15117115,
@@ -3624,6 +3430,203 @@
       "summarySource": "ai"
     },
     {
+      "id": 15115605,
+      "title": "[net] net/mlx5e: XSK, Set the pool RXQ info when the RQ is activated",
+      "url": "https://lore.kernel.org/r/20261221100252.3190641-1-tariqt@nvidia.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221100252.3190641-1-tariqt@nvidia.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221100252.3190641-1-tariqt@nvidia.com/mbox/",
+      "hash": "0bba6280c769dd41f5a8f94718ebb993bfc90d98",
+      "commitRef": "acff76c90da92200b7beb23dfde52d25dd8a6d27",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tariq Toukan",
+      "date": "2026-12-21T10:02:52",
+      "summary": "将 xsk_pool_set_rxq_info() 从 mlx5e_alloc_rq() 的创建阶段移至 mlx5e_activate_xsk()，在 XSK RQ 激活、旧 RQ 停止收包后，再把 xsk_pool 绑定至 xdp_rxq_info。避免通道切换失败后新通道被释放，旧 RQ 仍访问已释放内存，消除 AF_XDP use-after-free。该问题在 ConnectX-7 上通过故意触发通道切换失败并接收流量复现，修复后验证正常。",
+      "tags": [
+        "XDP",
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15115602,
+      "title": "[net] net/mlx5: LAG, flush the LAG workqueue before freeing a member's devcom",
+      "url": "https://lore.kernel.org/r/20261221100106.3190051-1-tariqt@nvidia.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221100106.3190051-1-tariqt@nvidia.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221100106.3190051-1-tariqt@nvidia.com/mbox/",
+      "hash": "aceff893959b856cab8136e125359b85e9e27ecf",
+      "commitRef": "da2d50955d103d2f41b60690e2dbef0987ca3394",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tariq Toukan",
+      "date": "2026-12-21T10:01:06",
+      "summary": "在 mlx5_lag_remove_mdev() 移除成员后、注销其 devcom 句柄前新增 flush_workqueue(ldev->wq)，确保已排入 LAG 工作队列的任务完成，避免 mlx5_do_bond_work() 或 mlx5_mpesw_work() 锁定随后释放的 mlx5_devcom_comp_dev 句柄；同时修正 mlx5_lag_get_devcom_comp() 的生命周期注释，修复并发移除成员导致的 use-after-free 风险。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15115596,
+      "title": "[net] net/mlx5e: Fix L2 flow table index of ethtool rules with two DMACs",
+      "url": "https://lore.kernel.org/r/20261221095613.3189079-1-tariqt@nvidia.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221095613.3189079-1-tariqt@nvidia.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221095613.3189079-1-tariqt@nvidia.com/mbox/",
+      "hash": "b24df0828307561258227b9238e3388aaeecbbb4",
+      "commitRef": "1479c8cd37c744384ddd4dca5003b51f484615c0",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tariq Toukan",
+      "date": "2026-12-21T09:56:13",
+      "summary": "修改 mlx5e 驱动 en_fs_ethtool.c 的 validate_flow()：ETHER_FLOW 规则同时在 ether_spec 与 FLOW_MAC_EXT 扩展中匹配目的 MAC 时，扩展 h_dest 不再重复计入 num_tuples。set_flow_attrs() 实际将两者写入同一 DMAC 字段，原计数可使双 DMAC、源 MAC、EtherType、VLAN 规则达到 5 个 tuple，超过 ETHTOOL_NUM_L2_FTS=4，导致 get_flow_table() 的 l2_ft[] 越界（索引 -1）并误入最后 L3/L4 表。该修正避免越界；ConnectX-7 上 UBSAN 已复现并验证修复。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15115550,
+      "title": "[net,V2] net/mlx5e: Fix shared buffer size underflow",
+      "url": "https://lore.kernel.org/r/20261221093646.3176788-1-tariqt@nvidia.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221093646.3176788-1-tariqt@nvidia.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221093646.3176788-1-tariqt@nvidia.com/mbox/",
+      "hash": "2cf1744b474ea726da558ba5959feed25c32a1e6",
+      "commitRef": "dae0e29a066f579b8942c0eff9c6ee34ed931f59",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tariq Toukan",
+      "date": "2026-12-21T09:36:46",
+      "summary": "mlx5e 的 port_update_shared_buffer() 以 u32 计算 total_buffer_size-new_headroom_size；新 headroom 超过可用总量时会下溢，绕过 shared_buffer_size<4 校验并向 SBPR 写入错误拆分值。修改在更新 SBPR、PBMC 前增加 new_headroom_size>total_buffer_size 检查并返回 -EINVAL，阻止无效 QoS 池配置；此前 mlnx_qos 可成功退出且池大小异常为 32709/32748 cells。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15115204,
+      "title": "[net] net: dsa: qca8k: fix NULL PHY dereference on fixed-link user ports",
+      "url": "https://lore.kernel.org/r/20261221075319.1852612-1-stas2z@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221075319.1852612-1-stas2z@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221075319.1852612-1-stas2z@gmail.com/mbox/",
+      "hash": "9db3178ee6fef157a205ee81806965f8433c7f82",
+      "commitRef": "a231457ae42b0b7db89209034ad01bb5ec333e6d",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Alexey Golyshin",
+      "date": "2026-12-21T07:53:19",
+      "summary": "drivers/net/dsa/qca/qca8k-common.c 的 qca8k_port_enable() 移除对 phy_support_asym_pause() 的调用，避免 DSA 用户端口未绑定 PHY 时传入空 phydev；固定链路端口在启用阶段不再访问无效 PHY，暂停能力由实际挂载 PHY 的路径处理。OpenWrt 6.18.68 实测 plc0 达到 1 Gbit/s 全双工且 QCA7550 可响应 plctool，WAN 口仍协商为 1 Gbit/s 全双工，ethtool -a 暂停模式不变。",
+      "tags": [
+        "Linux内核网络",
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15115061,
+      "title": "[net] net/mlx5e: Fix promisc state when the promisc table creation fails",
+      "url": "https://lore.kernel.org/r/20261221074249.3076978-1-tariqt@nvidia.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221074249.3076978-1-tariqt@nvidia.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221074249.3076978-1-tariqt@nvidia.com/mbox/",
+      "hash": "5a8523fdd1983ded9bb51855c073586056d4daac",
+      "commitRef": "4bac3f0b62b2b965ebf1e5a0ebee4217c70699de",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tariq Toukan",
+      "date": "2026-12-21T07:42:49",
+      "summary": "在 drivers/net/ethernet/mellanox/mlx5/core/en_fs.c 的 mlx5e_fs_set_rx_mode_work() 中，mlx5e_create_promisc_table() 失败时改为清除 ea->promisc_enabled，而非仅清除已不再使用的 enable_promisc，避免无混杂表和规则时仍将 vport 上下文标记为混杂并阻止后续重试。该问题在 ConnectX-7 测试构建中通过强制建表失败复现，修正后验证可恢复重试。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15114773,
+      "title": "[net] net/mlx5e: kTLS, Count decrypted packets merged by HW GRO",
+      "url": "https://lore.kernel.org/r/20261221063812.2993330-1-tariqt@nvidia.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221063812.2993330-1-tariqt@nvidia.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221063812.2993330-1-tariqt@nvidia.com/mbox/",
+      "hash": "66aef9ace4fafdc553722434b669caebe0b3984a",
+      "commitRef": "10a4ec1fdaac10ab35d59a157a05f0a7f49f6fee",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tariq Toukan",
+      "date": "2026-12-21T06:38:12",
+      "summary": "mlx5e_shampo_complete_rx_cqe() 现在会为 HW GRO 合并后的每个 CQE 调用 mlx5e_ktls_handle_rx_skb()，仅更新 rx_tls_decrypted_packets 与 rx_tls_decrypted_bytes，避免首个 CQE 被误计为单个解密包且解密字节统计偏小。ConnectX-7 实测启用 HW GRO 后，两项计数与完全卸载流的实际接收包数、字节数一致。",
+      "tags": [
+        "驱动",
+        "TCP/IP",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15114772,
+      "title": "[net] net/mlx5: Fix uninitialized MNVDA buffers in total_vfs set and validate",
+      "url": "https://lore.kernel.org/r/20261221063655.2990359-1-tariqt@nvidia.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221063655.2990359-1-tariqt@nvidia.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221063655.2990359-1-tariqt@nvidia.com/mbox/",
+      "hash": "d34024346f5d4871fa65363cd3b55b4166c8b2d9",
+      "commitRef": "3a79b2a5f40274ce71ab395b027a5ea7965a0012",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Tariq Toukan",
+      "date": "2026-12-21T06:36:55",
+      "summary": "mlx5 网卡驱动的 mlx5_devlink_total_vfs_set() 与 mlx5_devlink_total_vfs_validate() 将栈上 mnvda、cap 缓冲区改为零初始化。由于 MNVDA 访问仅填写部分请求头，未初始化字段（如 access_mode）此前会携带残留栈数据发给固件并可能被拒绝；ConnectX-7 已观测到该现象，修复后 total_vfs 配置与校验请求更可靠。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
       "id": 15114023,
       "title": "[GIT,PULL] Networking for v7.5",
       "url": "https://lore.kernel.org/r/20261220222308.3384451-1-kuba@kernel.org",
@@ -3698,6 +3701,30 @@
       "summarySource": "ai"
     },
     {
+      "id": 15112911,
+      "title": "[net] net/mlx5e: save NIC TC table error before unlock",
+      "url": "https://lore.kernel.org/r/20261220093510.183504-1-junlin_0118@163.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220093510.183504-1-junlin_0118@163.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220093510.183504-1-junlin_0118@163.com/mbox/",
+      "hash": "057b2d6541dae64a8c17f1fd7ef96240438a56c0",
+      "commitRef": "05077ba4d842dbb14586de4e193cd3f5bafaae01",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Junlin Li",
+      "date": "2026-12-20T09:35:10",
+      "summary": "mlx5e_add_offloaded_nic_rule() 在 mlx5e TC 根表创建失败后，先将 tc->t 的 ERR_CAST 错误指针保存到局部变量 rule，再释放 tc->t_lock，避免解锁期间被并发 flower replace 改成有效表指针。修复失败调用者误把有效表作为规则句柄返回的竞态，提升 TC 卸载规则错误处理的正确性；仅在 x86_64 以 W=1 编译测试，未在真实硬件验证。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
       "id": 15112527,
       "title": "[net-next] bnge: preserve additional RSS context tables",
       "url": "https://lore.kernel.org/r/20261220034942.1530928-1-vikas.gupta@broadcom.com",
@@ -3743,6 +3770,31 @@
         "Linux内核网络"
       ],
       "relevance": "medium",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15111863,
+      "title": "[net] ethtool: rss: don't pass an indirection table when its size is 0",
+      "url": "https://lore.kernel.org/r/179770262673.4150581.7324228060533641863@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179770262673.4150581.7324228060533641863@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179770262673.4150581.7324228060533641863@gmail.com/mbox/",
+      "hash": "51528c02d78c00e3dcf54c0af70bd1739c4ff57b",
+      "commitRef": "3b85d4f00ff1c33a84f8cfb907d77a8c6a23467a",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Kaixuan Li",
+      "date": "2026-12-19T17:50:26",
+      "summary": "net/ethtool/rss.c 的 rss_prepare_get() 仅在 data->indir_size 非零时设置 rxfh.indir，同时保留分配基址以避免 hkey 泄漏。由此阻止 tg3、efx 和 sfc 在 RSS 表大小为 0 时向 ZERO_SIZE_PTR 或仅容纳 40 字节 key 的内存写入 512 字节表，避免内存破坏。测试模块在未修复的 v7.3.9 上复现，补丁未提供修复后测试数据。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
       "summarySource": "ai"
     },
@@ -4354,6 +4406,31 @@
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
+    },
+    {
+      "id": 15108648,
+      "title": "[net] rocker: fix lock recursion in ofdpa_fib4_abort()",
+      "url": "https://lore.kernel.org/r/20261218164731.3543850-1-sashal@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261218164731.3543850-1-sashal@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261218164731.3543850-1-sashal@kernel.org/mbox/",
+      "hash": "6d7c00f2479e97c70fa2c34844b034ffb897e2b8",
+      "commitRef": "3c6ab409dff7480e596f2d1e1e5e29bd583e2d26",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Sasha Levin",
+      "date": "2026-12-18T16:47:30",
+      "summary": "rocker_ofdpa.c 的 ofdpa_fib4_abort() 不再持有 ofdpa->flow_tbl_lock 时调用重复加锁的 ofdpa_flow_tbl_del()；匹配项被移入本地 HLIST，释放锁后逐项发送删除命令并仅释放一次，同时跳过 fi 为空的 /32 邻居项，修复递归锁、工作队列卡死、重复释放及 NULL 解引用。已在 QEMU 8.2.2 模拟交换机上配合 lockdep、KASAN 和 IPv4 规则、永久邻居场景验证，未覆盖真实硬件及 selftests。",
+      "tags": [
+        "驱动",
+        "路由",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
     },
     {
       "id": 15108569,
@@ -5325,11 +5402,15 @@
       "state": "accepted",
       "submitter": "Marc Kleine-Budde",
       "date": "2026-12-18T10:02:12",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "这组改动集中于 drivers/can：移除过时的 EMS CPC-CARD PCMCIA 驱动；在 xilinx_can、ctucanfd 的 ndo_open 中先启用 NAPI 再启动控制器；为 flexcan 增加 SpacemiT K1 支持并修复 OF 节点引用泄漏；修正 cc770 探测时的时钟分频检查；修复 kvaser_pciefd、ems_usb、esd 的潜在 UAF，以及 kvaser_usb 的端点查找、USB 接收数据校验和 probe 崩溃，提升驱动正确性与稳定性。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 5,
+      "summarySource": "ai"
     },
     {
       "id": 15106432,
@@ -5379,6 +5460,31 @@
       ],
       "relevance": "high",
       "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15106422,
+      "title": "[net,v3] xsk: use pinned UMEM pages for zero-copy Rx frags",
+      "url": "https://lore.kernel.org/r/20261218094350.962097-1-bjorn@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261218094350.962097-1-bjorn@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261218094350.962097-1-bjorn@kernel.org/mbox/",
+      "hash": "4590478786f24553bd8d56873e7fabfb1b489351",
+      "commitRef": "c7e9456f54e0ca943a63b627386add955565b9fb",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Björn Töpel",
+      "date": "2026-12-18T09:43:49",
+      "summary": "AF_XDP 零拷贝接收分片改由 xsk_buff_add_frag() 查询 UMEM 已固定页及其线性映射，不再对 UMEM vmap 地址调用 virt_to_netmem()，避免 CONFIG_DEBUG_VIRTUAL 下触发 __phys_addr BUG，并降低其他架构误访内存的风险。分片映射检查拒绝 highmem 及跨非相邻页的缓冲区，多缓冲零拷贝池会将此类 fill 项判为无效，32 位 HIGHMEM 环境可回退 copy 模式或绑定失败。",
+      "tags": [
+        "XDP",
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
       "summarySource": "ai"
     },
     {
@@ -6952,6 +7058,31 @@
       ],
       "relevance": "high",
       "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15101473,
+      "title": "[net] xsk: retry a busy packet instead of moving the Tx consumer back",
+      "url": "https://lore.kernel.org/r/20261217085459.1251993-1-magnus.karlsson@intel.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217085459.1251993-1-magnus.karlsson@intel.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261217085459.1251993-1-magnus.karlsson@intel.com/mbox/",
+      "hash": "51c29d4030d8b178a83a3ec95a7a066b0f842d13",
+      "commitRef": "908c4d1a98e0b53f543bb21c51b0b27526fc84f3",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Magnus Karlsson",
+      "date": "2026-12-17T08:54:57",
+      "summary": "在 copy 模式下，__xsk_generic_xmit() 遇到驱动返回 NETDEV_TX_BUSY 时，不再用 xskq_cons_cancel_n() 撤销多缓冲包的全部 Tx 描述符，而通过 xdp_sock.skb_ready 保留已构建的 sk_buff，并在下次发送时优先重试。这样可避免已释放描述符导致 xskq 的 cached_cons 和消费者指针回退，以及用户态复用队列时的数据破坏，提高繁忙设备下的发送可靠性。",
+      "tags": [
+        "XDP",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
       "summarySource": "ai"
     },
     {
@@ -10013,7 +10144,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:14",
       "summary": "",
       "tags": [],
@@ -10034,7 +10165,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:13",
       "summary": "内核路径管理器为带端口的 signal 端点创建监听 socket 时，mptcp_pm_nl_create_listen_socket() 未调用 sock_prot_inuse_add()，而关闭流程 mptcp_check_listen_stop() 会递减计数，导致 /proc/net/protocols 中 MPTCP/MPTCPv6 的 sockets 数少计。修改在监听创建成功后补加协议套接字计数，并在失败时通过 inet_sk_state_store(newsk, TCP_CLOSE) 恢复 subflow 状态，避免删除端点后统计持续偏低。",
       "tags": [
@@ -10059,7 +10190,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:12",
       "summary": "",
       "tags": [],
@@ -10080,7 +10211,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:11",
       "summary": "在 net/mptcp/protocol.c 中新增 mptcp_orphan_handover()，用于 MPTCP 回退到 TCP 后孤儿（orphan）子流已交出全部数据与 FIN 的场景：当 msk->snd_nxt == msk->write_seq、sock_flag(sk, SOCK_DEAD) 且 __mptcp_check_fallback(msk) 成立时，逐个 mptcp_for_each_subflow 取得子流 sock 并置 subflow->closing = 1，停止向 msk 传递后续数据，使子流按正常优雅关闭路径结束，从而让 TCP 在其孤儿超时限制内把剩余数据发出，避免此前关闭超时触发子流 RST 导致数据丢失（对端读取缓慢时尤甚）。若仍有未读数据（mptcp_data_avail() 为真或 backlog_len 非零），则仍需发送 reset。该逻辑由 mptcp_check_fastclose()/mptcp_worker() 调用，修正 d21f83485518 引入的 fastclose 边界问题。",
       "tags": [
@@ -10105,7 +10236,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:10",
       "summary": "在 mptcp_established_options() 和 mptcp_sendmsg_frag() 中，依据 subflow->send_infinite_map 为待发送的无限映射保留 DSS 选项空间并调整 MSS。MPTCP 回退到 TCP 后，携带 DSS 的 sk_buff 不再因分段超过 MTU 而被丢弃，避免后续报文等待造成连接停滞；空间仅保留至该 sk_buff 创建，以免 PMTU 变化后 MSS 收缩引发黑洞。新增 Packetdrill 场景修复前会报“Timed out waiting for packet”。",
       "tags": [
@@ -10130,7 +10261,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:09",
       "summary": "在 net/mptcp/protocol.c 的 __mptcp_subflow_error_report() 中，为 MPTCP socket 的 sk_shutdown 增加 SEND_SHUTDOWN 标志，并在设置 sk_err 后通过 smp_wmb() 与 mptcp_poll() 的读取顺序配对；当子流进入 TCP_CLOSE 且 socket 未死亡时，再调用 mptcp_set_state()。这样在 TCP 回退或 MPC 子流错误传播后，阻塞于 send() 的线程能可靠被唤醒并看到错误，避免错误被另一线程消费后再次永久睡眠；同时保留 RCV_SHUTDOWN 行为，避免改变 recv() 语义。",
       "tags": [
@@ -10155,7 +10286,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:08",
       "summary": "在 net/mptcp/protocol.c 中，__mptcp_alloc_tx_skb() 对子流队列为空时的首个 sk_buff 改用 sk_forced_mem_schedule() 强制计入 TCP 内存；mptcp_sendmsg_frag() 通过 tcp_wmem_schedule() 获取可用额度并仅发送获准字节。修复 TCP 回退后内存超过 tcp_mem 硬上限时，MPTCP 推送因计费被拒而滞留数据、无 ACK 无法恢复的问题，避免连接停滞。",
       "tags": [
@@ -10180,7 +10311,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:07",
       "summary": "",
       "tags": [],
@@ -10201,7 +10332,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Matthieu Baerts",
+      "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:06",
       "summary": "net/mptcp/options.c 的 mptcp_parse_option() 在读取 MPTCP 子类型前增加 opsize<3 提前返回，并在 DSS 分支校验 opsize 至少为 TCPOLEN_MPTCP_DSS_BASE，避免畸形短选项越过当前选项乃至 sk_buff 包尾读取。原越界读虽仅影响随后忽略的解析，却可由远端触发并引发 KMSAN 报告；含 2 字节 MPTCP 选项和 TFO 选项的 SYN（1e 02 22 02）已复现。",
       "tags": [
