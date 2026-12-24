@@ -1,12 +1,12 @@
 {
   "date": "2026-12-22",
-  "fetchedAt": "2026-12-24T19:10:31+0800",
+  "fetchedAt": "2026-12-25T02:18:33+0800",
   "totals": {
     "inReview": 134,
     "merged": 187,
     "rfc": 10,
-    "aiSummaries": 310,
-    "excerpts": 11
+    "aiSummaries": 312,
+    "excerpts": 9
   },
   "inReview": [
     {
@@ -736,7 +736,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Liu Weibin",
       "date": "2026-12-22T08:40:19",
       "summary": "bnge_hwrm.c新增bnge_hwrm_resp_len_ok()，在__hwrm_send_ctx()读取固件resp_len后拒绝零值或超过BNGE_HWRM_RESP_RESERVED的值，防止通过resp+resp_len-1访问有效位时越界一页响应缓冲区；非法长度返回-EIO并记录请求类型。补丁未做硬件测试，仅以QEMU用户态复现程序验证代码路径。",
@@ -1770,13 +1770,14 @@
       "state": "new",
       "submitter": "Swarn Priya",
       "date": "2026-12-22T01:54:12",
-      "summary": "bpf_loop(nr_loops, cb, ctx, 0) calls cb with index 0 .. nr_loops - 1, and not at all when nr_loops > BPF_MAX_LOOPS. The verifier gives the index an unknown value, so a callback that uses it to index an array is rejected: u8 table[64]; static int cb(u64 i, u64 *sum) { *sum += table[i];                 r1 += r2 /* r1 = &table */ return 0;                         w1 = *(u8 *)(r1 + 0) } ... bpf_loop(6…",
+      "summary": "在 kernel/bpf/verifier.c 的 set_loop_callback_state() 中，将 bpf_loop() 回调的 BPF_REG_1 索引寄存器约束为 0..min(nr_loops,BPF_MAX_LOOPS)-1，并通过 reg_set_urange32/64()、reg_bounds_sync() 同步验证器寄存器边界。仅在 bypass_spec_v1 启用时收紧范围，以兼容错误预测循环退出的防护语义；验证器因此可放行以索引访问 table[i] 的合法回调。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15117493,
@@ -2015,13 +2016,14 @@
       "state": "new",
       "submitter": "Swarn Priya",
       "date": "2026-12-21T23:28:06",
-      "summary": "Four tests where an index is compared with a second number, which is bounded only after the compare: an unsigned, a 32-bit, a signed and an equality compare. Each is accepted for a stack buffer of 8 bytes and rejected for 7. A fifth test compares only the low 32 bits of the index, whose high bits stay unknown, and is rejected. Signed-off-by: Swarn Priya <priya13swarn@gmail.com> ---",
+      "summary": "tools/testing/selftests/bpf/progs/verifier_equations.c 新增 compare_then_bound 等验证器用例，检查比较关系能否把后置边界传播到已比较的寄存器：覆盖无符号、32 位、有符号及相等比较，栈缓冲长度为 8 时通过、7 时拒绝；仅比较低 32 位且高位未知时也应拒绝，以验证 eBPF verifier 的范围推导与越界防护。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15117301,
@@ -2421,7 +2423,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Sanghyun Park",
       "date": "2026-12-21T22:23:18",
       "summary": "ovs_ct_execute() pulls skb_network_offset() bytes, lets ovs_ct_handle_fragments() reassemble the datagram and pushes the saved offset back. Reassembly turns the skb into the head of the queue, so it comes back with the head, headroom, link-layer header, mac_len and flags of the first fragment. act_ct uses the same defrag user as OVS (IP_DEFRAG_CONNTRACK_IN + zone, IP6_DEFRAG_CONNTRACK_IN + zone fo…",
@@ -2446,7 +2448,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Sanghyun Park",
       "date": "2026-12-21T22:23:17",
       "summary": "在 net/sched 的 conntrack action tcf_ct_act() 中，分片重组后依据 skb_mac_header_was_set() 和 skb->data−skb_mac_header() 重新计算实际链路层头长度；若原先拉取的 nh_ofs 与首片头长不一致则丢包，并校正 skb->mac_len，避免 VLAN、TUN、NBMA GRE 场景误发 headroom 或外层头、触发 skb_push 下溢及 skb_under_panic。",
@@ -2470,7 +2472,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Sanghyun Park",
       "date": "2026-12-21T22:23:16",
       "summary": "act_ct 的 tcf_ct_handle_fragments() 在 nf_ct_handle_fragments() 重组前保存 sk_buff 的 tc_at_ingress、nf_skip_egress 与 tc_depth，并在重组后恢复，避免沿用首分片旧状态。该机制阻止镜像重定向将已发送并释放的 skb 再入 qdisc，也避免 act_skbedit 错设 per-CPU skip_txqueue。",

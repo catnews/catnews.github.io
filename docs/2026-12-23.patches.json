@@ -1,12 +1,12 @@
 {
   "date": "2026-12-23",
-  "fetchedAt": "2026-12-24T19:10:31+0800",
+  "fetchedAt": "2026-12-25T02:18:33+0800",
   "totals": {
-    "inReview": 220,
+    "inReview": 222,
     "merged": 132,
     "rfc": 40,
-    "aiSummaries": 296,
-    "excerpts": 56
+    "aiSummaries": 311,
+    "excerpts": 43
   },
   "inReview": [
     {
@@ -375,6 +375,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15122703,
+      "title": "SUNRPC: hash auth.unix.ip entries with a keyed hash of the whole address",
+      "url": "https://lore.kernel.org/r/20261223-sunrpc-ipmap-siphash-v1-1-fe6b2c73daff@jamessawyer.co.uk",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261223-sunrpc-ipmap-siphash-v1-1-fe6b2c73daff@jamessawyer.co.uk/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261223-sunrpc-ipmap-siphash-v1-1-fe6b2c73daff@jamessawyer.co.uk/mbox/",
+      "hash": "899137313dc5d926ffbae0acfc0cdebb56055cd2",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "James Sawyer",
+      "date": "2026-12-23T14:10:53",
+      "summary": "在 net/sunrpc/svcauth_unix.c 中，ip_map_hash_key 使用 net_get_random_once() 生成并以 __read_mostly 保存随机密钥，hash_ip6() 改用 siphash() 对完整 struct in6_addr 计算哈希，再与 IP_HASHMAX-1 做掩码，避免 IPv6 地址 XOR 折叠导致同一 /64 的源地址集中到单个哈希桶。补丁正文未提供修补后与未修补内核的性能对比数据。",
+      "tags": [
+        "Linux内核网络",
+        "Socket",
+        "性能"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15122638,
       "title": "[net] net: stmmac: restore xmac RX checksum depth limit for DWXLGMAC",
       "url": "https://lore.kernel.org/r/20261223-stmmac-fix-vlan-coe-dwxlgmac-v1-1-f02b13b92346@oss.qualcomm.com",
@@ -436,7 +461,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "pikaball",
       "date": "2026-12-23T13:17:32",
       "summary": "qfq_dequeue() caches q->in_serv_agg in a local pointer before calling qfq_peek_skb(), which invokes the active child qdisc's ->peek() callback. A child qdisc may drop its last queued packet during ->peek() (for instance sch_netem feeding a zero-limit child qdisc) and call qdisc_tree_reduce_backlog(), synchronously re-entering qfq_qlen_notify() -> qfq_deactivate_class() -> qfq_deactivate_agg(). Whe…",
@@ -530,11 +555,14 @@
       "state": "new",
       "submitter": "Biju Das",
       "date": "2026-12-23T13:04:22",
-      "summary": "From: Biju Das <biju.das.jz@bp.renesas.com> Add clock definitions for Ethernet (ETCLK A-E) to R9A07G076 SoC. These definitions are required for describing Ethernet devices in DT. Acked-by: Conor Dooley <conor.dooley@microchip.com> Signed-off-by: Biju Das <biju.das.jz@bp.renesas.com> --- v2: - Collected tag ---",
-      "tags": [],
+      "summary": "在 include/dt-bindings/clock/renesas,r9a07g076-cpg-mssr.h 中新增 R9A07G076_ETCLKA 至 R9A07G076_ETCLKE 五个宏，编号 11 至 15，为设备树中的以太网控制器提供 ETCLK A-E 时钟标识。该改动仅涉及时钟绑定定义，不修改网络驱动或协议栈；补丁正文未提供功能、性能或正确性测试数据。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15122586,
@@ -1007,6 +1035,30 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15122154,
+      "title": "[nf] ipvs: use a keyed hash for the LBLC and LBLCR caches",
+      "url": "https://lore.kernel.org/r/20261223-ipvs-lblc-siphash-v1-1-148742b106ab@jamessawyer.co.uk",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261223-ipvs-lblc-siphash-v1-1-148742b106ab@jamessawyer.co.uk/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261223-ipvs-lblc-siphash-v1-1-148742b106ab@jamessawyer.co.uk/mbox/",
+      "hash": "3cbe327c84aabd2bda6a6e8b2708e9f65a390534",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "James Sawyer",
+      "date": "2026-12-23T11:14:19",
+      "summary": "From: James Sawyer <james@jamessawyer.co.uk> ip_vs_lblc_hashkey() and ip_vs_lblcr_hashkey() pick the cache bucket with hash_32() of the packet's destination address. hash_32() has no key, and an IPv6 address is first folded by XOR-ing its four words, so anyone who can send traffic through a fwmark LBLC/LBLCR service can choose destinations that all land in one of the 1024 buckets. Commit 2a3c3de66…",
+      "tags": [
+        "TCP/IP",
+        "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15122146,
       "title": "[net,v4,4/4] ionic: fix ethtool coalesce updates racing a reset",
       "url": "https://lore.kernel.org/r/20261223-b4-pr60-v4-4-63aac19e6326@amd.com",
@@ -1311,8 +1363,8 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
-      "submitter": "soovwv",
+      "state": "superseded",
+      "submitter": "GeunSoo Son",
       "date": "2026-12-23T08:55:11",
       "summary": "新增每网络命名空间的 pptp_call_table，把 callid 位图和 pppox_sock 槽位纳入同一 RCU 对象，由 pptp_net 保存；lookup_chan() 按接收设备命名空间查表，add_chan()、del_chan()、lookup_chan_dst() 按套接字命名空间操作，消除跨命名空间会话泄漏、错误 -EBUSY/-EALREADY 和帧投递干扰。表约 520 KiB，仅首次 bind() 分配。",
       "tags": [
@@ -1880,11 +1932,14 @@
       "state": "new",
       "submitter": "Alex Guo",
       "date": "2026-12-23T06:56:47",
-      "summary": "ice_ksettings_find_adv_link_speed() walks ice_adv_lnk_speed_maps[], which contains a 200000 entry since 200G support was added, and translates each advertised speed with ice_speed_to_aq_link(). That function has no case for SPEED_200000, so 200G is translated to ICE_AQ_LINK_SPEED_UNKNOWN instead of ICE_AQ_LINK_SPEED_200GB. When a user advertises a 200000base* link mode with \"ethtool -s\", ice_set_l…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "ice_ethtool.c 的 ice_speed_to_aq_link() 新增 SPEED_200000 分支，把 200G ethtool 速率映射为 ICE_AQ_LINK_SPEED_200GB，避免落入 ICE_AQ_LINK_SPEED_UNKNOWN。由此修复 ice_ksettings_find_adv_link_speed() 无法匹配 200G PHY 类型、ethtool -s 设置 200000base* 模式被拒绝且 req_speeds 写入无效 UNKNOWN 位的问题。改动仅通过 x86 allmodconfig 编译测试，未在真实硬件上验证。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15121619,
@@ -2186,13 +2241,14 @@
       "state": "changes-requested",
       "submitter": "nullKratos",
       "date": "2026-12-23T05:10:30",
-      "summary": "Check callback and per-CPU helper immediates, probe metadata with and without a barrier, and zero-growth reservations at the size limit. Exercise those cases with either setting of BPF_PROG_INSN_RO. With protection enabled, inspect mapping permissions, check cross-page updates and verify that two commits reuse storage without transferring ownership twice. Exercise constant blinding, the final edit…",
+      "summary": "新增 kernel/bpf/insn_ro_test.c KUnit 测试与 CONFIG_BPF_PROG_INSN_RO_KUNIT_TEST 配置项，并在 bpf_verifier.h 导出 kern_sys_bpf() 原型供测试直接调用系统调用接口。覆盖 callback 与 per-CPU helper 立即数检查、带/不带 barrier 的探测元数据、零增长预留在尺寸上限处的行为、映射权限与跨页更新、两次 commit 复用同一存储但不重复转移所有权、常量 blinding、最终 edit guard 以及两轮 JIT pass，并在 BPF_PROG_INSN_RO 开关开/关两种状态下运行。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15121462,
@@ -2209,13 +2265,14 @@
       "state": "changes-requested",
       "submitter": "nullKratos",
       "date": "2026-12-23T05:10:29",
-      "summary": "Make the instruction mapping read-only after import and before verification. Allocate the header pages and instruction pages for JIT functions as two contiguous ranges in one allocation. Prepare the private function copies, protect the instruction range once and map each function with its header for both JIT passes. On riscv64, use the data write operation under the text mutex. The verifier edits…",
+      "summary": "在 CONFIG_BPF_PROG_INSN_RO 下，BPF 程序导入后、验证前将指令映射置为只读，防止验证期修改已加载指令。JIT 函数的头页与指令页改为一次分配中的两个连续区间，bpf_prog_aux 新增 struct bpf_subprog_pack *subprog_pack 记录子程序包；fixups.c 重写为先保护指令区间再为每个函数映射其头部。新增 bpf_arch_copy_insns()，riscv64 在 text_mutex 下用 patch_insn_write 写数据页，native JIT 文本仍走 I-cache 同步路径。开关默认关闭，小程序多耗一页，大直映可能因权限拆分。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15121461,
@@ -2232,13 +2289,14 @@
       "state": "changes-requested",
       "submitter": "nullKratos",
       "date": "2026-12-23T05:10:28",
-      "summary": "Return a const pointer from the patch list for jump bookkeeping. Resolve each helper call on a local instruction before queuing its prefix and call. Preserve liveness and stack metadata when only the memory access mode changes. A speculation barrier requires replacing the queued tail. Coalesce forward edits, including map and BTF references, CO-RE relocations, helper calls and dead code. Flush bef…",
+      "summary": "重构 kernel/bpf/fixups.c 的补丁列表流程：__bpf_patch_list_add 改为返回 const struct bpf_insn *，仅用于跳转偏移记账；helper 调用先在本地指令上解析再排入 prefix 与 call 片段；仅内存访问模式变化时保留 liveness 与栈深度元数据；speculation barrier 通过替换已排队尾部实现。前向编辑（map/BTF 引用、CO-RE 重定位、helper 调用、死代码）被合并，读取重复或乱序重定位前先 flush 队列，拷贝失败向上传播给 loader。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15121460,
@@ -2279,13 +2337,14 @@
       "state": "changes-requested",
       "submitter": "nullKratos",
       "date": "2026-12-23T05:10:26",
-      "summary": "The program header stays mutable while the verifier and JIT work. Put the header at the end of one page to give the instructions separate permissions. Keep the existing layout for classic filters. Check the logical length and backing allocation before each edit. Batch adjacent edits up to 16 KiB, including copies across page boundaries. This bounds the time spent in the arm64 patching routine with…",
+      "summary": "为验证期指令编辑准备页对齐存储：bpf_prog 新增 insns_final 位表示不再允许验证器/JIT 修改；程序头被放到一页末尾，使指令区可拥有与头分离的页权限；classic filter 保持原有布局。每次编辑前校验逻辑长度与底层分配是否有效，相邻编辑批处理至 16 KiB（含跨页拷贝），以限制 arm64 patching 例程在关中断状态下的执行时间；因 JIT 函数可能没有 prog ID，finalization 状态改由 header 跟踪。新布局在验证器与 JIT 路径改造完成前保持禁用。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15121444,
@@ -2302,13 +2361,14 @@
       "state": "new",
       "submitter": "Peng Hao",
       "date": "2026-12-23T04:56:43",
-      "summary": "Add uprobe selftests verifying that kprobe_write_ctx must match across PROG_ARRAY tail calls in both directions: - Reject inserting a ctx-writing callee into a PROG_ARRAY owned by a non-writing caller (-EINVAL). - Reject loading a non-writing caller that references a PROG_ARRAY already populated with a ctx-writing callee (-EINVAL). - Allow a ctx-writing uprobe caller to tail call another ctx-writi…",
+      "summary": "在 tools/testing/selftests/bpf 中新增 uprobe 测试程序与 prog_tests/uprobe.c 用例，验证 PROG_ARRAY 尾调用时 kprobe_write_ctx 必须一致：向非写 ctx 调用者拥有的 PROG_ARRAY 插入写 ctx 被调者返回 -EINVAL；向已含写 ctx 被调者的 PROG_ARRAY 加载非写 ctx 调用者同样返回 -EINVAL；写 ctx 的 uprobe 调用者可尾调另一个写 ctx uprobe 被调者，并校验被调者确实更新了 pt_regs。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15121443,
@@ -2349,13 +2409,15 @@
       "state": "superseded",
       "submitter": "Zhiqi Zhang",
       "date": "2026-12-23T04:49:48",
-      "summary": "cbs_dev_notifier() stops at the first CBS instance attached to the notified device. Since new instances are added at the head of cbs_list, only the most recently created instance refreshes its port_rate on NETDEV_UP or NETDEV_CHANGE. Older instances continue to calculate credits and packet transmission times using the previous link speed. I reproduced this with two software CBS qdiscs below PRIO o…",
+      "summary": "net/sched/sch_cbs.c 将 cbs_set_port_rate() 拆出 cbs_get_port_rate()，cbs_dev_notifier() 在 cbs_list_lock 外读取一次链路速率，再持锁遍历 cbs_list 更新全部实例的 atomic64 port_rate，修复因链表头插入导致旧实例沿用旧速率的问题。复现：TAP 上 PRIO 之下挂两个 50 Mbit/s CBS qdisc，设备上报 10 Mbit/s，改 100 Mbit/s 并 up 后旧实例约 8.6 Mbit/s、新实例 50 Mbit/s；修复后两者均约 50 Mbit/s，无需重配参数。",
       "tags": [
-        "包处理"
+        "包处理",
+        "性能",
+        "驱动"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15121416,
@@ -2496,13 +2558,14 @@
       "state": "new",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-23T02:57:25",
-      "summary": "From: Alexei Starovoitov <ast@kernel.org> These tracepoints can pass NULL, but are not in raw_tp_null_args[]: tracepoint                      argument     NULL btrfs_log_new_name_enter        old_dir      new name is a hard link btrfs_log_new_name_exit         old_dir      new name is a hard link btrfs_prelim_ref_insert         newref       always prepare_allocation_zoned        block_group  no bl…",
+      "summary": "在 kernel/bpf/btf.c 的 bpf_raw_tp_null_args[] 中登记 btrfs 与 vmscan 的 9 个 tracepoint 参数，将 old_dir、newref、block_group、memcg 标记为可空。BPF 验证器据此保留 tp_btf 程序的 NULL 判断，并在未判空直接解引用时拒绝加载，避免可信指针实际为 NULL 时触发 oops；正文未提供测试数据或性能基准。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15121061,
@@ -2696,11 +2759,14 @@
       "state": "superseded",
       "submitter": "qipeng ding",
       "date": "2026-12-23T02:03:56",
-      "summary": "arp_test_gratuitous() and ndisc_test_untracked_advertisements() print [FAIL] when their verifier rejects a result. Neither records the failure in EXIT_STATUS. Both functions then clean up and return success, so the script may return zero despite failed tests. The kselftest runner consequently reports the script as passing. Set EXIT_STATUS to ksft_fail on either failure path and return the aggregat…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "修改网络自测脚本中的 arp_test_gratuitous() 与 ndisc_test_untracked_advertisements()：校验失败时将全局 EXIT_STATUS 置为 ksft_fail，并在所有用例结束后返回聚合状态，避免后续成功用例清除既有失败而使 kselftest 误报通过。离线替身覆盖八种场景，修复前失败场景均返回 0，修复后返回 1 且保留预期结果；bash -n 检查通过，未执行真实网络命名空间测试。",
+      "tags": [
+        "TCP/IP",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15120989,
@@ -3790,13 +3856,14 @@
       "state": "new",
       "submitter": "Benjamin Tissoires",
       "date": "2026-12-22T19:36:10",
-      "summary": "From: Yassine Ouamer <yassine.ouamer@proton.me> Create a uhid device whose report descriptor the HID core refuses, attach a struct_ops with both a report descriptor fixup that makes it valid and a hid_device_event hook, then inject one event: the program must see it and be able to change it. Without \"HID: bpf: don't allocate an empty device event buffer\", this oopses in dispatch_hid_bpf_device_eve…",
+      "summary": "新增 HID-BPF 自测：用 struct_ops 的 report descriptor fixup 修复 uhid 设备被拒绝的报告描述符，再通过 hid_device_event 钩子注入并修改事件，验证 dispatch_hid_bpf_device_event() 不再因空设备事件缓冲区而 oops。改动仅涉及 HID 子系统测试，不涉及网络协议栈或网络 eBPF。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "驱动"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15120239,
@@ -4441,13 +4508,15 @@
       "state": "new",
       "submitter": "Tony Nguyen",
       "date": "2026-12-22T19:09:48",
-      "summary": "From: Matt Vollrath <tactii@gmail.com> When SBP is set, the card may deliver frames which would otherwise be filtered out by LPE being unset. This would allow the device to write up to 526 bytes beyond the skb's data allocation: over its own shinfo, and beyond. This bug is reachable only when MTU <= 1500 and NETIF_F_RXALL is set by ethtool. To reproduce, build a kernel with CONFIG_SLUB_DEBUG=y and…",
+      "summary": "drivers/net/ethernet/intel/e1000e/netdev.c 中的 e1000_setup_rctl() 在确定 RCTL.BSIZE 前统一重算 adapter->rx_buffer_len：普通帧至少分配 2048 字节，jumbo 帧分配 4096 字节；仅在 LPE 保护且未启用 NETIF_F_RXALL 时缩回 VLAN_ETH_FRAME_LEN+ETH_FCS_LEN。由此修复 SBP 绕过过滤时设备可越过 skb->data 分配边界最多写入 526 字节的问题，覆盖 shinfo 及边界外内存；补丁正文未提供修复后的 benchmark 或吞吐数据。",
       "tags": [
+        "Linux内核网络",
+        "驱动",
         "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15120175,
@@ -4608,13 +4677,15 @@
       "state": "new",
       "submitter": "Florian Fainelli",
       "date": "2026-12-22T17:41:31",
-      "summary": "An open/close/open sequence on a Meshcube MTX-1 can hang because the MAC runs while the LAN83C183 has stopped supplying MII clocks or is still recovering from power-down. phy_stop() powers down the PHY on close, and the driver enables MAC RX/TX during initialization before the PHY resumes. The fix also needs the recovery delay in \"net: phy: smsc: wait for LAN83C183 power-down recovery\". Initialize…",
+      "summary": "au1000_eth 调整网卡 open/close 与链路回调时序：打开时同步恢复 PHY，确认链路后再使能 MAC，关闭前显式停止收发并复位 MAC，避免 PHY 下电或 MII 时钟尚未恢复时访问导致挂起；链路状态变化时清除缓存状态、等待 MAC 停止，并保留已确认的链路设置供看门狗恢复使用。",
       "tags": [
-        "驱动"
+        "Linux内核网络",
+        "驱动",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15120058,
@@ -4920,13 +4991,14 @@
       "state": "changes-requested",
       "submitter": "Ingo Reitz",
       "date": "2026-12-22T17:30:12",
-      "summary": "cdc_ether and cdc_ncm use eth_mac_addr() to change the MAC address, which only updates the netdev. The device is not told, so its directed packet filter keeps matching the permanent address and it drops unicast frames sent to the new one. The link is up and transmit works, but DHCP fails when the server replies with unicast. This was seen with an ASIX AX88179B (0b95:1790) bound to cdc_ncm on an ar…",
+      "summary": "在 drivers/net/usb/cdc_ether.c 的 usbnet_cdc_update_filter() 中新增 mac_changed 判断，依据 net->addr_assign_type、net->dev_addr 和 net->perm_addr 识别用户修改的 MAC；地址变化时向 USB CDC 设备请求 USB_CDC_PACKET_TYPE_PROMISCUOUS，避免定向过滤器按永久地址丢弃新 MAC 的单播帧，修复 DHCP 失败，并保留原有混杂及组播过滤逻辑。",
       "tags": [
+        "驱动",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15119998,
