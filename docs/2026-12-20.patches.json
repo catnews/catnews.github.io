@@ -1,12 +1,12 @@
 {
   "date": "2026-12-20",
-  "fetchedAt": "2026-12-24T02:39:31+0800",
+  "fetchedAt": "2026-12-24T07:56:45+0800",
   "totals": {
     "inReview": 101,
     "merged": 395,
     "rfc": 27,
-    "aiSummaries": 465,
-    "excerpts": 31
+    "aiSummaries": 469,
+    "excerpts": 27
   },
   "inReview": [
     {
@@ -2434,7 +2434,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Joshua Warren",
       "date": "2026-12-19T16:27:16",
       "summary": "atlantic 驱动在 atl_resume_common() 中移除 pci_set_power_state(PCI_D0) 与 pci_restore_state() 调用，改由 PCI PM 核心在 pci_pm_resume_noirq() 中恢复。挂起中止时 pci_save_state() 未填充 saved_config_space，pci_restore_state() 会清零 PCI_COMMAND 的 MEMORY/MASTER 位与 BAR，使 aq_nic_init()→hw_atl2_utils_soft_reset() 写 BAR0+0x0f08 触发 AER Unsupported Request、'Boot code hanged' 与 WARN，resume 返回 -ETIMEDOUT(-110)。",
@@ -5544,11 +5544,15 @@
       "state": "accepted",
       "submitter": "Baiting Jiang",
       "date": "2026-12-17T17:13:38",
-      "summary": "Commit 29f834aa326e (\"net_sched: sch_fq: add 3 bands and WRR scheduling\") refills int pband->credit in fq_dequeue() with min(pband->credit + pband->quantum, pband->quantum) using fixed weights, and commit 49e7265fd098 (\"net_sched: sch_fq: add TCA_FQ_WEIGHTS attribute\") exposes signed 32-bit weights in [FQ_MIN_WEIGHT, INT_MAX]. If pband->credit > 0 and the sum exceeds INT_MAX (e.g. weight >= 0x4000…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "net/sched/sch_fq.c 的 fq_dequeue() 补充 band 信用时，先以 min(pband->credit, 0) 截断非负值，再加 pband->quantum，避免二者相加越过 INT_MAX 后有符号溢出并转为负数。该修复防止大权重（如 0x40000000）及动态降权时 band 0 被饿死，也避免 fq_dequeue() 在持有 qdisc_lock、禁用 BH 时因 retry 持续重置而无限循环，同时保留小权重的多轮 deficit 偿还。",
+      "tags": [
+        "包处理",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15103013,
@@ -5636,13 +5640,15 @@
       "state": "accepted",
       "submitter": "Eric Dumazet",
       "date": "2026-12-17T16:01:00",
-      "summary": "Blamed commit changed MAX_PROB from U64_MAX to U64_MAX >> 8, but pie_calculate_probability() still relies on a u64 wrap to detect that vars->prob went over its maximum value. vars->prob can then grow up to 256 times MAX_PROB when the queue delay stays above the target. This has two effects: - tc -s qdisc reports a wrong probability for pie, because pie_dump_stats() shifts vars->prob left by 8 bits…",
+      "summary": "修改 net/sched/sch_pie.c 中 pie_calculate_probability() 对 pie_vars::prob 的溢出判断，将依赖 u64 回绕的 prob < oldprob 改为显式比较 prob > MAX_PROB，并在超限时钳制为 MAX_PROB，避免概率在拥塞持续时扩大至上限的 256 倍。修复 tc 统计中概率左移导致的错误回绕，以及拥塞消退后因概率需从过高值衰减而延长丢包的问题。测试中速率由 500 kbit/s 调整为 10 Mbit/s 后，fq_pie 丢包由 132 个降至 22 个，持续时间由 4 秒降至 1.5 秒。",
       "tags": [
+        "Linux内核网络",
+        "包处理",
         "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15102978,
@@ -6123,11 +6129,14 @@
       "state": "accepted",
       "submitter": "James Clark",
       "date": "2026-12-17T12:04:20",
-      "summary": "On a Terasic DE25-Nano (Agilex 5, XGMAC core 3.10), enabling PPS output 1 with PTP_PEROUT_REQUEST leaves it outputting 1 PPS instead of the requested pulse train. This was observed by looping PPS output 1 back to an external timestamp input. In MAC_PPS_CONTROL on XGMAC cores before 3.20, PPSEN0 switches all PPS outputs between fixed and flexible mode, and PPSEN1-3 are read-only 0. While PPSEN0 is…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "stmmac 为 XGMAC 3.20 前核心增加版本判断，并向 flex_pps_config 回调传入 stmmac_priv；启用 PPS 1-3 时设置全局 PPSEN0、清除 MAC_PPS_CONTROL 中输出 0 字段，避免 PPSCTRL0 的固定 1 PPS 命令作用于全部输出，同时为 XLGMAC 保留独立回调。DE25-Nano 核心 3.10 上输出 1 的 0.5 秒请求现产生间隔 0.5 秒的脉冲。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15102043,
@@ -6580,11 +6589,15 @@
       "state": "accepted",
       "submitter": "Jakub Kicinski",
       "date": "2026-12-17T00:22:57",
-      "summary": "pfkey_migrate() fills the on-stack m[] and k from PF_KEY sockaddrs. For AF_INET pfkey_sockaddr_extract() writes only the first 4 bytes of each 16-byte xfrm_address_t, leaving the rest as stack garbage, while xfrm_migrate() passes the addresses on whole. They reach user space in the XFRM_MSG_MIGRATE multicast to XFRMNLGRP_MIGRATE listeners (the kmaddress and every m[] entry), and in GETSA and GETPO…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "net/key/af_key.c 中 pfkey_migrate() 声明的栈上结构体 xfrm_migrate m[XFRM_MAX_DEPTH] 与 xfrm_kmaddress k 未初始化，而 pfkey_sockaddr_extract() 对 AF_INET 只填充 xfrm_address_t 前 4 字节，其余 12 字节残留栈垃圾，经 xfrm_migrate() 整体传出，导致 XFRM_MSG_MIGRATE 组播（XFRMNLGRP_MIGRATE 监听者）及 GETSA/GETPOLICY dump 中泄露内核栈内容。修复方式为将两者改为零初始化（= {}），与 netlink 侧 xfrm_do_migrate() 的处理一致；实验用 CONFIG_INIT_STACK_ALL_PATTERN 验证 AF_INET SADB_X_MIGRATE 带 KMADDRESS 扩展时地址高 12 字节回读为 0xaa，修复后消除该信息泄露并保证地址数据正确。",
+      "tags": [
+        "Netfilter",
+        "Linux内核网络",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15100108,

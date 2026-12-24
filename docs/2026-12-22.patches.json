@@ -1,12 +1,12 @@
 {
   "date": "2026-12-22",
-  "fetchedAt": "2026-12-24T02:39:31+0800",
+  "fetchedAt": "2026-12-24T07:56:45+0800",
   "totals": {
-    "inReview": 135,
+    "inReview": 134,
     "merged": 185,
     "rfc": 10,
-    "aiSummaries": 282,
-    "excerpts": 38
+    "aiSummaries": 294,
+    "excerpts": 25
   },
   "inReview": [
     {
@@ -896,30 +896,6 @@
       "summarySource": "ai"
     },
     {
-      "id": 15118227,
-      "title": "net/mlx5: SF, drain fw_reset before teardown",
-      "url": "https://lore.kernel.org/r/179792445089.243262.111644908968744070@whu.edu.cn",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179792445089.243262.111644908968744070@whu.edu.cn/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179792445089.243262.111644908968744070@whu.edu.cn/mbox/",
-      "hash": "c36ca25deb0aef9dba1cf7666d267e696b2bef0c",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Keqin Zhang",
-      "date": "2026-12-22T07:27:30",
-      "summary": "mlx5_sf_dev_remove() 与 mlx5_sf_dev_shutdown() 在清理设备前新增调用 mlx5_drain_fw_reset(mdev)，并使其先于 mlx5_drain_health_wq(mdev) 执行。该改动排空 fw_reset->wq 中运行或排队的 mlx5_sync_reset_reload_work()，避免其等待 mdev->intf_state_mutex 或 devl_lock 时与 destroy_workqueue() 形成死锁，修正 SF 设备移除和关机路径的并发清理顺序。",
-      "tags": [
-        "驱动",
-        "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 2,
-      "summarySource": "ai"
-    },
-    {
       "id": 15118181,
       "title": "[net] net: fec: clear staged TX descriptors on SG DMA mapping failure",
       "url": "https://lore.kernel.org/r/20261222070723.1173791-1-wei.fang@oss.nxp.com",
@@ -1098,11 +1074,15 @@
       "state": "new",
       "submitter": "Eren Chou",
       "date": "2026-12-22T03:23:03",
-      "summary": "syzbot reports a WARNING in dev_shutdown() because the TX watchdog timer is still pending when a usbnet netdev (net1080 in the report) is unregistered after the USB device is disconnected. usbnet_suspend() detaches the netdev, stops the URBs and then reattaches it so that runtime PM can later wake the device on transmit. netif_device_attach() arms the TX watchdog whenever netif_running() is true.…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "修改 drivers/net/usb/usbnet.c 的 usbnet_suspend()：在 netif_device_detach()/netif_device_attach() 前检查 EVENT_DEV_OPEN，仅对已由 usbnet_open() 完整打开的网卡执行解绑与重绑。避免 __dev_open() 尚未完成时 runtime suspend 重新挂载设备并启动 TX watchdog，防止失败打开路径遗留计时器，消除 unregister_netdev() 中 dev_shutdown() 的 WARN_ON。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15117644,
@@ -1238,14 +1218,18 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Yang Wang",
       "date": "2026-12-22T02:54:20",
-      "summary": "__flow_flag_test() pairs test_bit() with smp_mb__after_atomic(). Because test_bit() is not an atomic RMW operation, smp_mb__after_atomic() does not provide hardware ordering on weakly ordered architectures such as arm64, riscv, and powerpc (see Documentation/atomic_t.txt). For example, the writer initializes the flow counter before setting OFFLOADED, and mlx5e_tc_update_neigh_used_value() checks O…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "mlx5e 的 tc_priv.h 中，__flow_flag_test() 以 test_bit_acquire() 替换 test_bit() 与 smp_mb__after_atomic() 的组合，确保读取 mlx5e_tc_flow 的 OFFLOADED 标志后按 acquire 顺序访问 flow counter，避免 arm64、riscv、powerpc 弱序架构上出现标志已更新但计数器指针仍旧的问题，同时保留架构相关优化。已交叉编译两个受影响的 arm64 对象，但未在真实硬件上运行时复现竞态。",
+      "tags": [
+        "驱动",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15117622,
@@ -1482,11 +1466,15 @@
       "state": "new",
       "submitter": "Yue Haibing",
       "date": "2026-12-22T02:10:14",
-      "summary": "ipip6_changelink() applies the requested encapsulation before validating the new parameters, looking up the tunnel and updating its parameters. If any of those steps fails, the request is rejected but the live tunnel is left with the new encapsulation and header length. Validate the requested encapsulation first, but install it only after ipip6_tunnel_update() and the 6rd update have succeeded. Re…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "ipip6_changelink() 调整 SIT 隧道封装顺序：先解析并用 ip_encap_hlen() 校验封装头长，待 ipip6_tunnel_update() 和 6rd 更新成功后再以 ip_tunnel_encap_setup() 安装封装；link/fwmark 改变后重算 dev->mtU，避免失败请求污染在线隧道，并保持 MTU 与头长一致。",
+      "tags": [
+        "TCP/IP",
+        "路由",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15117512,
@@ -1671,13 +1659,14 @@
       "state": "new",
       "submitter": "Swarn Priya",
       "date": "2026-12-22T01:54:16",
-      "summary": "A read from the stack at a variable offset gets an unknown value, unless every byte it may read is zero. When every value stored there is a bounded scalar, the read is rejected later: volatile u64 v[4]; v[0] = x & 63; ... v[3] = (x >> 18) & 63;  *(u64 *)(r10 - 32) = r1 ... return table[v[y & 3]];                     r2 += r10 r1 = *(u64 *)(r2 - 32) When the read is 8 bytes and every offset it may…",
+      "summary": "在 kernel/bpf/verifier.c 新增 mark_stack_read_union()，处理指针以变量偏移读取 BPF 栈的场景：遍历 bpf_reg_state 的可能偏移，检查 bpf_stack_state 中对应 8 字节槽是否保存有界标量，并用 scalar_union() 合并为寄存器标量范围；若任一来源为 from_unproven，则结果仍为未知。扫描计入验证器成本以限制开销，并减少原本因栈变量偏移读取而被拒绝的程序。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15117526,
@@ -2491,13 +2480,14 @@
       "state": "new",
       "submitter": "Derek Parker",
       "date": "2026-12-21T22:08:19",
-      "summary": "Test bpf_get_user_fpregs() on x86-64 and arm64, where the first eight floating-point arguments are in XMM0-7 (struct fxregs_state) or V0-7 (struct user_fpsimd_state). A sleepable uprobe reads them and a uretprobe reads the return value. The destination is 16 bytes longer than the register set, to check that the kfunc returns the size of the register set. Also test that a bpf_wq callback gets -EPER…",
+      "summary": "selftests/bpf 新增 bpf_get_user_fpregs() 覆盖：x86-64 读取 XMM0-7、arm64 读取 V0-7，以超出寄存器集 16 字节的目标区校验返回长度；sleepable uprobe 与 uretprobe 验证参数及返回值，并确认 bpf_wq 返回 -EPERM，kprobe、关中断、越界和非 KPROBE 程序被 verifier 拒绝；ppc64 因缺少 cmpxchg_double 导致 ENOMEM 时跳过。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15117213,
@@ -2514,13 +2504,14 @@
       "state": "new",
       "submitter": "Derek Parker",
       "date": "2026-12-21T22:08:18",
-      "summary": "A uprobe gets the general-purpose registers in pt_regs, but a floating-point argument or return value is often only in a register: the x86-64 SysV and Go register ABIs pass them in XMM registers, and optimized code may never spill them to the stack. Add bpf_get_user_fpregs() so a uprobe can read them. The kfunc copies the current task's NT_PRFPREG regset, in the layout PTRACE_GETREGSET returns. On…",
+      "summary": "kernel/trace/bpf_trace.c 新增 sleepable kfunc bpf_get_user_fpregs()，通过 find_regset() 查找 NT_PRFPREG，并用 regset_get() 将当前任务按 PTRACE_GETREGSET 布局的浮点寄存器复制到 BPF 缓冲区，getter 先保存实时寄存器；仅 uprobe 可用，异任务执行的 bpf_wq 和 bpf_task_work 返回 -EPERM，接口以 KF_PERFMON 标记并返回复制字节数。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15117108,
@@ -2537,14 +2528,15 @@
       "state": "new",
       "submitter": "Altan Hacigumus",
       "date": "2026-12-21T20:09:07",
-      "summary": "When a UDP socket bound to a specific address connects, udp_lib_hash4() calls reuseport_detach_sock(), removing it from its reuseport group. For a socket bound to the wildcard address, udp_lib_rehash() does the same. The socket remains in the port hash chain, though. When another socket binds to the same address and port, udp_reuseport_add_sock() may find the detached socket first and create a new…",
+      "summary": "udp_reuseport_add_sock() 在 bind 哈希链中优先选择带 sk_reuseport_cb、已属于 SO_REUSEPORT 组的匹配 socket，再调用 reuseport_add_sock()，避免 connect 后脱离组但仍留在端口链的 socket 导致重复建组。IPv6 共用路径同步修复，防止重启或新增 UDP worker 攫取全部新连接而其他 worker 无流量。",
       "tags": [
         "TCP/IP",
-        "Socket"
+        "Socket",
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15117087,
@@ -2561,14 +2553,15 @@
       "state": "changes-requested",
       "submitter": "whipsee@icloud.com",
       "date": "2026-12-21T19:51:43",
-      "summary": "tcp_diag_dump() collects the sockets of an ehash bucket under the bucket lock, takes a reference on each of them, drops the lock and fills the netlink reply afterwards. For a subflow, tcp_diag_get_aux() reads icsk_ulp_ops and then calls subflow_get_info(). subflow_get_info() takes the subflow socket lock first and enters the RCU read side only after that. If the subflow is closed in between, tcp_c…",
+      "summary": "subflow_get_info() 获取 socket 锁并进入 RCU 读侧后，重新检查 inet_csk(sk)->icsk_ulp_ops；若 tcp_cleanup_ulp() 已清空该指针，则不再解引用悬空的 icsk_ulp_data，跳过子流信息，防止 sock_diag/netlink 导出已释放的 MPTCP subflow 上下文。加入 mdelay(1) 可稳定触发，KASAN 原会报告 slab-use-after-free。",
       "tags": [
         "TCP/IP",
-        "Socket"
+        "Socket",
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15117085,
@@ -3246,7 +3239,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Weidong Wang",
       "date": "2026-12-21T17:18:42",
       "summary": "drivers/net/usb/r8152.c 的 generic_ocp_read() 在设备不可访问、参数无效或短传输前先 memset 目标缓冲区为 0，get_registers() 改用 kzalloc() 分配临时读取缓冲区，避免未初始化栈或堆数据经 ethtool -S 泄露给用户态。失败时保留 0 而非 0xff，防止忙位轮询在设备失联时超时。x86_64 allmodconfig、W=1 编译无新增警告，checkpatch.pl --strict 无告警。",
@@ -3273,11 +3266,14 @@
       "state": "superseded",
       "submitter": "Damien Claisse",
       "date": "2026-12-21T17:00:55",
-      "summary": "Commit ee13aa1a2c5a (\"ice: use netif_get_num_default_rss_queues()\") lowered the default number of queues to netif_get_num_default_rss_queues(), i.e. half the number of physical cores. Its changelog states that ethtool can still raise the number of queues up to num_online_cpus(). However, that commit also changed ice_get_default_msix_amount(), which does not compute a default but pf->msix.max: the…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "ice 将 MSI-X 上限计算函数改为基于 num_online_cpus() 设置 pf->msix.max，默认 RSS 队列数保持不变，避免 ethtool -L 扩容时 queue vector 预算不足。32 核/64 线程机执行“combined 28”后不再只分配 16 个向量而让多个队列共享中断，并恢复 irdma 的 CPU 数加一中断及 RDMA 完成事件队列。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     }
   ],
   "merged": [
@@ -6352,11 +6348,15 @@
       "state": "accepted",
       "submitter": "Baiting Jiang",
       "date": "2026-12-17T17:13:38",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "net/sched/sch_fq.c 的 fq_dequeue() 补充 band 信用时，先以 min(pband->credit, 0) 截断非负值，再加 pband->quantum，避免二者相加越过 INT_MAX 后有符号溢出并转为负数。该修复防止大权重（如 0x40000000）及动态降权时 band 0 被饿死，也避免 fq_dequeue() 在持有 qdisc_lock、禁用 BH 时因 retry 持续重置而无限循环，同时保留小权重的多轮 deficit 偿还。",
+      "tags": [
+        "包处理",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15103013,
@@ -6444,11 +6444,15 @@
       "state": "accepted",
       "submitter": "Eric Dumazet",
       "date": "2026-12-17T16:01:00",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "修改 net/sched/sch_pie.c 中 pie_calculate_probability() 对 pie_vars::prob 的溢出判断，将依赖 u64 回绕的 prob < oldprob 改为显式比较 prob > MAX_PROB，并在超限时钳制为 MAX_PROB，避免概率在拥塞持续时扩大至上限的 256 倍。修复 tc 统计中概率左移导致的错误回绕，以及拥塞消退后因概率需从过高值衰减而延长丢包的问题。测试中速率由 500 kbit/s 调整为 10 Mbit/s 后，fq_pie 丢包由 132 个降至 22 个，持续时间由 4 秒降至 1.5 秒。",
+      "tags": [
+        "Linux内核网络",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15102978,
@@ -6929,11 +6933,14 @@
       "state": "accepted",
       "submitter": "James Clark",
       "date": "2026-12-17T12:04:20",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "stmmac 为 XGMAC 3.20 前核心增加版本判断，并向 flex_pps_config 回调传入 stmmac_priv；启用 PPS 1-3 时设置全局 PPSEN0、清除 MAC_PPS_CONTROL 中输出 0 字段，避免 PPSCTRL0 的固定 1 PPS 命令作用于全部输出，同时为 XLGMAC 保留独立回调。DE25-Nano 核心 3.10 上输出 1 的 0.5 秒请求现产生间隔 0.5 秒的脉冲。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15102043,
@@ -7386,11 +7393,15 @@
       "state": "accepted",
       "submitter": "Jakub Kicinski",
       "date": "2026-12-17T00:22:57",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "net/key/af_key.c 中 pfkey_migrate() 声明的栈上结构体 xfrm_migrate m[XFRM_MAX_DEPTH] 与 xfrm_kmaddress k 未初始化，而 pfkey_sockaddr_extract() 对 AF_INET 只填充 xfrm_address_t 前 4 字节，其余 12 字节残留栈垃圾，经 xfrm_migrate() 整体传出，导致 XFRM_MSG_MIGRATE 组播（XFRMNLGRP_MIGRATE 监听者）及 GETSA/GETPOLICY dump 中泄露内核栈内容。修复方式为将两者改为零初始化（= {}），与 netlink 侧 xfrm_do_migrate() 的处理一致；实验用 CONFIG_INIT_STACK_ALL_PATTERN 验证 AF_INET SADB_X_MIGRATE 带 KMADDRESS 扩展时地址高 12 字节回读为 0xaa，修复后消除该信息泄露并保证地址数据正确。",
+      "tags": [
+        "Netfilter",
+        "Linux内核网络",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15100108,

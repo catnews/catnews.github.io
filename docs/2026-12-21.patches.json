@@ -1,12 +1,12 @@
 {
   "date": "2026-12-21",
-  "fetchedAt": "2026-12-24T02:39:31+0800",
+  "fetchedAt": "2026-12-24T07:56:45+0800",
   "totals": {
     "inReview": 134,
     "merged": 295,
     "rfc": 10,
-    "aiSummaries": 387,
-    "excerpts": 42
+    "aiSummaries": 391,
+    "excerpts": 38
   },
   "inReview": [
     {
@@ -1225,7 +1225,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Jacky Chou",
       "date": "2026-12-21T07:49:51",
       "summary": "ftgmac100_remove()在rtnl_lock()保护下先调用dev_close(netdev)，确保ftgmac100_stop()停止NC-SI时priv->ndev仍指向有效的ncsi_dev_priv；随后依次执行ncsi_unregister_dev(priv->ndev)和unregister_netdev(netdev)。该顺序避免注销netdev触发ndo_stop访问已释放结构造成use-after-free，并规避ptype_specific列表的BUG_ON。",
@@ -6260,11 +6260,15 @@
       "state": "accepted",
       "submitter": "Baiting Jiang",
       "date": "2026-12-17T17:13:38",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "net/sched/sch_fq.c 的 fq_dequeue() 补充 band 信用时，先以 min(pband->credit, 0) 截断非负值，再加 pband->quantum，避免二者相加越过 INT_MAX 后有符号溢出并转为负数。该修复防止大权重（如 0x40000000）及动态降权时 band 0 被饿死，也避免 fq_dequeue() 在持有 qdisc_lock、禁用 BH 时因 retry 持续重置而无限循环，同时保留小权重的多轮 deficit 偿还。",
+      "tags": [
+        "包处理",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15103013,
@@ -6352,11 +6356,15 @@
       "state": "accepted",
       "submitter": "Eric Dumazet",
       "date": "2026-12-17T16:01:00",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "修改 net/sched/sch_pie.c 中 pie_calculate_probability() 对 pie_vars::prob 的溢出判断，将依赖 u64 回绕的 prob < oldprob 改为显式比较 prob > MAX_PROB，并在超限时钳制为 MAX_PROB，避免概率在拥塞持续时扩大至上限的 256 倍。修复 tc 统计中概率左移导致的错误回绕，以及拥塞消退后因概率需从过高值衰减而延长丢包的问题。测试中速率由 500 kbit/s 调整为 10 Mbit/s 后，fq_pie 丢包由 132 个降至 22 个，持续时间由 4 秒降至 1.5 秒。",
+      "tags": [
+        "Linux内核网络",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15102978,
@@ -6837,11 +6845,14 @@
       "state": "accepted",
       "submitter": "James Clark",
       "date": "2026-12-17T12:04:20",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "stmmac 为 XGMAC 3.20 前核心增加版本判断，并向 flex_pps_config 回调传入 stmmac_priv；启用 PPS 1-3 时设置全局 PPSEN0、清除 MAC_PPS_CONTROL 中输出 0 字段，避免 PPSCTRL0 的固定 1 PPS 命令作用于全部输出，同时为 XLGMAC 保留独立回调。DE25-Nano 核心 3.10 上输出 1 的 0.5 秒请求现产生间隔 0.5 秒的脉冲。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15102043,
@@ -7294,11 +7305,15 @@
       "state": "accepted",
       "submitter": "Jakub Kicinski",
       "date": "2026-12-17T00:22:57",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "net/key/af_key.c 中 pfkey_migrate() 声明的栈上结构体 xfrm_migrate m[XFRM_MAX_DEPTH] 与 xfrm_kmaddress k 未初始化，而 pfkey_sockaddr_extract() 对 AF_INET 只填充 xfrm_address_t 前 4 字节，其余 12 字节残留栈垃圾，经 xfrm_migrate() 整体传出，导致 XFRM_MSG_MIGRATE 组播（XFRMNLGRP_MIGRATE 监听者）及 GETSA/GETPOLICY dump 中泄露内核栈内容。修复方式为将两者改为零初始化（= {}），与 netlink 侧 xfrm_do_migrate() 的处理一致；实验用 CONFIG_INIT_STACK_ALL_PATTERN 验证 AF_INET SADB_X_MIGRATE 带 KMADDRESS 扩展时地址高 12 字节回读为 0xaa，修复后消除该信息泄露并保证地址数据正确。",
+      "tags": [
+        "Netfilter",
+        "Linux内核网络",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15100108,
