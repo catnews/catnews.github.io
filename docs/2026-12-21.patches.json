@@ -1,12 +1,12 @@
 {
   "date": "2026-12-21",
-  "fetchedAt": "2026-12-24T07:56:45+0800",
+  "fetchedAt": "2026-12-24T19:10:31+0800",
   "totals": {
     "inReview": 134,
-    "merged": 295,
+    "merged": 297,
     "rfc": 10,
-    "aiSummaries": 391,
-    "excerpts": 38
+    "aiSummaries": 401,
+    "excerpts": 30
   },
   "inReview": [
     {
@@ -317,14 +317,15 @@
       "state": "new",
       "submitter": "Victor Nogueira",
       "date": "2026-12-21T12:55:16",
-      "summary": "Add tests that check the DRR deficit refill, so a change to the refill loop can't silently alter the result. The cases: - 3f3e: one class sends a 1514-byte packet at quantum 256; the deficit ends at 22. - 57a1: two DRR classes with 1514- and 514-byte packets at quantum 256; the 514-byte packet goes first, and the deficits end at 1024 and 254. The case also pins the NULL-peek stop in drr_dequeue():…",
+      "summary": "tc-testing 的 drr.json 新增4f3e、57a1、6b1d、d8e1用例，固定DRR deficit补充、NULL-peek停止及1MiB包长钳位语义，并断言backlog、qlen和各类deficit：3f3e为22，57a1为1024/254，6b1d在quantum 300下补3495次后为224（无钳位为210），d8e1为424/629700。",
       "tags": [
         "包处理",
-        "性能"
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "medium",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15115986,
@@ -560,7 +561,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Pavee Zheng",
+      "submitter": "Pavee",
       "date": "2026-12-21T10:29:34",
       "summary": "内容属于 sched_ext 调度器而非网络子系统：调整 kernel/fork.c 的失败清理标签与 sched_cancel_fork() 调用顺序，并将 scx_pre_fork() 从 sched_fork() 延后至 sched_cgroup_fork()，在 cgroup_mutex 和 cgroup_threadgroup_rwsem 保护下重新选择 p->sched_class，以消除 cgroup 操作、CPU 热插拔与 fork 路径间的四线程死锁。",
       "tags": [],
@@ -581,7 +582,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Pavee Zheng",
+      "submitter": "Pavee",
       "date": "2026-12-21T10:29:33",
       "summary": "改动位于 sched_ext 调度器：将 __scx_tid_to_task_enabled 的 static_branch_enable 移到 percpu_down_write(scx_fork_rwsem) 之前，避免 CPU 热插拔与 fork 路径形成锁死；scx_tid_hash_insert 新增 allow_exist 参数，容忍并发插入相同全局唯一 TID。内容不涉及网络协议栈、网卡驱动或数据报处理。",
       "tags": [
@@ -629,7 +630,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Guo Zihao",
       "date": "2026-12-21T10:20:54",
       "summary": "slic_next_compl_idx() derives the transmit buffer index from the status descriptor the device writes: idx = (le32_to_cpu(stat->hnd) & 0xffff) - 1; The value is only compared against SLIC_INVALID_STAT_DESC_IDX, so only a low field of zero is rejected.  Every other result up to 65534 is returned as an index into txq->txbuffs[], which holds SLIC_NUM_TX_DESCS entries, and slic_xmit_complete() then unm…",
@@ -750,11 +751,14 @@
       "state": "superseded",
       "submitter": "Chuyi Zhou",
       "date": "2026-12-21T09:46:06",
-      "summary": "css_rstat_flush() holds the subsystem rstat lock while draining a CPU's backlog, building the update tree, detaching the target subtree and flushing its statistics. All cgroups in a subsystem share the backlog for a given CPU. An update to one cgroup can force a reader of an unrelated cgroup to take the subsystem lock just to find out that it has nothing to flush. The same lock serializes flushers…",
-      "tags": [],
+      "summary": "改动对象是 cgroup 子系统的 rstat_backlog、css_rstat_cpu 与 css_rstat_flush() 锁路径：在每个 CPU backlog 中加入 spinlock，以并行构建 flush list，并仅在非空时持有子系统锁调用包括 bpf_rstat_flush() 在内的回调。它优化的是 cgroup 统计读取与 CPU 间并发，不直接修改 TCP/IP、eBPF 程序、XDP、Netfilter、路由、网桥或网络驱动。",
+      "tags": [
+        "eBPF",
+        "性能"
+      ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15115582,
@@ -1060,13 +1064,15 @@
       "state": "new",
       "submitter": "Yunzhi Ke",
       "date": "2026-12-21T08:59:51",
-      "summary": "The NEXT-C-SID flavor is handled by end_next_csid_core() and end_x_next_csid_core() before end_flv8986_core() is reached. When the SID argument is non-zero, these functions advance the compressed SID list and forward the packet without calling seg6_get_srh(), get_and_validate_srh() or seg6_hmac_validate_skb(), and without reading seg6_require_hmac. A packet sent to a NEXT-C-SID End or End.X SID wi…",
+      "summary": "net/ipv6/seg6_local.c 的 end_next_csid_core() 与 end_x_next_csid_core() 在非零参数分支调用新增的 seg6_next_csid_hmac_check()，从 sk_buff 获取 ipv6_sr_hdr 并执行 HMAC 校验，失败即释放报文。校验在推进压缩 SID 参数前进行，修复 seg6_require_hmac=1 时无 SRH 或缺少 HMAC TLV 的报文被错误转发；默认值为 0 时行为不变。",
       "tags": [
+        "TCP/IP",
+        "路由",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15115396,
@@ -3774,6 +3780,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15111911,
+      "title": "[net] sctp: clear stale outbound stream state on shrink",
+      "url": "https://lore.kernel.org/r/20261219191600.90451-1-xy@heapracer.io",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219191600.90451-1-xy@heapracer.io/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219191600.90451-1-xy@heapracer.io/mbox/",
+      "hash": "c46992c4ab251fa78dfa4a31a5c7ebc3664df889",
+      "commitRef": "4fce10a18a46651e1994b112e8fb44038d1c02b3",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Xin Yi Hsu",
+      "date": "2026-12-19T19:16:00",
+      "summary": "sctp_stream_outq_migrate() 收缩输出流时，将被移除的 sctp_stream_out 槽位清零，并清空指向已删除流的 stream->out_curr；避免旧 SCTP_STREAM_OPEN、mid/mid_uo 序号在后续 ADD_OUT_STREAMS 后被误认为已确认，同时防止 FCFS、RR、PRIO、FC、WFQ 出队时解引用失效 ext。",
+      "tags": [
+        "TCP/IP",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15111863,
       "title": "[net] ethtool: rss: don't pass an indirection table when its size is 0",
       "url": "https://lore.kernel.org/r/179770262673.4150581.7324228060533641863@gmail.com",
@@ -3870,6 +3901,30 @@
       ],
       "relevance": "medium",
       "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15110877,
+      "title": "sctp: include the last complete chunk header in OOTB scan",
+      "url": "https://lore.kernel.org/r/20261219044738.3926117-1-l1za0.sec@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219044738.3926117-1-l1za0.sec@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219044738.3926117-1-l1za0.sec@gmail.com/mbox/",
+      "hash": "cba2591228872f316360b9f2899d4e8b4832683d",
+      "commitRef": "80f351925fbea427535175ec35476a25f766984f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Li Zao",
+      "date": "2026-12-19T04:47:38",
+      "summary": "在 net/sctp/sm_statefuns.c 的 sctp_sf_ootb() 中，将遍历 chunk 的循环条件由 ch_end + sizeof(*ch) < skb_tail_pointer(skb) 改为 <=，使乱序（OOTB）扫描在恰好剩下一个完整 chunk 头时继续处理，避免漏掉末尾四字节的 COOKIE ACK 或 SHUTDOWN ACK 而对端收到错误响应。该改动修正了 0ead60804b64 引入的边界判断缺陷，同时仍将小于 chunk 头长度的截断头部排除在外，不影响正常分片解析。",
+      "tags": [
+        "TCP/IP",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
       "summarySource": "ai"
     },
     {
@@ -6333,13 +6388,14 @@
       "state": "accepted",
       "submitter": "Eric Dumazet",
       "date": "2026-12-17T16:02:43",
-      "summary": "",
+      "summary": "在 tcp_v4_connect() 和 tcp_v6_connect() 中新增前置校验：若 inet_csk(sk)->unhashed_state 仍为 TCP_LISTEN，则在 tcp_set_state(sk, TCP_SYN_SENT) 前返回 -EINVAL。该机制阻止已 listen 后 shutdown(SHUT_RD) 的 socket 再执行 connect，避免无锁监听路径 tcp_v4_rcv() 观察到瞬态 SYN_SENT 后误入 tcp_rcv_synsent_state_process()，消除 tcp_send_synack() 的“wrong queue state”及并发销毁时的 WARN_ON，提升 TCP 状态机与并发处理的正确性。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "Socket"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15103058,
@@ -6869,11 +6925,14 @@
       "state": "accepted",
       "submitter": "James Clark",
       "date": "2026-12-17T11:14:55",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "stmmac_ptp.c 的 stmmac_enable() 在 XGMAC 启用外部时间戳通道时通过 stmmac_mac_irq_modify() 打开 XGMAC_TSIE，禁用时关闭，兼顾同一位上的 TX 时间戳中断。修复 PTP_EXTTS_REQUEST 后外部事件不触发中断；在 Terasic DE25-Nano 上以 GNSS PPS 测得每秒一个事件。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15102042,
@@ -7209,13 +7268,14 @@
       "state": "accepted",
       "submitter": "Odin Bjerke",
       "date": "2026-12-17T01:55:42",
-      "summary": "",
+      "summary": "BPF 自测 uprobe_multi_test.c 新增 filter_leader_exit 场景：目标线程组 leader 在 uprobe_multi attach 前退出并成为 zombie，随后另一线程命中探针，验证带 PID 过滤的程序仍能运行。该用例覆盖 leader 已死但同进程其他线程存活的语义；补丁正文未提供测试运行结果。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15100658,
@@ -7524,11 +7584,15 @@
       "state": "accepted",
       "submitter": "Ryosuke Iwahashi",
       "date": "2026-12-16T18:28:43",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "sctp_sendmsg() 对新建 SCTP association 持有引用后，发送失败时新增 base.dead 与 asocs 列表为空判断，仅在仍归当前 socket 所有、存活且未链接到 endpoint 时释放，避免并发发送者建立的隐式关联被创建者超时路径误删。IPv4 回环修复后 6/6 次保留关联，未修复时 0/6；IPv4/IPv6 VRF 在 KASAN 和 lockdep 下通过。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15098879,
@@ -7692,11 +7756,14 @@
       "state": "accepted",
       "submitter": "Yige Jiang",
       "date": "2026-12-16T16:51:44",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "XGene 驱动的 xgene_enet_gpiod_put() 在探测失败及 xgene_enet_remove() 中对有效 sfp_rdy 调用 gpiod_put()，释放 rxlos-gpios/sfp-gpios 引用。修复 unbind、模块重载或探测失败后 GPIO 仍被占用、下次 probe 返回 -EBUSY，进而丢失 SFP RX-LOS 检测的问题；正文仅提供编译测试，未做运行时验证。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15098204,

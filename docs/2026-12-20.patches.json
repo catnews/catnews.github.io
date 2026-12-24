@@ -1,12 +1,12 @@
 {
   "date": "2026-12-20",
-  "fetchedAt": "2026-12-24T07:56:45+0800",
+  "fetchedAt": "2026-12-24T19:10:31+0800",
   "totals": {
     "inReview": 101,
-    "merged": 395,
+    "merged": 397,
     "rfc": 27,
-    "aiSummaries": 469,
-    "excerpts": 27
+    "aiSummaries": 475,
+    "excerpts": 23
   },
   "inReview": [
     {
@@ -453,7 +453,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Junlin Li",
       "date": "2026-12-20T09:34:48",
       "summary": "drivers/net/ethernet/intel/libie/fwlog.c：在 libie_fwlog_init() 的三条失败路径（libie_aq_fwlog_get 失败、ring.rings 分配失败、libie_fwlog_alloc_ring_buffs 失败）均清零 fwlog->supported；缓冲区分配失败时在 kfree() 后把 fwlog->ring.rings 置 NULL、fwlog->ring.size 置 0，避免 libie_fwlog_deinit() 二次释放悬挂指针并对未初始化实例下发固件 teardown 命令；libie_get_fwlog_data() 在 rings 为 NULL 或 size 为 0 时提前返回，避免越界索引环缓冲区。Fixes 9d3535e71985。",
@@ -502,7 +502,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Ziheng Wei",
       "date": "2026-12-20T08:46:49",
       "summary": "drivers/net/ethernet/intel/e1000e：在 e1000_diag_test() 离线自测路径中检查 e1000e_open() 返回值，失败时打印错误、置 ETH_TEST_FL_FAILED、在 FLAG_HAS_AMT 时调用 e1000e_release_hw_control()，并在 dev_ethtool() 已持有 RTNL 锁的前提下调用 netif_close()（而非 dev_close()）以清除 IFF_UP 与 netif_running()；新增 __E1000_OPEN 状态位在 e1000e_open() 末尾置位、e1000e_close() 起始处清零。避免后续 e1000e_close()/e1000e_down() 二次释放 IRQ、NAPI、PM QoS 并对已释放的 buffer_info 执行清理，导致 napi_synchronize() 挂死与 use-after-free。",
@@ -1372,6 +1372,29 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15112597,
+      "title": "[v2] rxrpc: Fix lost wakeups when recvmsg() contends on call->user_mutex",
+      "url": "https://lore.kernel.org/r/20261220052927.394-1-cod2643377464@163.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220052927.394-1-cod2643377464@163.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220052927.394-1-cod2643377464@163.com/mbox/",
+      "hash": "25981b97baef25f4d3b68c44ac09591de4656d0e",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Yi Lu",
+      "date": "2026-12-20T05:29:27",
+      "summary": "From: Yi Lu <amatri@whu.edu.cn> In rxrpc_recvmsg(), a non-MSG_PEEK reader first unlinks the front call from rx->recvmsg_q under rx->recvmsg_lock and only afterwards attempts to acquire call->user_mutex. If call->user_mutex is contended (for instance by a concurrent sendmsg()) and MSG_DONTWAIT is set or mutex_lock_interruptible() is interrupted by a signal, execution jumps to error_requeue_call wit…",
+      "tags": [
+        "Socket"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15112572,
       "title": "[net-next,v3] net: dsa: mv88e6xxx: size ATU snapshot buffer and region by num_macs",
       "url": "https://lore.kernel.org/r/CA+TLk-4gFjSZEWAb9qhrpc9G=eio+-io-CD+PCgdzU3AHe=k3Q@mail.gmail.com",
@@ -1847,7 +1870,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Naman Gulati",
       "date": "2026-12-20T00:23:49",
       "summary": "veth 将 veth_gro_requested() 改为依据 dev->features 的 NETIF_F_GRO 判断真实启用状态，不再使用可能残留于 wanted_features 的请求位。这样可避免 veth_close() 对从未启用的 NAPI 执行 napi_disable()，防止 NAPI_STATE_SCHED、NAPI_STATE_NPSVC 导致持 rtnl_lock 和 netdev_lock 无限等待，也避免 XDP 路径发布未初始化或失效的 rq->napi。",
@@ -2173,31 +2196,6 @@
       ],
       "relevance": "high",
       "readingTime": 4,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15111911,
-      "title": "[net] sctp: clear stale outbound stream state on shrink",
-      "url": "https://lore.kernel.org/r/20261219191600.90451-1-xy@heapracer.io",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219191600.90451-1-xy@heapracer.io/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219191600.90451-1-xy@heapracer.io/mbox/",
-      "hash": "c46992c4ab251fa78dfa4a31a5c7ebc3664df889",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Xin Yi Hsu",
-      "date": "2026-12-19T19:16:00",
-      "summary": "sctp_stream_outq_migrate() 收缩输出流时，将被移除的 sctp_stream_out 槽位清零，并清空指向已删除流的 stream->out_curr；避免旧 SCTP_STREAM_OPEN、mid/mid_uo 序号在后续 ADD_OUT_STREAMS 后被误认为已确认，同时防止 FCFS、RR、PRIO、FC、WFQ 出队时解引用失效 ext。",
-      "tags": [
-        "TCP/IP",
-        "包处理",
-        "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 3,
       "summarySource": "ai"
     },
     {
@@ -3058,6 +3056,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15111911,
+      "title": "[net] sctp: clear stale outbound stream state on shrink",
+      "url": "https://lore.kernel.org/r/20261219191600.90451-1-xy@heapracer.io",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219191600.90451-1-xy@heapracer.io/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219191600.90451-1-xy@heapracer.io/mbox/",
+      "hash": "c46992c4ab251fa78dfa4a31a5c7ebc3664df889",
+      "commitRef": "4fce10a18a46651e1994b112e8fb44038d1c02b3",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Xin Yi Hsu",
+      "date": "2026-12-19T19:16:00",
+      "summary": "sctp_stream_outq_migrate() 收缩输出流时，将被移除的 sctp_stream_out 槽位清零，并清空指向已删除流的 stream->out_curr；避免旧 SCTP_STREAM_OPEN、mid/mid_uo 序号在后续 ADD_OUT_STREAMS 后被误认为已确认，同时防止 FCFS、RR、PRIO、FC、WFQ 出队时解引用失效 ext。",
+      "tags": [
+        "TCP/IP",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15111863,
       "title": "[net] ethtool: rss: don't pass an indirection table when its size is 0",
       "url": "https://lore.kernel.org/r/179770262673.4150581.7324228060533641863@gmail.com",
@@ -3154,6 +3177,30 @@
       ],
       "relevance": "medium",
       "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15110877,
+      "title": "sctp: include the last complete chunk header in OOTB scan",
+      "url": "https://lore.kernel.org/r/20261219044738.3926117-1-l1za0.sec@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219044738.3926117-1-l1za0.sec@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219044738.3926117-1-l1za0.sec@gmail.com/mbox/",
+      "hash": "cba2591228872f316360b9f2899d4e8b4832683d",
+      "commitRef": "80f351925fbea427535175ec35476a25f766984f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Li Zao",
+      "date": "2026-12-19T04:47:38",
+      "summary": "在 net/sctp/sm_statefuns.c 的 sctp_sf_ootb() 中，将遍历 chunk 的循环条件由 ch_end + sizeof(*ch) < skb_tail_pointer(skb) 改为 <=，使乱序（OOTB）扫描在恰好剩下一个完整 chunk 头时继续处理，避免漏掉末尾四字节的 COOKIE ACK 或 SHUTDOWN ACK 而对端收到错误响应。该改动修正了 0ead60804b64 引入的边界判断缺陷，同时仍将小于 chunk 头长度的截断头部排除在外，不影响正常分片解析。",
+      "tags": [
+        "TCP/IP",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
       "summarySource": "ai"
     },
     {
@@ -5617,13 +5664,14 @@
       "state": "accepted",
       "submitter": "Eric Dumazet",
       "date": "2026-12-17T16:02:43",
-      "summary": "After listen() + shutdown(SHUT_RD), a listener is moved to TCP_CLOSE and unhashed; inet_unhash() records inet_csk(sk)->unhashed_state = TCP_LISTEN. A subsequent connect() then enters tcp_v4_connect() / tcp_v6_connect(), which set TCP_SYN_SENT *before* calling inet_hash_connect(): tcp_set_state(sk, TCP_SYN_SENT); err = inet_hash_connect(tcp_death_row, sk); if (err) goto failure;\t\t/* -> TCP_CLOSE */…",
+      "summary": "在 tcp_v4_connect() 和 tcp_v6_connect() 中新增前置校验：若 inet_csk(sk)->unhashed_state 仍为 TCP_LISTEN，则在 tcp_set_state(sk, TCP_SYN_SENT) 前返回 -EINVAL。该机制阻止已 listen 后 shutdown(SHUT_RD) 的 socket 再执行 connect，避免无锁监听路径 tcp_v4_rcv() 观察到瞬态 SYN_SENT 后误入 tcp_rcv_synsent_state_process()，消除 tcp_send_synack() 的“wrong queue state”及并发销毁时的 WARN_ON，提升 TCP 状态机与并发处理的正确性。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "Socket"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15103058,
@@ -6153,11 +6201,14 @@
       "state": "accepted",
       "submitter": "James Clark",
       "date": "2026-12-17T11:14:55",
-      "summary": "On an XGMAC core, external timestamp events are not delivered after being enabled with the PTP_EXTTS_REQUEST ioctl. This was found while testing external timestamps on a Terasic DE25-Nano (Agilex 5), and independently by Zxyan Zhu on another DWXGMAC2 board. This is because the timestamp interrupt is never enabled: XGMAC_INT_DEFAULT_EN does not include XGMAC_TSIE. Enable the timestamp interrupt whi…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "stmmac_ptp.c 的 stmmac_enable() 在 XGMAC 启用外部时间戳通道时通过 stmmac_mac_irq_modify() 打开 XGMAC_TSIE，禁用时关闭，兼顾同一位上的 TX 时间戳中断。修复 PTP_EXTTS_REQUEST 后外部事件不触发中断；在 Terasic DE25-Nano 上以 GNSS PPS 测得每秒一个事件。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15102042,
@@ -6493,13 +6544,14 @@
       "state": "accepted",
       "submitter": "Odin Bjerke",
       "date": "2026-12-17T01:55:42",
-      "summary": "Add filter_leader_exit: the target's thread group leader exits before the attach, and another thread hits the probe. The program must run. Signed-off-by: Odin Bjerke <od.bjerke@gmail.com> ---",
+      "summary": "BPF 自测 uprobe_multi_test.c 新增 filter_leader_exit 场景：目标线程组 leader 在 uprobe_multi attach 前退出并成为 zombie，随后另一线程命中探针，验证带 PID 过滤的程序仍能运行。该用例覆盖 leader 已死但同进程其他线程存活的语义；补丁正文未提供测试运行结果。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15100658,
@@ -6808,13 +6860,15 @@
       "state": "accepted",
       "submitter": "Ryosuke Iwahashi",
       "date": "2026-12-16T18:28:43",
-      "summary": "An addressed send can create an implicit association and then drop the socket lock in sctp_wait_for_sndbuf(). Another sender can find the association through the transport hash and establish it. If the creating send times out, sctp_sendmsg() frees the association and the other sender loses its connection. Holding a reference keeps the object allocated but does not prevent this teardown. Check whet…",
+      "summary": "sctp_sendmsg() 对新建 SCTP association 持有引用后，发送失败时新增 base.dead 与 asocs 列表为空判断，仅在仍归当前 socket 所有、存活且未链接到 endpoint 时释放，避免并发发送者建立的隐式关联被创建者超时路径误删。IPv4 回环修复后 6/6 次保留关联，未修复时 0/6；IPv4/IPv6 VRF 在 KASAN 和 lockdep 下通过。",
       "tags": [
-        "Socket"
+        "TCP/IP",
+        "Socket",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15098879,
@@ -6978,11 +7032,14 @@
       "state": "accepted",
       "submitter": "Yige Jiang",
       "date": "2026-12-16T16:51:44",
-      "summary": "On XGMII ports with rxlos-gpios or sfp-gpios, xgene_enet_gpiod_get() and the link work's xgene_enet_gpio_lookup() request the line with gpiod_get(), but neither xgene_enet_remove() nor the probe error path ever calls gpiod_put(). After an unbind, a module reload or a probe failure past that point, the line stays requested and keeps a reference on its gpio_device and on the GPIO provider module. Th…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "XGene 驱动的 xgene_enet_gpiod_put() 在探测失败及 xgene_enet_remove() 中对有效 sfp_rdy 调用 gpiod_put()，释放 rxlos-gpios/sfp-gpios 引用。修复 unbind、模块重载或探测失败后 GPIO 仍被占用、下次 probe 返回 -EBUSY，进而丢失 SFP RX-LOS 检测的问题；正文仅提供编译测试，未做运行时验证。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15098204,
@@ -11038,7 +11095,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Tung Quang Nguyen",
+      "submitter": "Tung Nguyen",
       "date": "2026-12-15T07:23:08",
       "summary": "net/tipc/node.c 的 tipc_node_xmit() 在 tipc_link_xmit() 返回 -ENOBUFS 时，新增对 xmitq 的非空检查，并通过 __skb_queue_purge() 释放其中的 sk_buff。此前原始 list 与 xmitq 均未回收，导致内核内存泄漏；修复后发送失败路径可正确释放克隆包。正文未提供测试数据或性能基准。",
       "tags": [
@@ -11235,7 +11292,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Tung Quang Nguyen",
+      "submitter": "Tung Nguyen",
       "date": "2026-12-15T04:07:58",
       "summary": "net/tipc/name_table.c 的 tipc_service_delete() 在释放自节点的 TIPC_NODE_STATE publication 前，依据 p->sr、p->key 与 p->sk 条件识别目标，并在 nt->cluster_scope_lock 写锁保护下执行 list_del(&p->binding_node)，随后再调用 kfree_rcu(p)。该清理避免网络命名空间销毁时 cluster_scope 链表残留已释放 publication 的悬空节点，降低链表遍历访问无效内存及列表损坏风险。",
       "tags": [
