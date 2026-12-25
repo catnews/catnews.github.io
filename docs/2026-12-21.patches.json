@@ -1,12 +1,12 @@
 {
   "date": "2026-12-21",
-  "fetchedAt": "2026-12-25T07:53:57+0800",
+  "fetchedAt": "2026-12-25T19:19:54+0800",
   "totals": {
     "inReview": 134,
     "merged": 297,
     "rfc": 10,
-    "aiSummaries": 407,
-    "excerpts": 24
+    "aiSummaries": 410,
+    "excerpts": 21
   },
   "inReview": [
     {
@@ -511,7 +511,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Dickson Wu",
       "date": "2026-12-21T11:11:03",
       "summary": "From: Dickson Wu <dickson.wu@certik.com> MSG_PEEK can retain decrypted records after TLS frees their ciphertext skbs. The plaintext then escapes socket receive accounting and its memory cgroup, so repeated peeks can reopen TCP's window while memory grows. Charge retained skbs and limit ordinary charges to sk_rcvbuf. Permit one forced charge for a record already decrypted, and retry accounting for…",
@@ -820,13 +820,15 @@
       "state": "new",
       "submitter": "Tariq Toukan",
       "date": "2026-12-21T09:43:59",
-      "summary": "From: Dragos Tatulea <dtatulea@nvidia.com> During profile changes, priv->channels.params gets cleared while the netdev feature masks survive. Feature updates cannot restore missing configuration because the corresponding feature bits have not changed. This loses LRO and RXFCS configuration and enables C-tag stripping even when the user disabled it. Hardware GRO configuration is also lost when a fa…",
+      "summary": "mlx5e新增 mlx5e_sync_features_with_params()，依据 mlx5e_priv 的 channels.params 校正 netdev->features 中的 LRO、硬件 GRO、RXFCS 与 C-tag 剥离位，使 mlx5e_update_features() 重新下发配置。配置档切换曾清空参数却保留功能位，导致 ethtool 显示 LRO 开启但 rx_lro_packets 始终为 0、RXFCS和硬件 GRO 配置丢失及 C-tag 剥离误启用；同步后恢复卸载配置与正确性。",
       "tags": [
-        "驱动"
+        "驱动",
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15115579,
@@ -1811,13 +1813,15 @@
       "state": "superseded",
       "submitter": "Qiliang Yuan",
       "date": "2026-12-21T02:04:49",
-      "summary": "vhost_net_release() waits for an RCU grace period after putting the sockets, so that vhost_zerocopy_complete() is done touching the virtqueue before it is freed. Since vhost_dev_cleanup() is called with sync set, it waits for a grace period of its own before freeing the workers, and that one already comes after vhost_net_flush() saw every zerocopy callback drop its ubufs reference. Closing a vhost…",
+      "summary": "drivers/vhost/net.c 的 vhost_net_release() 移除末尾 synchronize_rcu()，复用 vhost_dev_cleanup(&n->dev, true) 内已有的 RCU grace period；vhost_net_flush() 释放 ubuf 引用后，零拷贝回调已在该宽限期退出，避免重复等待。32-vCPU 环境中，单 fd close 约减少 33.8%～33.9%，8 个 tap fd 的中位耗时由 100.73 ms 降至 56.65 ms，降低 43.8%。",
       "tags": [
-        "虚拟化"
+        "虚拟化",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15114348,
@@ -1981,11 +1985,15 @@
       "state": "new",
       "submitter": "Austin Schuh",
       "date": "2026-12-21T00:15:49",
-      "summary": "Add cases to sctp_ifwdtsn with a PR-SCTP message whose lifetime runs out after its first fragments were sent and acked, while the rest are still queued behind the congestion window.  The sender drops the rest without sending them, so it has to skip the message with a FORWARD TSN; otherwise the receiver keeps the fragments it has and waits for the rest forever, and the next message on the stream is…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 tools/testing/selftests/net/sctp_ifwdtsn.c 新增 unsent_tail 等测试：当 PR-SCTP 消息的首部分片已发送并确认、其余因拥塞窗口仍排队时，发送端丢弃剩余数据并发送 FORWARD TSN，避免接收端永久等待分片而阻塞流上后续消息。覆盖 I-DATA、DATA、4.5 MB 消息超出接收端 TSN map、优先级剪枝及 FORWARD TSN 丢失，并校验 SCTP_SEND_FAILED 与 SCTP_GET_ASSOC_STATS 对已发送和未发送分片的统计。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
+        "包处理"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15114335,

@@ -1,12 +1,12 @@
 {
   "date": "2026-12-24",
-  "fetchedAt": "2026-12-25T07:53:57+0800",
+  "fetchedAt": "2026-12-25T19:19:54+0800",
   "totals": {
     "inReview": 124,
     "merged": 54,
     "rfc": 2,
-    "aiSummaries": 120,
-    "excerpts": 58
+    "aiSummaries": 131,
+    "excerpts": 47
   },
   "inReview": [
     {
@@ -46,7 +46,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Mingshu Liu",
       "date": "2026-12-24T15:44:17",
       "summary": "drivers/net/virtio_net.c 的 virtnet_config_changed_work() 在处理 VIRTIO_NET_S_ANNOUNCE 前新增 VIRTIO_NET_F_GUEST_ANNOUNCE 特性检查，只有设备协商该特性时才调用 netdev_notify_peers() 发送免费报文，并经 virtnet_ack_link_announce() 回复确认。否则会进入 virtnet_send_command()，在缺少 CTRL_VQ 时触发 BUG_ON，使 events 工作队列 oops，恶意设备可造成拒绝服务；该校验消除了崩溃路径。",
@@ -286,14 +286,15 @@
       "state": "new",
       "submitter": "pikaball",
       "date": "2026-12-24T13:33:48",
-      "summary": "Add two tdc regression tests (7e31 and 7e32) to qfq.json covering synchronous reentrant qfq_qlen_notify() triggered when a child qdisc (netem delay feeding a zero-limit pfifo) drops its last packet during qfq_peek_skb(): - 7e31: one remaining active aggregate (triggers NULL pointer dereference in qfq_dequeue() on unpatched kernels). - 7e32: multiple remaining active aggregates (strands an unlinked…",
+      "summary": "在tc-testing的qfq.json新增tdc用例7e31、7e32，构造netem延迟队列向零限额pfifo投递并在qfq_peek_skb()丢弃末包时同步重入qfq_qlen_notify()的场景，分别保留一个和多个活动聚合。前者校验qfq_dequeue()的空指针崩溃，后者校验qfq_deactivate_agg()因聚合失联引发的LIST_POISON2 GPF。QEMU中启用KASAN与CONFIG_DEBUG_NET验证：相关修复前可复现崩溃，修复后均通过。",
       "tags": [
         "包处理",
+        "Linux内核网络",
         "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15124593,
@@ -334,13 +335,15 @@
       "state": "new",
       "submitter": "bcoles",
       "date": "2026-12-24T13:15:46",
-      "summary": "From: Brendan Coles <bcoles@gmail.com> nf_tables_fill_set_info() reports a set's backend by formatting the backend's ops pointer with %ps. That pointer addresses a const global in .rodata, and kallsyms holds no non-text symbols unless CONFIG_KALLSYMS_ALL is set, so the lookup fails and %ps falls back to printing the raw address. NFTA_SET_TYPE then carries a kernel virtual address instead of a back…",
+      "summary": "net/netfilter/nf_tables_api.c 的 nf_tables_fill_set_info() 原先用 %ps 格式化 nft_set_type.ops 并写入 NFTA_SET_TYPE，符号无法解析时会暴露内核地址。修改检查结果是否以“0x”开头，仅在解析出符号名时调用 nla_put_string()，否则省略属性，防止无特权用户通过用户命名空间及 nfnetlink_rcv() 获取内核映像基址，同时保持用户态兼容性。",
       "tags": [
-        "Netfilter"
+        "Netfilter",
+        "Linux内核网络",
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15124503,
@@ -522,14 +525,15 @@
       "state": "changes-requested",
       "submitter": "Yue Haibing",
       "date": "2026-12-24T12:37:55",
-      "summary": "esp6_xmit() calls esp6_output_head() before initializing esp.esph. With x->encap set, esp6_output_head() -> esp6_output_encap() writes the UDP/TCP header through uninitialized esp->esph; the non-encap cow path also reads esp->esph.  Later esp6_xmit() overwrote esp.esph with ip_esp_hdr(skb), discarding the pointer advanced by esp6_output_head(). Initialize esp.esph before esp6_output_head() and kee…",
+      "summary": "在 net/ipv6/esp6_offload.c 的 esp6_xmit() 中，先以 ip_esp_hdr(skb) 初始化 esp.esph，再调用 esp6_output_head()，并保留其推进后的指针，避免后续重新赋值覆盖。修复 ESP IPv6 加密卸载封装及非封装复制路径使用未初始化 esph、写入 UDP/TCP 头时触发 NULL 指针解引用的问题，消除 XFRM 设备发送路径崩溃。",
       "tags": [
         "TCP/IP",
+        "驱动",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15124445,
@@ -544,7 +548,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "wangsinggg@126.com",
+      "submitter": "wangsong",
       "date": "2026-12-24T12:33:06",
       "summary": "在 drivers/net/virtio_net.c 的 virtnet_find_vqs() 中，移除按 total_vqs 分配的 bool *ctx 数组，改用栈变量 use_ctx（由 vi->mergeable_rx_bufs 或 !vi->big_packets 决定），并据此设置 vqs_info[rxq2vq(i)].ctx。这样删除无逐项用途的内存分配、-ENOMEM 分支及 err_ctx 标签，减少队列初始化时的内存操作和失败路径；RX 队列上下文标记语义保持不变，补丁声明无功能性变化。",
       "tags": [
@@ -595,15 +599,15 @@
       "state": "new",
       "submitter": "Zong Cao",
       "date": "2026-12-24T11:36:36",
-      "summary": "In key_extract(), double-tagged (QinQ) packets intentionally keep skb->protocol set to the inner VLAN TPID (key->eth.cvlan.tpid) to satisfy skb_vlan_pop(), while storing the parsed inner L3 EtherType in key->eth.type and advancing skb->network_header to the IP header. Unlike ovs_fragment() and conntrack, execute_dec_ttl() dispatches on skb->protocol == htons(ETH_P_IPV6) / htons(ETH_P_IP) instead o…",
+      "summary": "Open vSwitch 的 execute_dec_ttl() 改按 key->eth.type 识别 IPv4/IPv6，不再依赖会因 VLAN、MPLS/NSH 操作失真的 skb->protocol；do_execute_actions() 对无效流键先调用 ovs_flow_key_update()。修复 QinQ、push_vlan、pop_mpls/pop_nsh 后 TTL/跳限未递减及 ttl<=1 异常动作未触发的问题；测试中原值 64 可正确降至 63。",
       "tags": [
-        "TCP/IP",
-        "Netfilter",
-        "网桥"
+        "包处理",
+        "路由",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15124332,
@@ -1313,13 +1317,15 @@
       "state": "new",
       "submitter": "Zhiqi Zhang",
       "date": "2026-12-24T07:29:11",
-      "summary": "cbs_dev_notifier() stops at the first CBS instance attached to the notified device. Since new instances are added at the head of cbs_list, only the most recently created instance refreshes its port_rate on NETDEV_UP or NETDEV_CHANGE. Older instances continue to calculate credits and packet transmission times using the previous link speed. The CBS instance list is updated by cbs_init() and cbs_dest…",
+      "summary": "net/sched/sch_cbs.c 移除 cbs_list_lock，改由 RTNL 保护 cbs_list；cbs_dev_notifier() 遍历同一 net_device 的全部 CBS 实例并更新端口速率。新增 cbs_get_port_rate() 复用一次链路速率查询，cbs_set_port_rate() 写入 atomic64 port_rate，避免设备 UP 或链路变化后旧实例仍按旧速率计算信用和发送时间。",
       "tags": [
-        "包处理"
+        "包处理",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15123866,
@@ -1518,7 +1524,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "qipeng ding",
+      "submitter": "Qipeng Ding",
       "date": "2026-12-24T06:49:52",
       "summary": "arp_test_gratuitous() and ndisc_test_untracked_advertisements() print [FAIL] when their verifier rejects a result. Neither records the failure in EXIT_STATUS. Both functions then clean up and return success, so the script may return zero despite failed tests. The kselftest runner consequently reports the script as passing. Set EXIT_STATUS to ksft_fail on either failure path and return the aggregat…",
       "tags": [],
@@ -1584,7 +1590,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Shawn Guo",
       "date": "2026-12-24T05:17:15",
       "summary": "Commit 184ee52965c3 (\"net: phy: aquantia: add get_features() for AQR113C\") gave AQR113C a fixed list of link modes, saying that the PHY misreports its speeds in the PMA extended abilities registers. It doesn't. The PHY in question was described in DT without \"ethernet-phy-ieee802.3-c45\", so it was created as a Clause 22 PHY and phy_probe() read its abilities from BMSR/ESTATUS, which only show 100M…",
@@ -1608,13 +1614,15 @@
       "state": "new",
       "submitter": "Eric Biggers",
       "date": "2026-12-24T03:00:47",
-      "summary": "gso_test_func() passes misaligned frag_size values to build_skb(), which places the skb_shared_info at a misaligned address.  This causes a crash in frag_list_non_uniform_sg on ppc64le due to a misaligned access fault when executing atomic_inc(&skb_shinfo(skb)->dataref). Fix this by using SKB_HEAD_ALIGN() to compute the aligned frag_size needed for the data and struct skb_shared_info. The two misa…",
+      "summary": "修改 net/core/net_test.c 的 gso_test_func()，移除未对齐的 shinfo_size 计算，将两处 build_skb() 缓冲区长度改为 SKB_HEAD_ALIGN() 对齐后的 sizeof(hdr)+linear_len 与 frag_size，确保 struct skb_shared_info 位于正确对齐地址。该修复避免 ppc64le 上 frag_list_non_uniform_sg() 执行 atomic_inc(&skb_shinfo(skb)->dataref) 时因未对齐访问触发崩溃，提升 skb_segment KUnit 测试的跨架构正确性。",
       "tags": [
-        "包处理"
+        "Linux内核网络",
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15123479,
@@ -1749,14 +1757,15 @@
       "state": "new",
       "submitter": "Zizhen Liu",
       "date": "2026-12-24T01:15:40",
-      "summary": "Updates to sk->sk_flags via sock_set_flag() / sock_reset_flag() use non-atomic __set_bit() / __clear_bit() operations and must be serialized under lock_sock(sk). Currently, ipv6_setsockopt() dispatches ip6_mroute_setsockopt(MRT6_INIT) before acquiring lock_sock(sk), and ip6mr_sk_init() calls sock_set_flag(sk, SOCK_RCU_FREE) under rtnl_lock() and mrt_lock without holding lock_sock(sk). Although raw…",
+      "summary": "ip6mr_sk_init() 从 net/ipv6/ip6mr.c 移除对 sk->sk_flags 的 sock_set_flag(sk, SOCK_RCU_FREE)，该位已由 raw_hash_sk() 在套接字创建时设置。未持 lock_sock(sk) 的非原子位操作会与 ipv6_setsockopt() 的 SO_TIMESTAMPNS 等并发更新竞争；删除后可防止时间戳标志丢失及 netstamp_needed_key 失衡。QEMU v7.4-rc6 验证：修复前 8 次内复现，修复后 16,384 次均无丢失。",
       "tags": [
-        "TCP/IP",
-        "Socket"
+        "路由",
+        "Socket",
+        "TCP/IP"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15123315,
@@ -1823,13 +1832,15 @@
       "state": "new",
       "submitter": "Joshua Washington",
       "date": "2026-12-24T00:19:15",
-      "summary": "From: Eugene Lee <eugenehlee@google.com> User XPS settings are lost when the GVE driver performs a soft reset because gve_tx_add_to_block() overwrites them with default mappings on every queue setup. In addition, default XPS mappings currently assign TX queues starting from CPU 0 regardless of NUMA node, so on multi-NUMA systems where the device is not on node 0, default TX queues end up mapped to…",
+      "summary": "在 gve_priv 中新增 num_xps_queues 跟踪 XPS 配置，移除 gve_tx_add_to_block() 建队列时覆盖用户映射的行为；探测阶段及 gve_queues_start() 调用 gve_set_xps_mappings()，通过 gve_get_numa_cpu() 与 __netif_set_xps_queue() 按本地 NUMA 节点映射 TX 队列和 IRQ CPU。软复位或调整队列数时可保留自定义 XPS，并维持缓存局部性；本地 CPU 不足时回退至 skb_tx_hash()。",
       "tags": [
-        "驱动"
+        "驱动",
+        "虚拟化",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15123305,
@@ -2186,14 +2197,15 @@
       "state": "new",
       "submitter": "Weidong Wang",
       "date": "2026-12-23T18:15:30",
-      "summary": "From: Weidong Wang <weidongw@illinois.edu> hns3_set_l4_csum_length() pads short frames with skb_put_padto(), which frees the skb on failure. The error is returned up to hns3_nic_net_xmit(), which frees the skb again. Use __skb_put_padto() with free_on_error set to false. Found by a static analysis tool. Fixes: d18e81183b1c (\"net: hns3: pad the short tunnel frame before sending to hardware\") Signed…",
+      "summary": "hns3_set_l4_csum_length() 在 UDP 隧道短帧补齐时，将 skb_put_padto() 替换为 __skb_put_padto(skb, HNS3_MIN_TUN_PKT_LEN, false)，禁止失败时自动释放 skb，随后由 hns3_nic_net_xmit() 统一释放，避免二次释放及潜在 use-after-free。x86_64 allmodconfig、W=1 编译无新增警告，checkpatch.pl --strict 检查无错误或警告。",
       "tags": [
         "驱动",
-        "包处理"
+        "包处理",
+        "TCP/IP"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15123088,
@@ -2422,13 +2434,14 @@
       "state": "new",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-23T17:03:23",
-      "summary": "From: Alexei Starovoitov <ast@kernel.org> sub_caps_kfunc fails: kfunc 'scx_bpf_reenqueue_local___v2___compat' is referenced but wasn't resolved Expected -EACCES loading fail_reenq_local, got -22 libbpf now selects a kfunc variant by prototype and no longer resolves foo___v2___compat to foo___v2. The wrappers in compat.bpf.h were updated to try the ___v2 name first, but this test calls the kfunc di…",
+      "summary": "改动位于 sched_ext 的 selftest，修正 fail_reenq_local_cb 对 scx_bpf_reenqueue_local kfunc 的调用：移除旧的 ___v2___compat 兼容变体名称，改用 libbpf 按原型解析的 ___v2 名称。原先因兼容变体无法解析，预期返回 -EACCES 的加载失败实际得到 -22；改动用于适配 kfunc 变体解析规则。内容属于调度器扩展测试，未涉及 TCP/IP、网卡驱动或网络数据路径。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15122939,
@@ -2871,11 +2884,15 @@
       "state": "new",
       "submitter": "Josua Mayer",
       "date": "2026-12-23T16:41:44",
-      "summary": "The \"endpoint changed\" IRQ handler connects and disconnects the MAC without regard to the state of the netdev. dpaa2_mac_start() and dpaa2_mac_stop() are only called from the open and stop callbacks. When the MAC is disconnected while the netdev is up, phylink_destroy() frees a phylink that was never stopped, with its link poll timer still armed, and the SerDes phy is never powered off. A MAC conn…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 dpaa2-eth 驱动中，dpaa2_eth_connect_mac() 与 disconnect_mac() 在 RTNL 锁下更新 priv->mac，并按 netif_running() 调用 dpaa2_mac_start()/stop()；open 路径先以 netif_tx_start_all_queues() 恢复 TX 队列。修复运行时 MAC 热插拔未正确启停、phylink 定时器残留、SerDes 未断电及载波与发送异常，并避免与 ndo_open()/ndo_stop() 竞态。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15122875,

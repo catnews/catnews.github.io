@@ -1,12 +1,12 @@
 {
   "date": "2026-12-23",
-  "fetchedAt": "2026-12-25T07:53:57+0800",
+  "fetchedAt": "2026-12-25T19:19:54+0800",
   "totals": {
     "inReview": 222,
     "merged": 132,
     "rfc": 40,
-    "aiSummaries": 321,
-    "excerpts": 33
+    "aiSummaries": 325,
+    "excerpts": 29
   },
   "inReview": [
     {
@@ -1049,14 +1049,15 @@
       "state": "superseded",
       "submitter": "James Sawyer",
       "date": "2026-12-23T11:14:19",
-      "summary": "From: James Sawyer <james@jamessawyer.co.uk> ip_vs_lblc_hashkey() and ip_vs_lblcr_hashkey() pick the cache bucket with hash_32() of the packet's destination address. hash_32() has no key, and an IPv6 address is first folded by XOR-ing its four words, so anyone who can send traffic through a fwmark LBLC/LBLCR service can choose destinations that all land in one of the 1024 buckets. Commit 2a3c3de66…",
+      "summary": "IPVS 的 LBLC/LBLCR 缓存将 ip_vs_lblc_hashkey() 与 ip_vs_lblcr_hashkey() 从无密钥的 hash_32() 改为使用 ip_vs_lblc_table/ip_vs_lblcr_table 内 siphash_key_t 的 keyed siphash，并按该哈希值选择 1024 个 bucket，避免攻击者通过特定目的地址把流量集中到单一 bucket。缓存容量仍受 max_size * 3/2 = 24576 条限制，但未缓存报文在 RCU 查找和 svc->sched_lock 下创建时不再重复遭遇严重冲突，从而改善负载均衡调度延迟与抗哈希碰撞能力；测试中单 bucket 的调度耗时由约 970/1028 微秒降至 5.4/6.6 微秒。",
       "tags": [
-        "TCP/IP",
-        "包处理"
+        "Netfilter",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15122146,
@@ -1215,7 +1216,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Hanyang Zhou",
       "date": "2026-12-23T10:34:00",
       "summary": "cxgb4_ethtool.c 的 get_rxnfc() 将 ETHTOOL_GRXCLSRLALL 遍历限制在 adap->ethtool_filters->nentries 内，跳过 -ENOENT 空槽并传播其余错误；同时检查 CXGB4_FULL_INIT_DONE 和 ethtool_filters 空指针，分别返回 -EAGAIN、-EOPNOTSUPP，缓冲区不足返回 -EMSGSIZE。修复了越界遍历在持有 RTNL 时卡死内核，以及初始化失败后 NULL 解引用引发 oops。",
@@ -1756,7 +1757,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Shawn Shao",
       "date": "2026-12-23T07:04:11",
       "summary": "net/core/net_test.c 新增 skb_checksum_setup() 的 IPv6 KUnit 覆盖，通过构造 IPv6、8 字节扩展头链及 UDP skb，验证扩展头数量恰达限制时成功、超出一个时返回 -EPROTO，并确认非线性长链无需遍历整个报文即被拒绝；UML net_core KUnit 共 22 项测试全部通过。",
@@ -1780,7 +1781,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Shawn Shao",
       "date": "2026-12-23T07:03:57",
       "summary": "skb_checksum_setup_ipv6() 新增 exthdr_cnt，将扩展头遍历限制在 IP6_MAX_EXT_HDRS_CNT，超限后沿既有路径返回 -EPROTO，避免 Xen netback 处理来宾 TX 校验和请求时对长非线性扩展头链反复执行 pull-tail。x86_64 bzImage 构建及 UML 精确边界、超限和非线性用例均通过。",
@@ -1805,7 +1806,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Shawn Shao",
       "date": "2026-12-23T07:02:52",
       "summary": "Open vSwitch 新增 CONFIG_OPENVSWITCH_KUNIT_TEST 和 flow_test.o，通过 ovs_flow_key_update() 手工构造 IPv6 报文，验证扩展头链恰达 IP6_MAX_EXT_HDRS_CNT 时可接受，多一个扩展头时返回 -E2BIG，且不会暴露不完整的 ipv6.exthdrs 流键；UML openvswitch-flow 的 1 项 KUnit 测试通过。",
@@ -1830,7 +1831,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Shawn Shao",
       "date": "2026-12-23T07:02:40",
       "summary": "OVS 的 get_ipv6_ext_hdrs() 增加扩展头计数并在超过 IP6_MAX_EXT_HDRS_CNT 时向调用方报告错误，使 IPv6 流键提取返回 -E2BIG，而非保留缺少后续扩展头的部分 ipv6.exthdrs 字段，避免流匹配或 upcall 使用不完整键。UML KUnit 验证 12 个扩展头成功、13 个返回 -E2BIG。",
@@ -2695,16 +2696,18 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Yuqi Xu",
       "date": "2026-12-23T02:18:06",
-      "summary": "From: Yuqi Xu <xuyq21@lenovo.com> A NULL pointer dereference in __dev_queue_xmit() was reported on a shared NCSI port in the field. ncsi_xmit_cmd() arms the response timer before passing nr->cmd to dev_queue_xmit(). If the timer expires first, the timeout handler can clear nr->cmd. Taking a local skb reference alone would still leave the transmit error path using a request slot that may already ha…",
+      "summary": "为修复NCSI共享端口发送时的请求槽回收竞态，`ncsi_request`用`refcount_t refs`取代`used`，`ncsi_xmit_cmd()`在`dev_queue_xmit()`期间持有请求引用；负返回值同步释放请求及暂存响应，非负返回值处理`nr->rsp`或取得定时器引用，RX仅在`timer_delete()`成功后接管。发送至响应处理期间保持RCU读锁，包与通道改为`list_del_rcu()`后`kfree_rcu()`释放；skb仅在最后put时解绑，`pending_req_num`在`ndp->lock`下更新，避免空指针、重复释放和早期响应竞态。",
       "tags": [
-        "包处理"
+        "驱动",
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15121020,
@@ -2764,7 +2767,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "superseded",
-      "submitter": "qipeng ding",
+      "submitter": "Qipeng Ding",
       "date": "2026-12-23T02:03:56",
       "summary": "修改网络自测脚本中的 arp_test_gratuitous() 与 ndisc_test_untracked_advertisements()：校验失败时将全局 EXIT_STATUS 置为 ksft_fail，并在所有用例结束后返回聚合状态，避免后续成功用例清除既有失败而使 kselftest 误报通过。离线替身覆盖八种场景，修复前失败场景均返回 0，修复后返回 1 且保留预期结果；bash -n 检查通过，未执行真实网络命名空间测试。",
       "tags": [
@@ -3718,14 +3721,15 @@
       "state": "rfc",
       "submitter": "Dave Seddon",
       "date": "2026-12-22T20:01:45",
-      "summary": "Host TCP monitors discover namespaces through processes or bind mounts, open a diagnostic socket in each, and revisit shared hash buckets on each request. A namespace kept alive only by a socket can disappear from those discovery paths. Allow a host administrator to dump one address family across namespaces on an init_net diagnostic socket. Check the opener and sender before dispatch. Include the…",
+      "summary": "扩展 inet_diag_dump_data，并给 sock_diag_handler 增加 dump_all_netns 回调，使管理员可在 init_net 上跨命名空间转储 TCP：校验打开者与发送者，共享表仅遍历一次，私有表按准入时最大 ID、net_cursor/net_partial 分批恢复，并给每条记录附加命名空间 cookie。新消息类型令旧内核拒绝请求，同时拒绝设备过滤、略去 TCP-MD5/ULP 数据；处理 tcp_sk_exit_batch 清出的 minisocket 时维持锁与命名空间引用安全。",
       "tags": [
         "TCP/IP",
-        "Socket"
+        "Socket",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15120294,
@@ -4593,13 +4597,14 @@
       "state": "new",
       "submitter": "Jiayi Zhang",
       "date": "2026-12-22T18:33:07",
-      "summary": "bearer_disable() calls tipc_mon_delete() under RTNL, which clears tn->monitors[bearer_id] and frees the monitor at once. The packet receive path uses the same pointer without RTNL: softirq                          bearer_disable() -------                          ---------------- tipc_rcv() tipc_node_write_unlock() tipc_mon_peer_up() mon = tipc_monitor() tipc_mon_delete() monitors[bearer_id] = NUL…",
+      "summary": "net/tipc 的 tipc_net.monitors[] 改为 __rcu 指针，tipc_monitor() 在 RCU 读临界区获取 monitor，RTNL 路径改用 rtnl_dereference()；tipc_mon_delete() 通过 kfree_rcu() 延迟释放，tipc_monitor 新增首个 rcu_head 成员。tipc_mon_peer_up() 等无 RTNL 访问路径补齐空指针检查，避免 UDP bearer 禁用时与 tipc_rcv() 并发触发 slab-use-after-free。",
       "tags": [
+        "Linux内核网络",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15120107,

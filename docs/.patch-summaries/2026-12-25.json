@@ -1050,5 +1050,298 @@
     "r": "high",
     "m": 1,
     "d": "2026-12-25"
+  },
+  "15124594": {
+    "s": "在tc-testing的qfq.json新增tdc用例7e31、7e32，构造netem延迟队列向零限额pfifo投递并在qfq_peek_skb()丢弃末包时同步重入qfq_qlen_notify()的场景，分别保留一个和多个活动聚合。前者校验qfq_dequeue()的空指针崩溃，后者校验qfq_deactivate_agg()因聚合失联引发的LIST_POISON2 GPF。QEMU中启用KASAN与CONFIG_DEBUG_NET验证：相关修复前可复现崩溃，修复后均通过。",
+    "t": [
+      "包处理",
+      "Linux内核网络",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-25"
+  },
+  "15124558": {
+    "s": "net/netfilter/nf_tables_api.c 的 nf_tables_fill_set_info() 原先用 %ps 格式化 nft_set_type.ops 并写入 NFTA_SET_TYPE，符号无法解析时会暴露内核地址。修改检查结果是否以“0x”开头，仅在解析出符号名时调用 nla_put_string()，否则省略属性，防止无特权用户通过用户命名空间及 nfnetlink_rcv() 获取内核映像基址，同时保持用户态兼容性。",
+    "t": [
+      "Netfilter",
+      "Linux内核网络",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-25"
+  },
+  "15124395": {
+    "s": "在 net/ipv6/esp6_offload.c 的 esp6_xmit() 中，先以 ip_esp_hdr(skb) 初始化 esp.esph，再调用 esp6_output_head()，并保留其推进后的指针，避免后续重新赋值覆盖。修复 ESP IPv6 加密卸载封装及非封装复制路径使用未初始化 esph、写入 UDP/TCP 头时触发 NULL 指针解引用的问题，消除 XFRM 设备发送路径崩溃。",
+    "t": [
+      "TCP/IP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-25"
+  },
+  "15124338": {
+    "s": "Open vSwitch 的 execute_dec_ttl() 改按 key->eth.type 识别 IPv4/IPv6，不再依赖会因 VLAN、MPLS/NSH 操作失真的 skb->protocol；do_execute_actions() 对无效流键先调用 ovs_flow_key_update()。修复 QinQ、push_vlan、pop_mpls/pop_nsh 后 TTL/跳限未递减及 ttl<=1 异常动作未触发的问题；测试中原值 64 可正确降至 63。",
+    "t": [
+      "包处理",
+      "路由",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-25"
+  },
+  "15123892": {
+    "s": "net/sched/sch_cbs.c 移除 cbs_list_lock，改由 RTNL 保护 cbs_list；cbs_dev_notifier() 遍历同一 net_device 的全部 CBS 实例并更新端口速率。新增 cbs_get_port_rate() 复用一次链路速率查询，cbs_set_port_rate() 写入 atomic64 port_rate，避免设备 UP 或链路变化后旧实例仍按旧速率计算信用和发送时间。",
+    "t": [
+      "包处理",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-25"
+  },
+  "15123502": {
+    "s": "修改 net/core/net_test.c 的 gso_test_func()，移除未对齐的 shinfo_size 计算，将两处 build_skb() 缓冲区长度改为 SKB_HEAD_ALIGN() 对齐后的 sizeof(hdr)+linear_len 与 frag_size，确保 struct skb_shared_info 位于正确对齐地址。该修复避免 ppc64le 上 frag_list_non_uniform_sg() 执行 atomic_inc(&skb_shinfo(skb)->dataref) 时因未对齐访问触发崩溃，提升 skb_segment KUnit 测试的跨架构正确性。",
+    "t": [
+      "Linux内核网络",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-25"
+  },
+  "15123341": {
+    "s": "ip6mr_sk_init() 从 net/ipv6/ip6mr.c 移除对 sk->sk_flags 的 sock_set_flag(sk, SOCK_RCU_FREE)，该位已由 raw_hash_sk() 在套接字创建时设置。未持 lock_sock(sk) 的非原子位操作会与 ipv6_setsockopt() 的 SO_TIMESTAMPNS 等并发更新竞争；删除后可防止时间戳标志丢失及 netstamp_needed_key 失衡。QEMU v7.4-rc6 验证：修复前 8 次内复现，修复后 16,384 次均无丢失。",
+    "t": [
+      "路由",
+      "Socket",
+      "TCP/IP"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-25"
+  },
+  "15123306": {
+    "s": "在 gve_priv 中新增 num_xps_queues 跟踪 XPS 配置，移除 gve_tx_add_to_block() 建队列时覆盖用户映射的行为；探测阶段及 gve_queues_start() 调用 gve_set_xps_mappings()，通过 gve_get_numa_cpu() 与 __netif_set_xps_queue() 按本地 NUMA 节点映射 TX 队列和 IRQ CPU。软复位或调整队列数时可保留自定义 XPS，并维持缓存局部性；本地 CPU 不足时回退至 skb_tx_hash()。",
+    "t": [
+      "驱动",
+      "虚拟化",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-25"
+  },
+  "15123089": {
+    "s": "hns3_set_l4_csum_length() 在 UDP 隧道短帧补齐时，将 skb_put_padto() 替换为 __skb_put_padto(skb, HNS3_MIN_TUN_PKT_LEN, false)，禁止失败时自动释放 skb，随后由 hns3_nic_net_xmit() 统一释放，避免二次释放及潜在 use-after-free。x86_64 allmodconfig、W=1 编译无新增警告，checkpatch.pl --strict 检查无错误或警告。",
+    "t": [
+      "驱动",
+      "包处理",
+      "TCP/IP"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-25"
+  },
+  "15122970": {
+    "s": "改动位于 sched_ext 的 selftest，修正 fail_reenq_local_cb 对 scx_bpf_reenqueue_local kfunc 的调用：移除旧的 ___v2___compat 兼容变体名称，改用 libbpf 按原型解析的 ___v2 名称。原先因兼容变体无法解析，预期返回 -EACCES 的加载失败实际得到 -22；改动用于适配 kfunc 变体解析规则。内容属于调度器扩展测试，未涉及 TCP/IP、网卡驱动或网络数据路径。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-25"
+  },
+  "15122877": {
+    "s": "在 dpaa2-eth 驱动中，dpaa2_eth_connect_mac() 与 disconnect_mac() 在 RTNL 锁下更新 priv->mac，并按 netif_running() 调用 dpaa2_mac_start()/stop()；open 路径先以 netif_tx_start_all_queues() 恢复 TX 队列。修复运行时 MAC 热插拔未正确启停、phylink 定时器残留、SerDes 未断电及载波与发送异常，并避免与 ndo_open()/ndo_stop() 竞态。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-25"
+  },
+  "15122154": {
+    "s": "IPVS 的 LBLC/LBLCR 缓存将 ip_vs_lblc_hashkey() 与 ip_vs_lblcr_hashkey() 从无密钥的 hash_32() 改为使用 ip_vs_lblc_table/ip_vs_lblcr_table 内 siphash_key_t 的 keyed siphash，并按该哈希值选择 1024 个 bucket，避免攻击者通过特定目的地址把流量集中到单一 bucket。缓存容量仍受 max_size * 3/2 = 24576 条限制，但未缓存报文在 RCU 查找和 svc->sched_lock 下创建时不再重复遭遇严重冲突，从而改善负载均衡调度延迟与抗哈希碰撞能力；测试中单 bucket 的调度耗时由约 970/1028 微秒降至 5.4/6.6 微秒。",
+    "t": [
+      "Netfilter",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-25"
+  },
+  "15121021": {
+    "s": "为修复NCSI共享端口发送时的请求槽回收竞态，`ncsi_request`用`refcount_t refs`取代`used`，`ncsi_xmit_cmd()`在`dev_queue_xmit()`期间持有请求引用；负返回值同步释放请求及暂存响应，非负返回值处理`nr->rsp`或取得定时器引用，RX仅在`timer_delete()`成功后接管。发送至响应处理期间保持RCU读锁，包与通道改为`list_del_rcu()`后`kfree_rcu()`释放；skb仅在最后put时解绑，`pending_req_num`在`ndp->lock`下更新，避免空指针、重复释放和早期响应竞态。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-25"
+  },
+  "15120295": {
+    "s": "扩展 inet_diag_dump_data，并给 sock_diag_handler 增加 dump_all_netns 回调，使管理员可在 init_net 上跨命名空间转储 TCP：校验打开者与发送者，共享表仅遍历一次，私有表按准入时最大 ID、net_cursor/net_partial 分批恢复，并给每条记录附加命名空间 cookie。新消息类型令旧内核拒绝请求，同时拒绝设备过滤、略去 TCP-MD5/ULP 数据；处理 tcp_sk_exit_batch 清出的 minisocket 时维持锁与命名空间引用安全。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-25"
+  },
+  "15120151": {
+    "s": "net/tipc 的 tipc_net.monitors[] 改为 __rcu 指针，tipc_monitor() 在 RCU 读临界区获取 monitor，RTNL 路径改用 rtnl_dereference()；tipc_mon_delete() 通过 kfree_rcu() 延迟释放，tipc_monitor 新增首个 rcu_head 成员。tipc_mon_peer_up() 等无 RTNL 访问路径补齐空指针检查，避免 UDP bearer 禁用时与 tipc_rcv() 并发触发 slab-use-after-free。",
+    "t": [
+      "Linux内核网络",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-25"
+  },
+  "15117334": {
+    "s": "ARMv6K/v7-A 在 AEABI 下新增 system_has_cmpxchg64()，并选择 HAVE_ALIGNED_STRUCT_PAGE，使 SLUB 启用 __CMPXCHG_DOUBLE，__kmalloc_nolock_noprof() 可使用 NMI 安全的无锁分配，修复非调试缓存中返回 NULL 导致 BPF_MAP_TYPE_SK_STORAGE、bpf_timer 和 bpf_wq 无法分配的问题。启用 MEMCG 或 SLAB_OBJ_EXT 时 struct page 由 36 增至 40 字节，每 4 KiB 页增加 4 字节，即每 GiB 内存约增 1 MiB。",
+    "t": [
+      "eBPF",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-25"
+  },
+  "15115580": {
+    "s": "mlx5e新增 mlx5e_sync_features_with_params()，依据 mlx5e_priv 的 channels.params 校正 netdev->features 中的 LRO、硬件 GRO、RXFCS 与 C-tag 剥离位，使 mlx5e_update_features() 重新下发配置。配置档切换曾清空参数却保留功能位，导致 ethtool 显示 LRO 开启但 rx_lro_packets 始终为 0、RXFCS和硬件 GRO 配置丢失及 C-tag 剥离误启用；同步后恢复卸载配置与正确性。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-25"
+  },
+  "15114486": {
+    "s": "drivers/vhost/net.c 的 vhost_net_release() 移除末尾 synchronize_rcu()，复用 vhost_dev_cleanup(&n->dev, true) 内已有的 RCU grace period；vhost_net_flush() 释放 ubuf 引用后，零拷贝回调已在该宽限期退出，避免重复等待。32-vCPU 环境中，单 fd close 约减少 33.8%～33.9%，8 个 tap fd 的中位耗时由 100.73 ms 降至 56.65 ms，降低 43.8%。",
+    "t": [
+      "虚拟化",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-25"
+  },
+  "15114332": {
+    "s": "在 tools/testing/selftests/net/sctp_ifwdtsn.c 新增 unsent_tail 等测试：当 PR-SCTP 消息的首部分片已发送并确认、其余因拥塞窗口仍排队时，发送端丢弃剩余数据并发送 FORWARD TSN，避免接收端永久等待分片而阻塞流上后续消息。覆盖 I-DATA、DATA、4.5 MB 消息超出接收端 TSN map、优先级剪枝及 FORWARD TSN 丢失，并校验 SCTP_SEND_FAILED 与 SCTP_GET_ASSOC_STATS 对已发送和未发送分片的统计。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-25"
+  },
+  "15125990": {
+    "s": "net/core/skbuff.c 的 skb_checksum_setup_ipv6() 新增 exthdr_cnt 计数器，把 IPv6 扩展头遍历限制在 IP6_MAX_EXT_HDRS_CNT 内，同时将 done 判断由 while 条件移至循环底部守卫。此前非线性 skb 携带长扩展头链时，会在报文被拒前反复执行 pull-tail 拉取尾部，产生重复开销；限制遍历长度后，超限链走既有 -EPROTO 路径拒绝，减少冗余拉尾工作并约束解析量。测试仅构建 net/core/skbuff.o，UML net_core KUnit 33 项全部通过。",
+    "t": [
+      "TCP/IP",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-25"
+  },
+  "15125964": {
+    "s": "bnge_rdma_aux_device_uninit() 在 auxiliary_device_uninit() 前清空 bnge_dev 的 aux_priv/auxr_dev 指针，初始化及添加失败路径统一走清理辅助函数，并在 netdev ops 锁下解除指针；bnge_aux_dev_release() 不再通过已失效的 bnge_dev 反查父设备，仅回收辅助资源，避免延迟 kobject release 写入悬空指针及二次 put。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-25"
+  },
+  "15125963": {
+    "s": "bnge_rdma_aux_device_add() 在调用 auxiliary_device_add() 前预先写入 bd->auxr_dev->net = bd->netdev，消除 bng_re 已加载时辅助设备同步探测与 bnge 后续赋值之间的数据竞争；否则 bng_re_dev_add() 可能读取未稳定值，导致 RoCE 设备缺少关联的 netdev。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-25"
+  },
+  "15125962": {
+    "s": "stmmac 将 FuSa 检查器延后到链路就绪后启用：stmmac_safety_feat_configuration() 改接收 bool，dwmac5/dwxgmac3 配置函数先关闭 MTL/DMA ECC 中断、FSM 校验与 DPP 并清理状态，再于链路上升时开启。避免启动遗留错误触发 safety IRQ 和 dev_close()/dev_open() 反复复位，消除 PREEMPT_RT 上的 RCU stall 与 watchdog 崩溃。",
+    "t": [
+      "驱动",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-25"
+  },
+  "15125934": {
+    "s": "修改 net/8021q/vlan.c 的 vlan_device_event()，在 NETDEV_CHANGEMTU 事件中用 vlan_max_mtu(dev) 计算真实设备可承载的 VLAN MTU，并据此触发 VLAN_WORK_MTU，使 vlan_dev_work() 将 VLAN 设备 MTU 限制到 macsec 扣除 VLAN_HLEN 后的上限；同步更新 vlan.h 中 VLAN_WORK_MTU 注释。这样可避免 macsec 降低 MTU 后 VLAN 仍保留过大 MTU 导致满尺寸报文被黑洞，并统一处理底层 MTU 为零时的有效值。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-25"
+  },
+  "15125933": {
+    "s": "在 vlan.h 新增 vlan_max_mtu()，依据 netif_reduces_vlan_mtu() 判断是否扣除 VLAN_HLEN，并以饱和减法将下层设备允许的最大 MTU 限制为 0；vlan_dev_change_mtu() 与 vlan_newlink() 改用该 helper，修复无符号下溢。macsec 下层 MTU 为 2 时，VLAN MTU 从异常的 4294967294 修正为 0，手工设置为 9000 也会返回 -ERANGE，避免突破 ETH_MAX_MTU。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-25"
+  },
+  "15125767": {
+    "s": "smc_conn_free() 与 smc_conn_create() 改为在 sk_lock.slock 下更新 smc_connection 的 conn->freed；smc_cdc_msg_recv() 获取 bh_lock_sock() 后先检查该标志，仅在未释放时调用 smc_cdc_msg_recv_action()，避免连接拆除期间 smc_buf_unuse() 返回或释放 rmb_desc 后仍被解引用。该竞态修复提升 SMC CDC 接收路径正确性；已在 Soft-RoCE（rxe）延迟注销场景复现，并在 QEMU 中通过 KASAN 与 lockdep 验证。",
+    "t": [
+      "Socket",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-25"
+  },
+  "15125740": {
+    "s": "网络自测脚本 tools/testing/selftests/net/fib_tests.sh 的 check_rt_num() 不再在路由数匹配时把 RET 重置为 0，而仅在数量不符时置 1；各独立检查组开始前显式初始化 RET，使同组后续成功检查不会覆盖早先失败，保证 log_test 和脚本最终退出状态准确反映组内任一错误。离线合成测试覆盖八组共38种匹配/不匹配组合，修正11个误判组；逐项失败与全通过序列的判定由9/15提升至15/15，但未运行完整网络自测。",
+    "t": [
+      "路由",
+      "TCP/IP",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-25"
   }
 }
