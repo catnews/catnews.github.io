@@ -1,12 +1,12 @@
 {
   "date": "2026-12-21",
-  "fetchedAt": "2026-12-25T02:18:33+0800",
+  "fetchedAt": "2026-12-25T07:53:57+0800",
   "totals": {
     "inReview": 134,
     "merged": 297,
     "rfc": 10,
-    "aiSummaries": 401,
-    "excerpts": 30
+    "aiSummaries": 407,
+    "excerpts": 24
   },
   "inReview": [
     {
@@ -511,7 +511,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Dickson Wu",
       "date": "2026-12-21T11:11:03",
       "summary": "From: Dickson Wu <dickson.wu@certik.com> MSG_PEEK can retain decrypted records after TLS frees their ciphertext skbs. The plaintext then escapes socket receive accounting and its memory cgroup, so repeated peeks can reopen TCP's window while memory grows. Charge retained skbs and limit ordinary charges to sk_rcvbuf. Permit one forced charge for a record already decrypted, and retry accounting for…",
@@ -1763,11 +1763,14 @@
       "state": "new",
       "submitter": "Linmao Li",
       "date": "2026-12-21T02:40:59",
-      "summary": "This reverts commit 85b4bc79dde77aadda0929a22f3532b208a3e1f8. With that commit, the carrier of an RTL8156B never comes up: the link partner sees the link, but the interface stays NO-CARRIER. The commit turns the carrier on only when BMSR_LSTATUS is set, and PLA_PHYSTATUS only triggers a recheck, so the carrier stays off if BMSR keeps reporting link down. The reporter confirmed that reverting the c…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "修改USB以太网驱动drivers/net/usb/r8152.c中的set_carrier()：移除以MII_BMSR的BMSR_LSTATUS作为载波判定，改为调用rtl8152_get_speed()并依据speed的LINK_STATUS同步netif_carrier_ok、队列启停及链路状态，同时删除RTL8152_LINK_CHG延迟重检逻辑。原因是RTL8156B对端已建立链路但BMSR持续报告下线，导致接口始终NO-CARRIER；恢复判定可修复链路无法上线。代价是链路建立后的首次查询可能返回未知速率，较丢链路影响小。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15114497,
@@ -1879,13 +1882,15 @@
       "state": "new",
       "submitter": "Jamal Hadi Salim",
       "date": "2026-12-21T00:23:47",
-      "summary": "skb_list_walk_safe(segs, segs, nskb) reuses the list head as the walk cursor, so segs no longer names the segment list once the walk finishes. Use a separate seg cursor to keep the head and the walker distinct. No behaviour change. Reviewed-by: Victor Nogueira <victor@mojatatu.com> Acked-by: Toke Høiland-Jørgensen <toke@toke.dk> Signed-off-by: Jamal Hadi Salim <jhs@mojatatu.com> ---",
+      "summary": "在 net/sched/sch_cake.c 的 cake_enqueue() 中，GSO 分段列表遍历改用独立的 seg 游标调用 skb_list_walk_safe(segs, seg, nskb)，不再以链表头 segs 充当遍历游标。遍历中仍通过 skb_mark_not_on_list()、qdisc_skb_cb()、cobalt_set_enqueue_time() 和 get_cobalt_cb() 初始化并入队各 sk_buff，避免链表头被游标覆盖，保持 CAKE 分裂 GSO 调度行为不变。",
       "tags": [
-        "包处理"
+        "包处理",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15114346,
@@ -2857,11 +2862,11 @@
       "state": "superseded",
       "submitter": "Jarkko Sakkinen",
       "date": "2026-12-20T20:02:57",
-      "summary": "key_garbage_collector() scans the entire serial tree and destroys all unused keys in one work item. As the tree grows, a single invocation can occupy a worker for seconds and trigger workqueue lockup warnings. Limit each scan and destruction batch to 64 keys. Save the cursor and the collection state in key_gc_work and requeue the work to continue. Resume destruction without waiting for another RCU…",
+      "summary": "补丁正文未提供 Linux 内核网络协议栈、网络数据路径或网络性能优化的相关信息，无法确认其与网络子系统的直接关联。",
       "tags": [],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15113914,
@@ -9436,11 +9441,15 @@
       "state": "accepted",
       "submitter": "Zijie Zhao",
       "date": "2026-12-15T22:24:55",
-      "summary": "From: Zijie Zhao <zzjas98@gmail.com> nicvf_init_rbdr() allocates rbdr->pgcache each time the queue set is enabled, but nicvf_free_rbdr() only drops the page references held in it and never frees the array, so it leaks on every RBDR teardown. Free it in nicvf_free_rbdr(). Found by a static analysis tool. Fixes: 5836b4429777 (\"net: thunderx: Support for page recycling\") Signed-off-by: Zijie Zhao <zz…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 drivers/net/ethernet/cavium/thunder/nicvf_queues.c 的 nicvf_free_rbdr() 中新增 kfree(rbdr->pgcache)，释放 RBDR 队列拆除时遗留的页缓存数组。nicvf_init_rbdr() 在队列使能时为每个 rbdr 分配 pgcache 数组，而原 nicvf_free_rbdr() 仅 put_page 归还其中的页引用、未释放数组本体，导致每次 RBDR teardown 都产生内存泄漏。改动为单行插入，修复 5836b4429777 引入的 page recycling 特性带来的泄漏，仅在 x86_64 allmodconfig 下编译验证并通过 checkpatch.pl --strict。",
+      "tags": [
+        "驱动",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15094428,
@@ -10230,14 +10239,14 @@
       "state": "accepted",
       "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:14",
-      "summary": "From: Chris Mason <mason@kernel.org> An established MPTCP connection that falls back to TCP after a zero window probe or a reinjection can stall in one direction, so that recv() returns neither the remaining data nor end of file. After a fallback, subflow_check_data_avail() gives each skb a dummy mapping, at the data sequence number (DSN) iasn + SSN - 1, where iasn is the DSN of the peer's first b…",
+      "summary": "在 struct mptcp_subflow_context 中新增 dsn_base、dsn_end 和 map_old，按“首个 DSN−首个 SSN+1”维护映射基准；subflow_check_data_avail() 的虚拟映射改用 dsn_base+SSN−1，并让 mptcp_try_fallback() 在旧映射尚未达到 dsn_end 时拒绝回退。修正零窗口探测或重注入后 DSN/SSN 不同步造成的虚假乱序，避免 MPTCP 降级为 TCP 后单向 recv() 停滞。",
       "tags": [
         "TCP/IP",
-        "包处理"
+        "Socket"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15093834,
@@ -10403,13 +10412,15 @@
       "state": "accepted",
       "submitter": "Matthieu Baerts (NGI0)",
       "date": "2026-12-15T16:47:07",
-      "summary": "A DATA_FIN received in a DSS option with a data mapping, or without data in the middle of a mapping, is recorded by get_mapping_status(), but its processing was left to the code moving the mapped data to the MPTCP socket. If this data is old, e.g. the last data retransmitted at the MPTCP level with the DATA_FIN, it is discarded at the subflow level, and never moved to the MPTCP socket: the DATA_FI…",
+      "summary": "get_mapping_status()处理MPTCP子流DSS选项中的DATA_FIN时，调整mptcp_update_rcv_data_fin()与mptcp_schedule_work(msk)的调用顺序，并在映射数据已属旧数据且不会搬移时主动调度MPTCP工作。该修复避免ack_seq越过DATA_FIN后其状态未被处理，防止后续重传被忽略、DATA_ACK缺失及读取端无法感知EOF；正文记录客户端MPTCPRetrans、服务器DuplicateData，DATA_FIN重传9次，失败用例耗时61384ms。",
       "tags": [
-        "Socket"
+        "TCP/IP",
+        "Socket",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15093827,

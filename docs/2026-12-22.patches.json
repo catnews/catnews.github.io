@@ -1,12 +1,12 @@
 {
   "date": "2026-12-22",
-  "fetchedAt": "2026-12-25T02:18:33+0800",
+  "fetchedAt": "2026-12-25T07:53:57+0800",
   "totals": {
     "inReview": 134,
     "merged": 187,
     "rfc": 10,
-    "aiSummaries": 312,
-    "excerpts": 9
+    "aiSummaries": 313,
+    "excerpts": 8
   },
   "inReview": [
     {
@@ -1868,15 +1868,15 @@
       "state": "new",
       "submitter": "Xiang Mei",
       "date": "2026-12-22T00:15:22",
-      "summary": "vxlan_config_apply() inherits the lower device's headroom without a bound. Stacking vxlan on vxlan is limited by MAX_NEST_DEV, but a bridge moves the value sideways: it pushes the largest port headroom onto every port, and veth mirrors it onto both ends of the pair.  A vxlan created on an enslaved veth and then enslaved to the same bridge therefore feeds its own lower device, so needed_headroom gr…",
+      "summary": "vxlan_config_apply() 将 vxlan_dev 的 needed_headroom 累加类型由 unsigned short 改为 unsigned int，并通过 ip_tunnel_limit_headroom() 对继承自下层设备的 headroom 设置上限，避免 bridge、veth 组合循环叠加至接近 65535。该上限可防止 16 位 sk_buff 头部偏移截断、异常扩展未初始化 headroom，以及 neigh_resolve_output() 中负偏移导致 __skb_pull() 推进数据指针约 4 GiB 后触发页故障。",
       "tags": [
-        "网桥",
+        "Linux内核网络",
         "包处理",
-        "容器网络"
+        "驱动"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15117335,
@@ -3259,7 +3259,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Weidong Wang",
       "date": "2026-12-21T17:18:42",
       "summary": "drivers/net/usb/r8152.c 的 generic_ocp_read() 在设备不可访问、参数无效或短传输前先 memset 目标缓冲区为 0，get_registers() 改用 kzalloc() 分配临时读取缓冲区，避免未初始化栈或堆数据经 ethtool -S 泄露给用户态。失败时保留 0 而非 0xff，防止忙位轮询在设备失联时超时。x86_64 allmodconfig、W=1 编译无新增警告，checkpatch.pl --strict 无告警。",

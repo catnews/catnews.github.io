@@ -1,12 +1,12 @@
 {
   "date": "2026-12-23",
-  "fetchedAt": "2026-12-25T02:18:33+0800",
+  "fetchedAt": "2026-12-25T07:53:57+0800",
   "totals": {
     "inReview": 222,
     "merged": 132,
     "rfc": 40,
-    "aiSummaries": 311,
-    "excerpts": 43
+    "aiSummaries": 321,
+    "excerpts": 33
   },
   "inReview": [
     {
@@ -2582,11 +2582,14 @@
       "state": "new",
       "submitter": "Ian Fyffe",
       "date": "2026-12-23T02:44:27",
-      "summary": "I noticed SMB transfers topping out at about 12 MB/s after resume on an RTL8125B. With Wake-on-LAN disabled, a link that was up at 2.5Gbps before suspend to RAM comes back at 100Mbps, and no link change is logged across the resume. A 1Gbps link drops to 100Mbps the same way. I reproduced this on v7.4, net and net-next, and on a second machine running Ubuntu's 7.0 kernel, which has the phylink conv…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "r8169 驱动在系统睡眠与恢复路径中调用 phylink_suspend() 和 phylink_resume()，停止并恢复 PHY；同时将 WoL 降速处理移至 rtl_wol_speed_down()，在 phy_stop() 清除链路端能力前执行 phylink_speed_down()。这修复 RTL8125B 恢复后速率从 2.5Gbps 或 1Gbps 降至 100Mbps、SMB 吞吐仅约 12MB/s 的问题。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15121053,
@@ -2621,7 +2624,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Jingyi Sun",
       "date": "2026-12-23T02:21:07",
       "summary": "net/ipv6/addrconf.c 的 cstamp_delta() 将 unsigned long cstamp 差值换算成 struct ifa_cacheinfo 的 100Hz 百分之一秒。改为经 div_u64() 在乘 100 前扩展为 u64，避免 32 位中间乘积溢出并保持 uAPI 单位；HZ=1000/250/100 时溢出阈值分别约为 11.9 小时、1.99 天、4.97 天。代码已完成 ARM32/ARM64 编译验证，但未在运行中的 32 位主机复现。",
@@ -2646,7 +2649,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Jingyi Sun",
       "date": "2026-12-23T02:21:06",
       "summary": "In net/ipv4/igmp.c, inet_fill_ifmcaddr() converts IFA_CACHEINFO cstamp and tstamp values from jiffies to hundredths of seconds (100 Hz) using: (READ_ONCE(im->mca_cstamp) - INITIAL_JIFFIES) * 100UL / HZ On 32-bit architectures where unsigned long is 32 bits, multiplying by 100UL before dividing by HZ overflows 100x earlier than the 32-bit jiffies wrap: after ~11.9 hours at HZ=1000, ~1.99 days at HZ…",
@@ -2667,14 +2670,18 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Jingyi Sun",
       "date": "2026-12-23T02:21:05",
-      "summary": "In net/ipv4/devinet.c, cstamp_delta() converts IFA_CACHEINFO cstamp and tstamp values from jiffies to hundredths of seconds (100 Hz) using: (cstamp - INITIAL_JIFFIES) * 100UL / HZ On 32-bit architectures where unsigned long is 32 bits, multiplying by 100UL before dividing by HZ overflows 100x earlier than the 32-bit jiffies wrap: after ~11.9 hours at HZ=1000, ~1.99 days at HZ=250, or ~4.97 days at…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "修改 net/ipv4/devinet.c 的 cstamp_delta()，将 IFA_CACHEINFO 的 cstamp/tstamp jiffies 差值在乘 100 前扩展为 u64，并用 div_u64() 除以 HZ，保留 ifa_cacheinfo 的 100Hz 单位，避免 32 位 unsigned long 中间乘法溢出。HZ=250 时约 1.99 天即会溢出，2 天示例误算为 100,130 cs，正确应为 17,280,000 cs；修复已在 ARM32/ARM64 编译验证，未做实机动态触发。",
+      "tags": [
+        "TCP/IP",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15121021,
@@ -3148,13 +3155,14 @@
       "state": "changes-requested",
       "submitter": "Swarn Priya",
       "date": "2026-12-22T23:07:43",
-      "summary": "An 8-byte store of a number below 8 at a variable offset into four slots that hold spilled zeros: right after the stores of 0, after two paths meet (where the slots that are not read again are cleaned), into four slots of 4-byte zero stores (a spill of 0 and four zero bytes each), and at an offset with holes that skips a slot the store could not keep (a one-byte spill); each is followed by a table…",
+      "summary": "新增 eBPF verifier 自测程序 verifier_var_off.c，构造将小于 8 的标量按变量偏移写入 4 个已溢出为零的栈槽，覆盖控制流汇合、4 字节零槽及带空洞偏移等情形，再从表读取受影响槽验证边界。测试确认非特权执行仍因 variable stack access 被拒绝，并覆盖潜在值 15、槽原值 8、未知值需标记 STACK_MISC 及读取可达数据字节等必须拒绝场景。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15120757,
@@ -3976,13 +3984,14 @@
       "state": "new",
       "submitter": "Benjamin Tissoires",
       "date": "2026-12-22T19:36:05",
-      "summary": "From: Yassine Ouamer <yassine.ouamer@proton.me> dispatch_hid_bpf_device_event() copies each input report whole into device_data, which is sized from the longest report the device's report descriptor declares, rounded up to 64 bytes. Nothing makes a device keep to its descriptor: through uhid (as bluetoothd does for Bluetooth LE HID) or HIDP, a report is as long as the device sent it, and the HID c…",
+      "summary": "dispatch_hid_bpf_device_event() 将整份输入报告 memcpy 进按报告描述符声明长度（向上取整到 64 字节）分配的 device_data；uhid（如 bluetoothd 的 BLE HID）与 HIDP 送来的报告可长于描述符，HID 核心又照单全收，导致 KASAN 报 slab-out-of-bounds（dispatch_hid_bpf_device_event+0x1a9 处 128 字节越界写）。修复以 *size = min(*size, allocated_data) 截断长度，使 BPF 程序与 HID 核心（hid_dump_report()、驱动 raw_event()）拿到截断后的报告而非整份丢弃。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "驱动"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15120234,
@@ -4144,13 +4153,14 @@
       "state": "new",
       "submitter": "Benjamin Tissoires",
       "date": "2026-12-22T19:35:58",
-      "summary": "hid_bpf_unreg() and hid_bpf_destroy_device() only wait for hdev->bpf.srcu readers, but dispatch_hid_bpf_device_event() and hid_bpf_connect_device() walk hdev->bpf.prog_list under plain RCU. hid_bpf_unreg() can therefore return while a hid_device_event program still runs, and a device event can check hdev->bpf.destroyed right before the device is destroyed. Use hdev->bpf.srcu there too, and check h…",
+      "summary": "hdev->bpf.prog_list 原先在 dispatch_hid_bpf_device_event() 与 hid_bpf_connect_device() 中仅用普通 rcu_read_lock() 遍历，而 hid_bpf_unreg()/hid_bpf_destroy_device() 只等待 hdev->bpf.srcu 读者，可能在 hid_device_event 程序仍在运行时返回。改为 guard(srcu)(&hdev->bpf.srcu) 配合 list_for_each_entry_srcu() 遍历，并在 srcu 读侧内部再检查 hdev->bpf.destroyed；srcu_read_lock 可安全用于设备事件的中断上下文。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "驱动"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15120227,
@@ -4167,13 +4177,14 @@
       "state": "new",
       "submitter": "Benjamin Tissoires",
       "date": "2026-12-22T19:35:57",
-      "summary": "hid_bpf_destroy_device() cleans up hdev->bpf.srcu, but the hid_device outlives it: a struct_ops registration may have found the device just before, and a sleepable program may hold a HID-BPF context on it. The \"destroyed\" flag checked before taking the SRCU read lock only narrows the window: a dispatcher can still lock a cleaned up SRCU. Holding a reference on the device must be enough to use its…",
+      "summary": "hid_bpf_destroy_device() 会清理 hdev->bpf.srcu，但 struct hid_device 生命周期更长，调度器可能在 struct_ops 刚找到设备后对已回收的 SRCU 加读锁。修复保证持有设备引用即可安全使用其 SRCU：dispatch_hid_bpf_raw_requests()、dispatch_hid_bpf_output_report() 将 destroyed 检查移到 srcu_read_lock() 之后，并在 hid_bpf_struct_ops.c、hid-core.c、include/linux/hid_bpf.h 中调整引用计数与 SRCU 初始化/释放顺序。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "驱动"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15120226,
@@ -4286,14 +4297,14 @@
       "state": "new",
       "submitter": "Benjamin Tissoires",
       "date": "2026-12-22T19:35:52",
-      "summary": "Add a KUnit suite for HID-BPF, run with: ./tools/testing/kunit/kunit.py run --arch=x86_64 \\ --kunitconfig=drivers/hid/bpf The tests call the struct_ops callbacks and the kfuncs directly from C, on a fake HID device registered through a minimal hid_ll_driver: no BPF program is involved. This lets later tests set up orderings a BPF program can't, like holding a HID-BPF context across the device remo…",
+      "summary": "新增 drivers/hid/bpf/hid_bpf_kunit.c（138 行）、.kunitconfig 与 CONFIG_HID_BPF_KUNIT_TEST 开关，用最小 hid_ll_driver 注册假 HID 设备，从 C 直接调用 struct_ops 回调与 kfunc（原型移入 hid_bpf_dispatch.h），首个用例验证设备绑定 hid-generic 并由假传输应答 GET_REPORT。因 UML 缺 BPF_JIT 与 DYNAMIC_FTRACE_WITH_DIRECT_CALLS，测试需在 x86_64 运行，并开启 KASAN、PROVE_LOCKING、PROVE_RCU_LIST 以覆盖设备生命周期与加锁。",
       "tags": [
         "eBPF",
         "驱动"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15120212,
@@ -4335,15 +4346,15 @@
       "state": "new",
       "submitter": "Lee Keon-Hyeong",
       "date": "2026-12-22T19:10:00",
-      "summary": "Add an End.DT6 subtest alongside the existing forwarding test. Verify UDP payload delivery in NS5 after End.BPF decapsulation. Use a VRF local route because seg6_lookup_nexthop() rejects loopback routes. Tested in QEMU on net/main (8092f60a2062). The new subtest fails on the unpatched and v1 kernels and passes after the fix. The existing forwarding subtest passes on all three kernels. Signed-off-b…",
+      "summary": "selftests/bpf 的 lwt_seg6local 用例新增 end_dt6_local 子测试，在 End.DT6 解封装后校验 NS5 收到 UDP 载荷；因 seg6_lookup_nexthop() 拒绝 loopback 路由，测试改用 VRF 本地路由，并新增 bind_server_vrf() 借助 SO_BINDTODEVICE 绑定设备，test_lwt_seg6local() 重构为 run_lwt_seg6local(bool local_dt6)。在 QEMU net/main(8092f60a2062) 上验证：未打补丁与 v1 内核失败、修复后通过，原转发子测试三者均通过。",
       "tags": [
-        "eBPF",
         "TCP/IP",
+        "eBPF",
         "路由"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15120189,
@@ -4360,14 +4371,14 @@
       "state": "new",
       "submitter": "Tony Nguyen",
       "date": "2026-12-22T19:09:53",
-      "summary": "From: Dima Ruinskiy <dima.ruinskiy@intel.com> Commit efaaf344bc29 (\"e1000e: change k1 configuration on MTP and later platforms\") implemented a workaround for packet loss issues when the K1 low-power link state is enabled on the integrated LAN on several platform generations, between Meteor Lake and Panther Lake. On Nova Lake platforms, it is not needed, and may cause noticeable performance degrada…",
+      "summary": "ich8lan.c 的 e1000_reconfigure_k1_params() 增加 hw->mac.type > e1000_pch_ptp 判断，使 K1 低功耗链路配置不再应用于 Nova Lake 平台，仅保留在 Meteor Lake~Panther Lake 区间。在 I219-V29（8086:57ba）1Gb/s 链路上实测：iperf3 TCP 接收由 16-50 Mbps、每次 72-208 个 rx_crc_errors 升至 949 Mbps 且 0 错误；UDP 120 Mbps 由 0.55-0.67% 丢包、1855-2651 错误变为 0% 丢包 0 错误；4.3GB/3.5GB HTTPS 下载由 5.6/10.3 MB/s 提升至 74/59 MB/s。",
       "tags": [
-        "包处理",
+        "驱动",
         "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15120186,
@@ -4967,14 +4978,15 @@
       "state": "superseded",
       "submitter": "Yehoshua P Wallach",
       "date": "2026-12-22T17:30:17",
-      "summary": "When a fexit or fmod_ret trampoline shares a function with an IPMODIFY ftrace_ops (livepatch, a kprobe with a post_handler, fail_function), it is built with BPF_TRAMP_F_ORIG_STACK and calls the original function through its own return address, i.e. wherever ftrace_regs_caller left regs->ip: mov 8(%rbp), %rbx call *%rbx With IBT enforced that is an indirect call to an address that is often not a va…",
+      "summary": "x86 的 __arch_prepare_bpf_trampoline() 为 BPF_TRAMP_F_ORIG_STACK 生成代码时，移除经 8(%rbp) 间接调用原函数的方式，改为结合调用深度核算与 PUSH/RET 返回 ftrace_regs_caller 留下的地址。该机制避免目标缺少 ENDBR 或 FineIBT 污染时触发 #CP、invalid opcode 致命异常，并维持 RSB 平衡，保障 eBPF trampoline 与 ftrace、livepatch、kprobe 混用时的正确性。",
       "tags": [
         "eBPF",
-        "TCP/IP"
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15120045,
