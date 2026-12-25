@@ -1,12 +1,12 @@
 {
   "date": "2026-12-22",
-  "fetchedAt": "2026-12-26T02:19:29+0800",
+  "fetchedAt": "2026-12-26T07:41:47+0800",
   "totals": {
     "inReview": 139,
     "merged": 187,
     "rfc": 10,
-    "aiSummaries": 318,
-    "excerpts": 8
+    "aiSummaries": 323,
+    "excerpts": 3
   },
   "inReview": [
     {
@@ -960,11 +960,15 @@
       "state": "superseded",
       "submitter": "Kyle Switch",
       "date": "2026-12-22T07:12:49",
-      "summary": "The Motorcomm YT9224 is a member of the YT922x Ethernet switch family, and its devicetree binding is structurally identical to the existing YT921x binding: both describe a DSA switch with internal PHYs on an internal MDIO bus, an optional external MDIO bus, and ethernet-ports with the same required properties. Merge the YT9224 binding into motorcomm,yt921x.yaml to avoid duplicated schema boilerpla…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "将 YT9224 的设备树绑定合并进 motorcomm,yt921x.yaml：compatible 枚举新增“motorcomm,yt9224”，描述扩展为 YT921x/YT922x 系列，并记录 YT9224 的4个内部2.5GbE PHY及2个SerDes端口布局，保留其示例节点。该改动只整理DSA交换机模式定义，不改变运行时DSA/PHY驱动行为。",
+      "tags": [
+        "网桥",
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15118213,
@@ -1914,15 +1918,15 @@
       "state": "new",
       "submitter": "Juan Agustin Niccolini",
       "date": "2026-12-22T01:08:42",
-      "summary": "l2tp_xmit_core() sends through ip_queue_xmit() or inet6_csk_xmit(), which check the tunnel socket's cached route with __sk_dst_check(). That helper relies on the socket lock: if the route is stale, it clears sk_dst_cache with a plain store and releases the route it read. L2TP holds only sk_lock.slock, while on a UDP tunnel socket udp_sendmsg() and udpv6_sendmsg() check and replace the cached route…",
+      "summary": "L2TP 新增 l2tp_xmit_ipv4() 与 l2tp_xmit_ipv6()，通过 sk_dst_check() 获取并引用缓存路由，未命中时调用 ip_route_output_flow() 查找并由 sk_dst_set() 更新，再经 skb_dst_set() 交给发送路径。这修复并发失效路由造成 sk_dst_cache 双重释放、ip_rcv_finish_core() 触发 KASAN UAF及 dst_input() 调用已释放路由的问题。",
       "tags": [
         "TCP/IP",
-        "Socket",
-        "路由"
+        "路由",
+        "Socket"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15117492,
@@ -2161,13 +2165,14 @@
       "state": "new",
       "submitter": "Swarn Priya",
       "date": "2026-12-21T23:28:05",
-      "summary": "A jump that compares two registers refines each with the bounds of the other, and refines their difference if a sym already holds it. If none does, the relation that the jump proved is lost: a bound found later for one register does not reach the other. clang -O2 emits the checks of \"i < len && len <= 64\" in that order: struct entry { u32 len; u32 idx; u8 table[64]; } *e; u32 i = e->idx, len = e->…",
+      "summary": "BPF verifier 的 refine_diff() 在跳转比较两个寄存器且关系精确时，为操作数补充 sym，构造带范围的差值 sym并加入 d=a-b 方程，使 propagate_bounds() 能把后续任一操作数的边界传播到另一方。由此可接受先检查 i<len、后检查 len<=64 的程序，避免仅因 i 无界而拒绝安全访问；!= 跳转不产生范围。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15117285,
@@ -2233,13 +2238,14 @@
       "state": "superseded",
       "submitter": "Swarn Priya",
       "date": "2026-12-21T23:16:41",
-      "summary": "A read from a read-only map at a constant offset gets the value stored there. A read at a variable offset gets an unknown value, even when the offset can take only a few values. clang emits such reads for constant tables, and for __builtin_ctzll(), which it computes with a de Bruijn table in .rodata: static const u8 c[16] = { 3, 61, 4, 1, ... };   /* all < 64 */ u8 table[64]; return table[c[x & 15…",
+      "summary": "BPF verifier 新增 mark_rdonly_read_range()，对只读 map 的变偏移读取枚举不超过 RDONLY_READ_MAX_OFFS=256 的候选偏移，调用 bpf_map_direct_read() 取得各值并计算寄存器范围。该机制可约束 table[c[x&15]] 一类访问，使结果范围受限并通过验证；far_rodata 用例的读取范围变为[1,3]，同时保留非恒定读取检查。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15117283,
@@ -2280,13 +2286,14 @@
       "state": "superseded",
       "submitter": "Swarn Priya",
       "date": "2026-12-21T23:16:39",
-      "summary": "The callback of bpf_for_each_map_elem() and of a timer gets a pointer to the key. For an array map the key is an index below max_entries, but a read of it gives an unknown value: struct { __uint(type, BPF_MAP_TYPE_ARRAY); __uint(max_entries, 64); ... } cells SEC(\".maps\"); u8 table[64]; static int cb(struct bpf_map *map, u32 *key, u64 *val, u64 *sum) { *sum += table[*key];              w2 = *(u32 *…",
+      "summary": "BPF verifier 新增 mark_array_key_range()，在 bpf_for_each_map_elem() 或定时器回调读取 BPF_MAP_TYPE_ARRAY、PERCPU_ARRAY 的4字节 key 指针时，将寄存器上下界同步为[0,max_entries-1]。此前 *key 被视为无界，导致 table[*key] 被验证器拒绝；现在可验证数组索引访问并提高此类程序的可接受性。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15117281,

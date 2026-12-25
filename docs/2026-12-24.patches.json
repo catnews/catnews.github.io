@@ -1,12 +1,12 @@
 {
   "date": "2026-12-24",
-  "fetchedAt": "2026-12-26T02:19:29+0800",
+  "fetchedAt": "2026-12-26T07:41:47+0800",
   "totals": {
     "inReview": 124,
     "merged": 54,
     "rfc": 2,
-    "aiSummaries": 137,
-    "excerpts": 41
+    "aiSummaries": 146,
+    "excerpts": 32
   },
   "inReview": [
     {
@@ -24,15 +24,15 @@
       "state": "new",
       "submitter": "GeunSoo Son",
       "date": "2026-12-24T15:49:36",
-      "summary": "The PPTP driver keeps one call id table, callid_sock[] with callid_bitmap, for all network namespaces, and none of its users checks the namespace: - pptp_rcv() looks a socket up by call id and source address only, so a GRE packet received in one namespace can reach a PPTP socket of another one. - bind() fails with -EBUSY when another namespace uses the call id. - connect() fails with -EALREADY whe…",
+      "summary": "将PPTP全局callid_sock、callid_bitmap和chan_lock替换为每网络命名空间的struct pptp_net，其中chans为按call id索引的XArray，并保存next_call_id。pptp_rcv()按接收设备netns查表，bind()、connect()和release()按socket netns查表，隔离跨命名空间GRE流量及会话冲突；bind()分配节点失败时返回-ENOMEM。",
       "tags": [
-        "Socket",
-        "路由",
-        "驱动"
+        "容器网络",
+        "驱动",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15124726,
@@ -73,13 +73,14 @@
       "state": "new",
       "submitter": "Cheng-Yang Chou",
       "date": "2026-12-24T15:44:11",
-      "summary": "libbpf no longer resolves scx_bpf_reenqueue_local___v2___compat() since commit 222a47a64742 (\"libbpf: Resolve kfunc variants by prototype\"), so the test program is rejected with -EINVAL, not the expected -EACCES. Call scx_bpf_reenqueue_local___v2() instead, as compat.bpf.h does since commit fb54cf39d92b (\"sched_ext: Prefer ___v2 kfunc names in compat.bpf.h\"). Fixes: 222a47a64742 (\"libbpf: Resolve…",
+      "summary": "selftests/sched_ext/sub_caps_kfunc_fail.bpf.c将scx_bpf_reenqueue_local___v2___compat()改为scx_bpf_reenqueue_local___v2()。libbpf按函数原型解析kfunc变体后不再识别___compat名称，原调用使测试程序以-EINVAL加载失败，而非预期的-EACCES；改用compat.bpf.h已采用的___v2符号，恢复无权限重入路径覆盖。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15124715,
@@ -96,14 +97,14 @@
       "state": "new",
       "submitter": "Asterios Panoras",
       "date": "2026-12-24T15:36:57",
-      "summary": "SOCK_DESTROY (\"ss -K\") lets a process with CAP_NET_ADMIN close sockets that belong to other processes. sock_diag_destroy() checks this with ns_capable(), which only looks at the process that sends the request. The netlink socket may have been opened by a different process with fewer privileges, and that one is not checked. Use netlink_net_capable(), which looks at both. Commit 90f62cf30a78 (\"net:…",
+      "summary": "sock_diag_destroy()新增const sk_buff *in_skb参数，并以netlink_net_capable(in_skb, CAP_NET_ADMIN)替换仅检查请求进程的ns_capable()，从而同时校验netlink套接字创建者与发送者权限，阻止低权限创建的netlink通道代为销毁他人TCP、UDP或RAW套接字。UML测试中修复前请求被接受，修复后返回-EPERM。",
       "tags": [
         "Socket",
-        "包处理"
+        "TCP/IP"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15124705,
@@ -120,13 +121,14 @@
       "state": "changes-requested",
       "submitter": "Naveh Medalion",
       "date": "2026-12-24T15:11:04",
-      "summary": "syzbot hit a \"pwq busy\" warning in destroy_workqueue() when removing an NCI device in nci_unregister_device(). After commit 4527025d440c (\"nfc: nci: fix circular locking dependency in nci_close_device\"), there is a small window where new work can still get added to cmd_wq, tx_wq, or rx_wq during teardown. Even after nci_unregister_device() sets NCI_UNREG and nci_close_device() flushes the workqueu…",
+      "summary": "nci_unregister_device()在cmd_q.lock和tx_q.lock保护下设置NCI_DESTROYING；命令、数据及响应路径在queue_work(cmd_work、tx_work、rx_work)和重启cmd_timer、data_timer前检查该标志。销毁前同步取消定时器与工作项，并清空cmd_q、tx_q中的sk_buff，消除注销期间继续排队导致的destroy_workqueue()“pwq busy”警告及竞态。",
       "tags": [
+        "驱动",
         "包处理"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15124680,
@@ -143,14 +145,15 @@
       "state": "new",
       "submitter": "#",
       "date": "2026-12-24T14:56:30",
-      "summary": "From: Andrey Vdovicenko <andrey.vd@gmail.com> set_device_name() resolves the monitored interface exclusively in &init_net via dev_get_by_name(&init_net, device_name), but netdev_trig_activate() registers a global netdevice notifier that receives events from all network namespaces. When a container runtime (e.g. Podman, Docker, LXC) or `ip netns` creates a virtual interface inside a non-init namesp…",
+      "summary": "netdev_trig_activate()把register_netdevice_notifier()替换为register_netdevice_notifier_net(&init_net, ...)，注销路径对应使用unregister_netdevice_notifier_net()，使LED触发器只接收初始网络命名空间事件。这样容器内同名eth0不会覆盖trigger_data->net_dev，保留validate_net_dev()与supported_link_modes，并避免宿主LED因引用清空而永久熄灭。",
       "tags": [
-        "TCP/IP",
-        "容器网络"
+        "容器网络",
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15124635,
@@ -846,13 +849,15 @@
       "state": "new",
       "submitter": "Wang Liang",
       "date": "2026-12-24T09:20:49",
-      "summary": "From: wangliang.w <wangliang.w@bytedance.com> Extend test_vxlan_snoop_move.sh on top of Zhefu Peng's v9 VXLAN migration series. Keep its existing route-cache, global-to-link-local and pinned-via cases, and add migration of the same link-local VTEP address between two lower interfaces in both directions. Monitor FDB notifications after traffic settles, using a separate marker entry to prove the mon…",
+      "summary": "扩展 test_vxlan_snoop_move.sh，新增 VXLAN link-local VTEP 在两个下层接口间双向迁移、通知稳定性及并发 snoop writer 检查；利用 FDB 通知和独立标记项确认监控已订阅，并验证最终远端与 scope 接口对应最后发送者。ping_pinned() 改用允许且在线 CPU 的交集，CPU 失效或 IPv6 不可用时跳过。原4个用例及增强后的8项检查均通过，但未覆盖并发发送时的路由缓存回填窗口。",
       "tags": [
-        "路由"
+        "Linux内核网络",
+        "包处理",
+        "驱动"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15124125,
@@ -1535,11 +1540,14 @@
       "state": "new",
       "submitter": "Qipeng Ding",
       "date": "2026-12-24T06:49:52",
-      "summary": "arp_test_gratuitous() and ndisc_test_untracked_advertisements() print [FAIL] when their verifier rejects a result. Neither records the failure in EXIT_STATUS. Both functions then clean up and return success, so the script may return zero despite failed tests. The kselftest runner consequently reports the script as passing. Set EXIT_STATUS to ksft_fail on either failure path and return the aggregat…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "网络自测脚本 arp_ndisc_untracked_subnets.sh 在 arp_test_gratuitous() 与 ndisc_test_untracked_advertisements() 的验证失败分支新增 EXIT_STATUS=$ksft_fail，并在全部用例结束后执行 exit $EXIT_STATUS，避免后续成功用例清除已有失败。原先 EXIT_STATUS=0 仍返回成功的假通过现象得到修正，kselftest 可准确报告 ARP/ND 校验失败。",
+      "tags": [
+        "Linux内核网络",
+        "包处理"
+      ],
+      "relevance": "medium",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15123808,
@@ -1941,14 +1949,15 @@
       "state": "new",
       "submitter": "Cygnus Qiu",
       "date": "2026-12-23T22:56:13",
-      "summary": "lwtunnel_input() can run many times on one packet: SRv6 behaviors strip headers and pass the packet to dst_input(), and its route can lead to the next behavior. Nothing bounds how much they strip in total, but the skb header offsets are 16 bits wide. The recursion limit does not bound it either: one pass can strip 24 KiB. When an offset wraps, later code computes a negative header offset or length…",
+      "summary": "在 lwtunnel_input() 入口新增 skb_headroom(skb) 上限校验，超过 SKB_MAX_RX_HEADROOM 即以 SKB_DROP_REASON_SKB_RX_HEADROOM 释放并返回 -EINVAL，防止 SRv6 等行为多次剥离头部使 16 位偏移回绕，导致 skb->data 越界读写。检查置于公共入口可统一约束多个剥离型 behavior。QEMU/KASAN 测试中，原版可触发 panic 的数据包在 3/3 次运行中均被丢弃。",
       "tags": [
+        "包处理",
         "路由",
-        "包处理"
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15123236,
@@ -2587,13 +2596,14 @@
       "state": "new",
       "submitter": "Chuyi Zhou",
       "date": "2026-12-23T16:50:27",
-      "summary": "BPF programs can call css_rstat_flush() on a css that does not use rstat. The kfunc must check css_uses_rstat() before accessing the per-CPU state. css_rstat_exit() already checks that the css uses rstat and that its per-CPU state has been allocated. Calling the kfunc from the exit path repeats the first check. Move the flush loop into __css_rstat_flush() and call it from both paths after validati…",
+      "summary": "补丁正文只涉及 kernel/cgroup/rstat.c 中 cgroup 资源统计的 css_rstat_flush 与 __css_rstat_flush 重构，将刷新循环抽取到静态辅助函数，并由 BPF kfunc 入口及退出路径在校验后调用；未涉及 TCP/IP、sk_buff、网络驱动或 Netfilter 等网络对象，正文也未提供网络性能或正确性测试数据。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15122932,

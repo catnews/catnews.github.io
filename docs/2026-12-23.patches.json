@@ -1,12 +1,12 @@
 {
   "date": "2026-12-23",
-  "fetchedAt": "2026-12-26T02:19:29+0800",
+  "fetchedAt": "2026-12-26T07:41:47+0800",
   "totals": {
     "inReview": 222,
     "merged": 132,
     "rfc": 40,
-    "aiSummaries": 334,
-    "excerpts": 20
+    "aiSummaries": 338,
+    "excerpts": 16
   },
   "inReview": [
     {
@@ -990,14 +990,14 @@
       "state": "new",
       "submitter": "Sasha Levin",
       "date": "2026-12-23T11:52:45",
-      "summary": "dpaa2_eth_tx_onestep_tstamp() takes onestep_tstamp_lock before it sends a one-step PTP Sync frame, and only dpaa2_eth_free_tx_fd() releases it. When skb_unclone_full() or building the frame descriptor fails, __dpaa2_eth_tx() drops the frame without releasing the lock, and the next Sync frame blocks the dpaa2_ptp_wq worker forever. Release the lock on those two exits for one-step Sync frames. Found…",
+      "summary": "在 dpaa2-eth 驱动的 __dpaa2_eth_tx() 中新增 one-step 标志，并在 skb_unclone_full() 失败或帧描述符构造失败的错误出口解锁 priv->onestep_tstamp_lock；正常路径仍由 dpaa2_eth_free_tx_fd() 释放，避免后续 PTP Sync 帧永久阻塞 dpaa2_ptp_wq 工作队列。修复仅通过 x86_64 虚拟机中的 failslab 测试模块验证，未在 DPAA2 硬件或 selftests 上测试。",
       "tags": [
         "驱动",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15122179,
@@ -1038,13 +1038,14 @@
       "state": "new",
       "submitter": "Haowen Deng",
       "date": "2026-12-23T11:42:09",
-      "summary": "A caller that provides a per-program verifier log buffer can free it after the object is loaded. However, bpf_program__set_log_buf(prog, NULL, 0) returns -EBUSY for an automatically loaded program, leaving bpf_program__log_buf() reporting the old pointer and size. Allow callers to clear the buffer after loading so they can drop the reference before freeing the memory. Keep rejecting attempts to in…",
+      "summary": "libbpf 的 bpf_program__set_log_buf() 调整 bpf_object 加载完成后的校验：仅在 log_buf 非空且程序采用自动加载策略时返回 -EBUSY，从而允许以 NULL、0 清除 verifier 日志缓冲区。bpf_program__log_buf() 不再暴露旧指针和长度，调用方可安全释放内存；手动加载策略仍可在加载前设置缓冲区。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15122154,
@@ -2666,11 +2667,15 @@
       "state": "changes-requested",
       "submitter": "Jingyi Sun",
       "date": "2026-12-23T02:21:06",
-      "summary": "In net/ipv4/igmp.c, inet_fill_ifmcaddr() converts IFA_CACHEINFO cstamp and tstamp values from jiffies to hundredths of seconds (100 Hz) using: (READ_ONCE(im->mca_cstamp) - INITIAL_JIFFIES) * 100UL / HZ On 32-bit architectures where unsigned long is 32 bits, multiplying by 100UL before dividing by HZ overflows 100x earlier than the 32-bit jiffies wrap: after ~11.9 hours at HZ=1000, ~1.99 days at HZ…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "修改 net/ipv4/igmp.c 的 inet_fill_ifmcaddr()：将 im->mca_cstamp 与 INITIAL_JIFFIES 的差值先扩展为 u64，并用 div_u64() 计算 cstamp/tstamp 的百分之一秒值，避免 32 位 unsigned long 在乘 100 时溢出。原先 HZ=1000/250/100 时约 11.9 小时、1.99 天、4.97 天即可能溢出；修复保持 struct ifa_cacheinfo 的 uAPI 单位（含 Alpha USER_HZ=1024），并已在 ARM32/ARM64 编译验证。",
+      "tags": [
+        "TCP/IP",
+        "Linux内核网络",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15121031,
@@ -4514,15 +4519,15 @@
       "state": "new",
       "submitter": "Tony Nguyen",
       "date": "2026-12-22T19:09:49",
-      "summary": "From: Andre Brait <andrebrait@gmail.com> On I219, a TSO packet whose first buffer is long and has a 4 KB boundary just after the TCP checksum field makes the NIC send corrupted data and then hang the Tx DMA. Forwarded VM traffic (tun/vhost-net) produces such packets, so hosts bridging guests onto an I219 hit it within minutes: e1000e 0000:00:1f.6 eno1: Detected Hardware Unit Hang Right before the…",
+      "summary": "e1000e 在 e1000_adapter 中新增 tx_hdr_buf_max，e1000e_reset() 将 TSO 首数据描述符限制为 3*(max_read_request-4)，余下线性数据放入下一描述符，避免 I219 等芯片重复读取并发送错误数据后挂死 Tx DMA；I219 上限为372字节，已在 I219-LM(8086:15bb)、v7.0.14 上逐字节验证，同时修正 e1000_xmit_frame() 的描述符预留计数。",
       "tags": [
-        "TCP/IP",
         "驱动",
-        "包处理"
+        "TCP/IP",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15120184,

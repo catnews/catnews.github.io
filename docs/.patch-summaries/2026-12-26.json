@@ -588,5 +588,469 @@
     "r": "high",
     "m": 2,
     "d": "2026-12-26"
+  },
+  "15126139": {
+    "s": "在 kernel/bpf/equation.c 中为 bpf_equations_max_sum() 增加 enough 参数以支持多方程搜索，并新增 bpf_equations_refine_ptr()：当寄存器范围无法直接给出访问上界时，组合两条方程（最多 4 步、64 种形式）求出指针可访问的最大偏移，用于栈、带 lock/timer/kptr 的 map value 及 PTR_TO_MEM 的 load/store 证明，使验证器接受此前被误拒的合法访问。",
+    "t": [
+      "eBPF",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 5,
+    "d": "2026-12-26"
+  },
+  "15126138": {
+    "s": "重写 scalar_add_const()：去掉在栈上构造 struct scalar 临时量的做法，直接以 s64 偏移量在寄存器内完成加法，用 check_add_overflow 更新 dst->base/dst->step，并用 cnum32_add/cnum64_add/tnum_add 更新 dst->r32、r64、var_off，避免 Apple arm64 上对同一临时结构体的读写停顿。功能不变，300M 随机标量结果一致；tetragon 程序加载耗时减少 0.3%（不带该改动为 0.8%-1.1%）。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15126137": {
+    "s": "在 equation.c 的 refine_diff() 中，除原有 scalar_intersect() 判定外新增对 zero.r64/zero.r32 的 cnum64_is_empty()/cnum32_is_empty() 检查：当 \">\"/\">=\" 操作数被交换后 0 的范围为空时，直接置 st->equations.infeasible = true，使验证器剪掉永不可达分支（如 r7 恒大于 r6 时的 if (r7 <= r6)），避免误拒该分支内含非法访问的程序，并为后续用 refine_diff() 判定 p > data_end 铺路。",
+    "t": [
+      "eBPF",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15126136": {
+    "s": "在 kernel/bpf/verifier.c 新增 widen_pkt_jmp32()：当 32 位跳转的两个操作数都是 __sk_buff 的 data/data_end 指针时，把比较提升为 64 位跳转，与源码语义一致，并避免报文跨越 4GB 边界时仅比较低 32 位出错；bpf_insn_aux_data 增加 pkt_jmp、number_jmp32 标志，bpf_verifier_env 增加 has_good_pass，若先前 pass 已按 64 位跳转证明通过则拒绝仍需 32 位比较的程序，需 libbpf 逐个加载。",
+    "t": [
+      "eBPF",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-26"
+  },
+  "15126135": {
+    "s": "移除 kernel/bpf/verifier.c 中 find_good_pkt_pointers() 的提前返回：当 reg_umax(dst_reg)==0 且范围右侧开放时不再直接返回，使 p = data 后经 if (p >= data_end) return 的路径能证明 data 处 1 字节可访问（自 2fa7d94afc1a 修复区间标记后多算 1 字节），selftest verifier_direct_packet_access.c 两处读取改为 *(u8*)(r9 + 1)。代价是无边界循环 p < data_end 不再首次即被拒，验证器可追踪至 130 万条指令上限。",
+    "t": [
+      "eBPF",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15126009": {
+    "s": "修改 net/netfilter/nf_conntrack_proto_tcp.c 的 tcp_in_window()：seq_ok 判定在 before(seq, sender->td_maxend + 1) 之外新增 !(tcph->fin && seq == sender->td_maxend)，使占用一个序列号的右边缘 FIN 落入既有 overshot 分支，返回 NFCT_TCP_IGNORE 或 NFCT_TCP_INVALID，不再错误进入 FIN_WAIT/CLOSE_WAIT 并在 nf_conntrack_tcp_loose=0 下丢弃后续合法流量；同时用 after(end, sender->td_end) 保护 td_end 更新，避免重定向 FIN 回退状态。",
+    "t": [
+      "Netfilter",
+      "TCP/IP"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-26"
+  },
+  "15126006": {
+    "s": "修改 net/netfilter/nf_conntrack_proto_tcp.c 的 nf_conntrack_tcp_packet()，收紧未确认 TCP 连接的 RST 旁路条件：在 ack_seq==last_end 分支增加 th->ack 与 last_dir != dir 检查，在 SEEN_REPLY/SYN_SET 分支排除 SYN_SENT、SYN_SENT2 状态，并为 SYN_SENT challenge-ACK 例外补充 dir==IP_CT_DIR_ORIGINAL。这样可避免陈旧 last_end 被对端 RST+ACK 利用而跳过 tcp_in_window()，防止未认证报文将连接错误置为 TCP_CONNTRACK_CLOSE，提升 conntrack 状态机正确性与抗攻击能力。",
+    "t": [
+      "Netfilter",
+      "TCP/IP",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-26"
+  },
+  "15125673": {
+    "s": "drivers/net/dsa/mv88e6xxx/devlink.c 将 ATU 快照表的 kzalloc_objs() 元素数及 MV88E6XXX_REGION_ATU 区域大小，均从 mv88e6xxx_num_databases(chip) 改用 mv88e6xxx_num_macs(chip)。原分配无法覆盖 ATU 的全部条目，6352 系列最多可容纳 8192 项；调整后可为完整快照和区域导出提供足够空间，避免越界或数据截断，提升 devlink 诊断正确性。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15125671": {
+    "s": "bnxt_cancel_dim() 与 bnxt_queue_stop() 取消 DIM 工作后，将 bnapi->cp_ring.dim.state 重置为 DIM_START_MEASURE，清除因排队工作被丢弃而滞留的 DIM_APPLY_NEW_PROFILE 状态，避免自适应 RX 中断合并永久冻结，并使队列重启或设备重开后恢复测量及配置同步。",
+    "t": [
+      "驱动",
+      "性能",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15125624": {
+    "s": "在 net/atm 的 vcc_destroy_socket() 中调用 sock_orphan(sk)，清除已释放 inode 仍关联的 sk->sk_wq；在 atm_pop_raw() 中加入 sock_hold()/sock_put() 保护 sk，并提前回退 sk_wmem_alloc，避免并发 sock_put() 提前释放对象。该修复消除了 sk_write_space() 访问悬空指针的竞态/UAF，提升 ATM 原始套接字生命周期安全性；正文称已在 v7.4.0+ 上通过 KASAN 测试。",
+    "t": [
+      "Socket",
+      "包处理",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15125466": {
+    "s": "新增 PHY_HAS_C45_REGS 驱动标志及 phy_probe_c45_regs()；phy_probe() 在驱动 probe 前通过 phy_read_mmd() 间接读取 PMA/PMD 的 MDIO_DEVS1/2，发现设备包后设置 phydev->has_c45_regs，使核心改用 Clause 45 能力及自协商辅助函数，并在每次探测时重置，避免驱动绑定状态残留。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15125465": {
+    "s": "在 phy_device 中新增 has_c45_regs，将寄存器模型与总线访问方式解耦；phy_probe() 的能力读取及 phy_restart_aneg()、phy_config_aneg()、phy_aneg_done() 改按 has_c45_regs 选择 Clause 22/45 辅助函数，is_c45 仍决定 MMD 事务、驱动匹配、模块加载及 c45_phy_ids sysfs。初始值沿用 is_c45，当前无功能变化。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15125451": {
+    "s": "bond_ipsec_add_sa_all() 在 xfrm_state 锁下检查 XFRM_STATE_DEAD，并用 refcount_inc_not_zero() 为有效 SA 持引用，驱动添加失败时补调 xfrm_state_put()，避免失效 SA 的密钥被 xfrm_state_gc_destroy() 释放后仍下发驱动。KASAN 原内核在双 netdevsim、30 个 SA 场景三轮启动内均于 45 轮复现，修复后两次运行 35 分钟无报告，相关 selftest 通过。",
+    "t": [
+      "Netfilter",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-26"
+  },
+  "15125450": {
+    "s": "bond_ipsec_add_sa() 从选取 curr_active_slave 到将 xfrm_state 加入列表始终持有 bond->ipsec_lock，消除无 RTNL 的 SA 添加与故障切换竞态；添加路径强制具备删除回调，bond_ipsec_add_sa_all() 先清理旧 slave 残留，bond_ipsec_dev() 对尚未迁移的 SA 返回 NULL 并回退软件加密，mutex_destroy() 延至析构，避免 SA 滞留、丢包及释放后访问。slockdep/KASAN 并发测试中，原内核 25 轮内复现 UAF。",
+    "t": [
+      "Netfilter",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-26"
+  },
+  "15125449": {
+    "s": "bond_ipsec_del_sa_all() 改为先对旧 slave 的全部 SA 调用 xdo_dev_state_delete()，将设备记录到 bond_ipsec->old_dev，再统一 synchronize_net() 等待驱动 RCU 读侧退出，最后执行 xdo_dev_state_free()，消除 mlx5 接收路径查找已释放 SA 的竞态。KASAN 测试中原内核三次启动均首轮复现，修复后 112967 次移除期间持条目均无报告；未在 mlx5 实测，相关 selftest 通过。",
+    "t": [
+      "Netfilter",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-26"
+  },
+  "15125448": {
+    "s": "bond_ipsec_add_sa() 以 real_dev->xfrmdev_ops == &bond_xfrmdev_ops 精确识别嵌套 bond，替换会受 bond_ether_setup() 瞬时清零 IFF_MASTER 影响的 netif_is_bond_master()，避免 SA 被错误卸载到嵌套 bond 的端口并遗留。netdevsim 压测中原实现 4200 万次添加观察到 24 次标志清零，修改后 3100 万次未再发生，相关 selftest 通过。",
+    "t": [
+      "Netfilter",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15125447": {
+    "s": "drivers/net/bonding/bond_main.c 新增 bond_xfrmdev_ops 标识，并在 bond_ipsec_dev() 检查活动从设备的 xfrmdev_ops；嵌套 bond 时返回 NULL，避免 XFRM 统计等回调从 xs->xso.dev 重新进入上层 bond，造成无限递归和栈溢出。bond_ipsec_offload_ok() 简化为判断 real_dev 是否有效。复现中 8 次启动的 1—1064 轮均可触发，另观察到残留 SA 56 次。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-26"
+  },
+  "15125446": {
+    "s": "drivers/net/bonding/bond_main.c 的 bond_ipsec_dev() 改用 READ_ONCE() 读取 xfrm_state 的 xs->xso.dev，并在解引用前检查 NULL，处理 xfrm_dev_state_free() 与仍在发送的 IPsec SA 之间的并发，避免 bond 下线时触发通用保护故障。复现环境加入 300 ms 延迟后，指针消失 369 次均未崩溃；bond_ipsec_offload.sh 和 rtnetlink.sh 的 IPsec 测试通过。",
+    "t": [
+      "TCP/IP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15125403": {
+    "s": "新增 struct yt92xx_series 与 yt92xx_mode，并由 yt921x_info 记录芯片系列。yt921x_chip_detect() 匹配后直接解析 priv->series，yt92xx_register_switch() 据此配置 dsa_switch；同时将 SMI 校正和芯片探测前移，并用 YT921X_AGEING_TIME_UNIT 替代固定值 5000，确保端口、LAG、老化时间等参数与芯片能力一致。",
+    "t": [
+      "驱动",
+      "网桥",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15125068": {
+    "s": "qdisc_tree_reduce_backlog() 向上遍历时逐层查找父 class，并校验其 leaf 仍是当前 child；父级已脱离或无 class 时立即停止，同时移除此时会误报的 WARN_ON_ONCE。qdisc_replace() 改为先 qdisc_purge_queue(old) 再换指针，prio_tune()、multiq_tune() 解绑子 qdisc 前也先清空队列，避免 sfq 定时器在 graft/replace 窗口错误扣减新 qdisc 计数或触发告警。",
+    "t": [
+      "包处理",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15125036": {
+    "s": "r8152 USB 网卡驱动的 get_registers() 现在检查 USB 控制传输长度，短于请求的 size 时返回 -EREMOTEIO，并仅复制实际读取的 ret 字节，避免越界或使用未初始化数据；generic_ocp_read() 在设备不可访问前先对 data 执行 memset(data, 0, size)，确保失败路径不会把栈或堆内容暴露给用户。该修复防止 ethtool -S 等接口泄露未初始化内存，编译测试和 checkpatch 均无错误。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15125002": {
+    "s": "在 rxrpc_local 中新增 conn_ids_lock 和 RXRPC_CONN_HAS_CLIENT_ID 标志，并在客户端连接清理路径中由 I/O 线程持锁调用 idr_remove()，统一释放被丢弃连接的 ID，避免工作线程与 I/O 线程并发操作导致重复删除或误删已复用 ID，修复连接生命周期竞态。",
+    "t": [
+      "Socket",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15124902": {
+    "s": "在 net/sched/sch_pie.c 的 pie_reset() 与 net/sched/sch_fq_pie.c 的 fq_pie_reset() 中，当 Qdisc 引用计数归零时，先通过 timer_shutdown_sync() 同步停止 adapt_timer，再清理队列、PIE 变量或流列表。这样可避免自适应定时器与最终重置并发执行，在 avg_dq_rate 被清零期间触发除法，消除 syzbot 报告的竞态、除零及潜在崩溃，提升 qdisc 销毁路径的正确性。",
+    "t": [
+      "包处理",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15124729": {
+    "s": "bnge_hwrm_resp_len_ok()在__hwrm_send_ctx()定位valid位前校验固件resp_len：下限为sizeof(struct output)，上限为BNGE_HWRM_RESP_RESERVED，并用u32处理64K页构建的比较。由此阻止零长度、短长度落入响应头及超长响应越界，避免completion/polling路径误读。未做硬件测试，仅以QEMU用户态复现验证。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15124727": {
+    "s": "将PPTP全局callid_sock、callid_bitmap和chan_lock替换为每网络命名空间的struct pptp_net，其中chans为按call id索引的XArray，并保存next_call_id。pptp_rcv()按接收设备netns查表，bind()、connect()和release()按socket netns查表，隔离跨命名空间GRE流量及会话冲突；bind()分配节点失败时返回-ENOMEM。",
+    "t": [
+      "容器网络",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-26"
+  },
+  "15124725": {
+    "s": "selftests/sched_ext/sub_caps_kfunc_fail.bpf.c将scx_bpf_reenqueue_local___v2___compat()改为scx_bpf_reenqueue_local___v2()。libbpf按函数原型解析kfunc变体后不再识别___compat名称，原调用使测试程序以-EINVAL加载失败，而非预期的-EACCES；改用compat.bpf.h已采用的___v2符号，恢复无权限重入路径覆盖。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15124715": {
+    "s": "sock_diag_destroy()新增const sk_buff *in_skb参数，并以netlink_net_capable(in_skb, CAP_NET_ADMIN)替换仅检查请求进程的ns_capable()，从而同时校验netlink套接字创建者与发送者权限，阻止低权限创建的netlink通道代为销毁他人TCP、UDP或RAW套接字。UML测试中修复前请求被接受，修复后返回-EPERM。",
+    "t": [
+      "Socket",
+      "TCP/IP"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15124705": {
+    "s": "nci_unregister_device()在cmd_q.lock和tx_q.lock保护下设置NCI_DESTROYING；命令、数据及响应路径在queue_work(cmd_work、tx_work、rx_work)和重启cmd_timer、data_timer前检查该标志。销毁前同步取消定时器与工作项，并清空cmd_q、tx_q中的sk_buff，消除注销期间继续排队导致的destroy_workqueue()“pwq busy”警告及竞态。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15124680": {
+    "s": "netdev_trig_activate()把register_netdevice_notifier()替换为register_netdevice_notifier_net(&init_net, ...)，注销路径对应使用unregister_netdevice_notifier_net()，使LED触发器只接收初始网络命名空间事件。这样容器内同名eth0不会覆盖trigger_data->net_dev，保留validate_net_dev()与supported_link_modes，并避免宿主LED因引用清空而永久熄灭。",
+    "t": [
+      "容器网络",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15124130": {
+    "s": "扩展 test_vxlan_snoop_move.sh，新增 VXLAN link-local VTEP 在两个下层接口间双向迁移、通知稳定性及并发 snoop writer 检查；利用 FDB 通知和独立标记项确认监控已订阅，并验证最终远端与 scope 接口对应最后发送者。ping_pinned() 改用允许且在线 CPU 的交集，CPU 失效或 IPv6 不可用时跳过。原4个用例及增强后的8项检查均通过，但未覆盖并发发送时的路由缓存回填窗口。",
+    "t": [
+      "Linux内核网络",
+      "包处理",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15123832": {
+    "s": "网络自测脚本 arp_ndisc_untracked_subnets.sh 在 arp_test_gratuitous() 与 ndisc_test_untracked_advertisements() 的验证失败分支新增 EXIT_STATUS=$ksft_fail，并在全部用例结束后执行 exit $EXIT_STATUS，避免后续成功用例清除已有失败。原先 EXIT_STATUS=0 仍返回成功的假通过现象得到修正，kselftest 可准确报告 ARP/ND 校验失败。",
+    "t": [
+      "Linux内核网络",
+      "包处理"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15123274": {
+    "s": "在 lwtunnel_input() 入口新增 skb_headroom(skb) 上限校验，超过 SKB_MAX_RX_HEADROOM 即以 SKB_DROP_REASON_SKB_RX_HEADROOM 释放并返回 -EINVAL，防止 SRv6 等行为多次剥离头部使 16 位偏移回绕，导致 skb->data 越界读写。检查置于公共入口可统一约束多个剥离型 behavior。QEMU/KASAN 测试中，原版可触发 panic 的数据包在 3/3 次运行中均被丢弃。",
+    "t": [
+      "包处理",
+      "路由",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15122925": {
+    "s": "补丁正文只涉及 kernel/cgroup/rstat.c 中 cgroup 资源统计的 css_rstat_flush 与 __css_rstat_flush 重构，将刷新循环抽取到静态辅助函数，并由 BPF kfunc 入口及退出路径在校验后调用；未涉及 TCP/IP、sk_buff、网络驱动或 Netfilter 等网络对象，正文也未提供网络性能或正确性测试数据。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15122218": {
+    "s": "在 dpaa2-eth 驱动的 __dpaa2_eth_tx() 中新增 one-step 标志，并在 skb_unclone_full() 失败或帧描述符构造失败的错误出口解锁 priv->onestep_tstamp_lock；正常路径仍由 dpaa2_eth_free_tx_fd() 释放，避免后续 PTP Sync 帧永久阻塞 dpaa2_ptp_wq 工作队列。修复仅通过 x86_64 虚拟机中的 failslab 测试模块验证，未在 DPAA2 硬件或 selftests 上测试。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15122178": {
+    "s": "libbpf 的 bpf_program__set_log_buf() 调整 bpf_object 加载完成后的校验：仅在 log_buf 非空且程序采用自动加载策略时返回 -EBUSY，从而允许以 NULL、0 清除 verifier 日志缓冲区。bpf_program__log_buf() 不再暴露旧指针和长度，调用方可安全释放内存；手动加载策略仍可在加载前设置缓冲区。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15121033": {
+    "s": "修改 net/ipv4/igmp.c 的 inet_fill_ifmcaddr()：将 im->mca_cstamp 与 INITIAL_JIFFIES 的差值先扩展为 u64，并用 div_u64() 计算 cstamp/tstamp 的百分之一秒值，避免 32 位 unsigned long 在乘 100 时溢出。原先 HZ=1000/250/100 时约 11.9 小时、1.99 天、4.97 天即可能溢出；修复保持 struct ifa_cacheinfo 的 uAPI 单位（含 Alpha USER_HZ=1024），并已在 ARM32/ARM64 编译验证。",
+    "t": [
+      "TCP/IP",
+      "Linux内核网络",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15120187": {
+    "s": "e1000e 在 e1000_adapter 中新增 tx_hdr_buf_max，e1000e_reset() 将 TSO 首数据描述符限制为 3*(max_read_request-4)，余下线性数据放入下一描述符，避免 I219 等芯片重复读取并发送错误数据后挂死 Tx DMA；I219 上限为372字节，已在 I219-LM(8086:15bb)、v7.0.14 上逐字节验证，同时修正 e1000_xmit_frame() 的描述符预留计数。",
+    "t": [
+      "驱动",
+      "TCP/IP",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-26"
+  },
+  "15118216": {
+    "s": "将 YT9224 的设备树绑定合并进 motorcomm,yt921x.yaml：compatible 枚举新增“motorcomm,yt9224”，描述扩展为 YT921x/YT922x 系列，并记录 YT9224 的4个内部2.5GbE PHY及2个SerDes端口布局，保留其示例节点。该改动只整理DSA交换机模式定义，不改变运行时DSA/PHY驱动行为。",
+    "t": [
+      "网桥",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15117493": {
+    "s": "L2TP 新增 l2tp_xmit_ipv4() 与 l2tp_xmit_ipv6()，通过 sk_dst_check() 获取并引用缓存路由，未命中时调用 ip_route_output_flow() 查找并由 sk_dst_set() 更新，再经 skb_dst_set() 交给发送路径。这修复并发失效路由造成 sk_dst_cache 双重释放、ip_rcv_finish_core() 触发 KASAN UAF及 dst_input() 调用已释放路由的问题。",
+    "t": [
+      "TCP/IP",
+      "路由",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-26"
+  },
+  "15117301": {
+    "s": "BPF verifier 的 refine_diff() 在跳转比较两个寄存器且关系精确时，为操作数补充 sym，构造带范围的差值 sym并加入 d=a-b 方程，使 propagate_bounds() 能把后续任一操作数的边界传播到另一方。由此可接受先检查 i<len、后检查 len<=64 的程序，避免仅因 i 无界而拒绝安全访问；!= 跳转不产生范围。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-26"
+  },
+  "15117284": {
+    "s": "BPF verifier 新增 mark_rdonly_read_range()，对只读 map 的变偏移读取枚举不超过 RDONLY_READ_MAX_OFFS=256 的候选偏移，调用 bpf_map_direct_read() 取得各值并计算寄存器范围。该机制可约束 table[c[x&15]] 一类访问，使结果范围受限并通过验证；far_rodata 用例的读取范围变为[1,3]，同时保留非恒定读取检查。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-26"
+  },
+  "15117282": {
+    "s": "BPF verifier 新增 mark_array_key_range()，在 bpf_for_each_map_elem() 或定时器回调读取 BPF_MAP_TYPE_ARRAY、PERCPU_ARRAY 的4字节 key 指针时，将寄存器上下界同步为[0,max_entries-1]。此前 *key 被视为无界，导致 table[*key] 被验证器拒绝；现在可验证数组索引访问并提高此类程序的可接受性。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15126427": {
+    "s": "在tools/testing/selftests/bpf中新增linked_gotox1.c、linked_gotox2.c及测试驱动linked_gotox.c，通过链接两个含switch及.text子程序的文件并遍历各分支，验证BPF链接对象中的跳转表处理。Makefile.skel加入linked_gotox.skel.h及两个BPF对象依赖；Clang 22及以上配合-mcpu=v4生成跳转表，覆盖此前触发“invalid jump table value”导致加载失败的场景；无法生成间接跳转时测试跳过，以提升验证覆盖并防止该类回归。",
+    "t": [
+      "eBPF",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15126379": {
+    "s": "在 tools/testing/selftests/net/tls.c 新增 tls.close_unsent 测试：通过 send(MSG_MORE) 向 TLS 套接字写入 10 字节后立即 close()，由对端使用 recv(MSG_WAITALL) 校验数据完整到达，并确认后续读取返回 EOF。该用例验证 TLS 关闭时仍会发送 MSG_MORE 排队的数据，行为应与普通 TCP 一致；仅新增自测，未修改内核实现对象，正文未提供 benchmark 或性能数值。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-26"
   }
 }
