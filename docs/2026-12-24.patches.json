@@ -1,12 +1,12 @@
 {
   "date": "2026-12-24",
-  "fetchedAt": "2026-12-25T19:19:54+0800",
+  "fetchedAt": "2026-12-26T02:19:29+0800",
   "totals": {
     "inReview": 124,
     "merged": 54,
     "rfc": 2,
-    "aiSummaries": 131,
-    "excerpts": 47
+    "aiSummaries": 137,
+    "excerpts": 41
   },
   "inReview": [
     {
@@ -164,7 +164,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "James Sawyer",
       "date": "2026-12-24T14:11:03",
       "summary": "From: James Sawyer <james@jamessawyer.co.uk> hash_ip6() is hash_32(ipv6_addr_hash(ip), IP_HASHBITS). ipv6_addr_hash() XOR-folds the four words of the address and hash_32() has no key, so a client that owns a /64 can pick source addresses with the same fold and put every one of them in the same one of the 256 buckets. Entries are created for any client address that sends an RPC with a non-zero proc…",
@@ -408,11 +408,15 @@
       "state": "new",
       "submitter": "Sasha Levin",
       "date": "2026-12-24T12:53:05",
-      "summary": "rvu_detach_rsrcs() takes mcam->lock with rvu->rsrc_lock held, and so does attach on cn20k. The two base steer rule handlers, and through npc_fixup_vf_rule() the two MCAM write handlers, call nix_get_nixlf() and so take rsrc_lock with mcam->lock held. A VF that reads its base rule, or a PF that writes a rule with the default action for one of its VFs, can deadlock the AF while a function is detache…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "涉及 drivers/net/ethernet/marvell/octeontx2 AF 的 NPC MCAM 读写处理，修复 rvu->rsrc_lock 与 mcam->lock 的反向加锁顺序。将四个处理器改为先获取 rsrc_lock，再获取 mcam->lock，并改用 __nix_get_nixlf() 查找 NIX LF；MCAM 写分配路径也在分配前取得 rsrc_lock，避免资源分离时发生死锁。npc_fixup_vf_rule() 通过 flow_rule 参数跳过 LF 查询，兼容不持有 rsrc_lock 的流规则写入。slockdep 验证锁序问题已消失，三轮各 10 分钟的分离压力测试通过。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15124496,
@@ -889,14 +893,15 @@
       "state": "new",
       "submitter": "James Sawyer",
       "date": "2026-12-24T09:09:02",
-      "summary": "From: James Sawyer <james@jamessawyer.co.uk> ppp_mp_reconstruct() rebuilds a packet by storing the second and later fragments in the frag_list of the first one. It assumes that this list is empty. It is not when the first fragment arrived in an outer packet that was itself reassembled by IP defragmentation, for example with L2TP over UDP: its own data is then on the frag_list. The old list is over…",
+      "summary": "在 ppp_receive_mp_frame() 接收多链路帧时，对 sk_buff 先执行 skb_unclone()，存在 frag_list 时再调用 skb_linearize()，确保数据不共享且分片列表为空，再由 ppp_mp_reconstruct() 挂接后续分片。修复外层 IP 已重组（如 L2TP over UDP）时旧 frag_list 被覆盖、skb->len 与实际数据不符而导致 skb_linearize() 内核 panic 的问题；L2TPv2 与 CHAP 场景复现后报文可完整交付。",
       "tags": [
-        "TCP/IP",
-        "包处理"
+        "驱动",
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15124117,
@@ -1388,11 +1393,15 @@
       "state": "new",
       "submitter": "Mahanta Jambigi",
       "date": "2026-12-24T07:06:25",
-      "summary": "The peer producer cursor describes data written into our receive buffer. It is committed to local_rx_ctrl.prod without a range or wrap check on SMC-D, and SMC-R only rejects some backward values. It is then used as an index into the remote memory buffer (RMB) for urgent data and to derive bytes_to_rcv, so a forged cursor can read past the RMB and make recv() or splice() copy data from outside it.…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "net/smc/smc_cdc.c 的 smc_cdc_msg_recv_action() 在提交 local_rx_ctrl.prod 前调用 smc_curs_valid_advance() 校验对端生产者游标，并按 RMB 长度限制 bytes_to_rcv；SMC-D 拒绝回退或越界，SMC-R 仅容忍一个 RMB 内的确认回退，防止伪造游标导致 recv()、splice() 越界复制。游标及 RDMA 算术模型已验证，网络传输与回环测试均为零重传，但未覆盖 DMB 无拷贝和链路切换。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
+        "包处理"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15123863,
@@ -2052,14 +2061,15 @@
       "state": "new",
       "submitter": "Yehoshua P Wallach",
       "date": "2026-12-23T21:06:51",
-      "summary": "When a fexit, fmod_ret or fsession trampoline shares a function with an IPMODIFY ftrace_ops (livepatch, a kprobe with a post_handler, fail_function), it is built with BPF_TRAMP_F_ORIG_STACK and calls the original function through its own return address, i.e. wherever ftrace_regs_caller left regs->ip: mov 8(%rbp), %rbx call *%rbx With IBT enforced that is an indirect call to an address that is ofte…",
+      "summary": "x86 的 __arch_prepare_bpf_trampoline() 处理 BPF_TRAMP_F_ORIG_STACK 时，移除 call *%rbx，改为压入原返回地址并经 PUSH/RET 返回，同时用 call-depth accounting 补偿 RSB。旧路径跳至 func+9、just_return_func 等无 ENDBR 地址会触发 CET/IBT #CP；正文记录 __x64_sys_nanosleep+0x9/0xf0 缺失 ENDBR，并在 cet.c:133 引发 kernel BUG。",
       "tags": [
         "eBPF",
-        "TCP/IP"
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15123118,
@@ -2410,14 +2420,15 @@
       "state": "new",
       "submitter": "Alexei Starovoitov",
       "date": "2026-12-23T17:06:48",
-      "summary": "From: Alexei Starovoitov <ast@kernel.org> bpf_getsockopt() can run in softirq. Since the conversion to sockopt_t do_ip_getsockopt() and do_ipv6_getsockopt() return the value with copy_to_iter(). Unlike copy_to_sockptr(), it does the CONFIG_HARDENED_USERCOPY check even when it copies to a kernel buffer. In softirq the value is on the vmapped IRQ stack, so the check calls find_vmap_area(). Its lock…",
+      "summary": "在 net/core/filter.c 的 __bpf_getsockopt() 中，于调用 SOL_SOCKET、TCP、IPv4及IPv6的 sockopt 处理路径前执行 pagefault_disable()，结束后再恢复缺页。该函数不访问用户内存，这可使 copy_to_iter() 的 HARDENED_USERCOPY 检查跳过 find_vmap_area()，避免软中断获取非 softirq-safe 的 vmap 锁时与被中断任务死锁，保障 BPF getsockopt 的稳定性。",
       "tags": [
         "eBPF",
+        "Socket",
         "TCP/IP"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15122970,
@@ -2552,11 +2563,14 @@
       "state": "new",
       "submitter": "Chuyi Zhou",
       "date": "2026-12-23T16:50:28",
-      "summary": "Base statistics, blkcg and memcg each have a separate rstat lock. css_rstat_flush() takes the corresponding lock once per possible CPU to drain that CPU's backlog and flush the target subtree. On a system with 240 possible CPUs, reading cpu.stat for a non-root cgroup takes rstat_base_lock 240 times for the flush alone, even if only a few CPUs have pending updates. Readers of unrelated cgroups cont…",
-      "tags": [],
+      "summary": "该改动位于 cgroup 资源统计框架... 未涉及... 因此不属于 Linux 内核网络子系统。",
+      "tags": [
+        "Linux内核网络",
+        "性能"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15122925,

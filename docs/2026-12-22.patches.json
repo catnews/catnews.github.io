@@ -1,12 +1,12 @@
 {
   "date": "2026-12-22",
-  "fetchedAt": "2026-12-25T19:19:54+0800",
+  "fetchedAt": "2026-12-26T02:19:29+0800",
   "totals": {
     "inReview": 139,
     "merged": 187,
     "rfc": 10,
-    "aiSummaries": 316,
-    "excerpts": 10
+    "aiSummaries": 318,
+    "excerpts": 8
   },
   "inReview": [
     {
@@ -910,11 +910,15 @@
       "state": "superseded",
       "submitter": "Kyle Switch",
       "date": "2026-12-22T07:12:51",
-      "summary": "Add support for the Motorcomm YT922x family of Ethernet switches, which includes the YT9224 and YT9228. This patch only adds support for the YT9224; YT9228 is not supported yet. This adds basic support for a working DSA switch, including .port_setup, .setup, .phylink_get_caps and .get_tag_protocol, tear_down, mtu. Alongside the YT9224-specific additions, this touches shared yt921x code, so the bla…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "Motorcomm DSA 驱动为 YT9224 实现 dsa_switch_ops、完整 phylink_mac_ops（mac_config、mac_link_up、mac_link_down、mac_select_pcs）及新的 pcs-922x.c，支持 SGMII、1000BASE-X、2500BASE-X、100BASE-FX和USXGMII，并增加 MDIO 扩展读写辅助函数。共享代码加入 5000M 速率，芯片探测时为 YT9224 提前返回，避免误用 YT921x 的 CHIP_MODE/EXTMODE；当前尚未支持 YT9228。",
+      "tags": [
+        "驱动",
+        "网桥",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15118215,
@@ -931,13 +935,15 @@
       "state": "superseded",
       "submitter": "Kyle Switch",
       "date": "2026-12-22T07:12:50",
-      "summary": "Add DSA tag support for Motorcomm YT922x switches.  YT922x uses the same ETH_P_YT921X EtherType and the same 8-byte tag length as YT921x, but the tag layout differs, so a separate tag driver is needed instead of extending tag_yt921x.c. The new driver documents both the to-CPU and from-CPU tag layouts. Add Kyle as the co-maintainer for the Motorcomm DSA driver. Reviewed-by: Andrew Lunn <andrew@lunn…",
+      "summary": "新增 net/dsa/tag_yt922x.c 实现 YT922x 的 DSA 收发标签解析，沿用 ETH_P_YT921X EtherType 与 8 字节标签长度，但按 YT922x 独立的 to-CPU/from-CPU 字段布局编解码；include/net/dsa.h 注册 DSA_TAG_PROTO_YT922X_VALUE=39，并在 Kconfig 和 Makefile 中接入构建，避免错误沿用 tag_yt921x 的位序。",
       "tags": [
+        "网桥",
+        "包处理",
         "驱动"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15118216,
@@ -2463,7 +2469,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Keqin Zhang",
       "date": "2026-12-21T22:30:35",
       "summary": "在struct mlxsw_linecard中新增status_event_to_pending位标记状态超时是否待处理，并在linecard->lock保护下由mlxsw_linecard_status_event_to_schedule()、status_event_done()及provision_fail()改用异步cancel_delayed_work()，避免持锁同步取消与status_event_to_work()获取同一锁形成死锁。工作函数检查该标记，若超时已取消或被新调度替代则提前退出；mlxsw_linecard_fini()仍在不持锁的拆除阶段执行同步取消，提升驱动并发正确性。",
@@ -4673,7 +4679,7 @@
       "state": "accepted",
       "submitter": "Sasha Levin",
       "date": "2026-12-18T16:48:25",
-      "summary": "",
+      "summary": "mlxsw_env_got_active() holds line_cards_lock while it calls mlxsw_env_module_event_enable(). If the MTMP register reports a nonzero module temperature but a zero max_operational_temperature, the MCIA fallback in mlxsw_env_module_temp_thresholds_get() calls mlxsw_env_validate_cable_ident(), which takes line_cards_lock again in mlxsw_env_validate_module_type(). The line card activation then deadlock…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,

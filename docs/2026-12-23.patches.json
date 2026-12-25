@@ -1,12 +1,12 @@
 {
   "date": "2026-12-23",
-  "fetchedAt": "2026-12-25T19:19:54+0800",
+  "fetchedAt": "2026-12-26T02:19:29+0800",
   "totals": {
     "inReview": 222,
     "merged": 132,
     "rfc": 40,
-    "aiSummaries": 325,
-    "excerpts": 29
+    "aiSummaries": 334,
+    "excerpts": 20
   },
   "inReview": [
     {
@@ -534,11 +534,15 @@
       "state": "new",
       "submitter": "Biju Das",
       "date": "2026-12-23T13:04:23",
-      "summary": "From: Biju Das <biju.das.jz@bp.renesas.com> Add the ETCLKB core clock and the GMAC1 module clock (MSTP 416) used by the Ethernet MAC (GMAC1) on the RZ/T2N (R9A07G076) SoC. ETCLKB is derived from PLL3 divided by 8, and the GMAC1 module clock is parented to PCLKAM. Extend LAST_DT_CORE_CLK to R9A07G076_ETCLKE so that the newly exported Ethernet core clock IDs are covered. Signed-off-by: Biju Das <bij…",
-      "tags": [],
+      "summary": "在 ... 的 ... 中新增 ...，...。同时将 LAST_DT_CORE_CLK ...。这些改动为...提供...，解决...；正文未给出...。",
+      "tags": [
+        "驱动",
+        "Linux内核网络",
+        "性能"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15122587,
@@ -604,11 +608,15 @@
       "state": "rfc",
       "submitter": "Przemek Kitszel",
       "date": "2026-12-23T12:14:42",
-      "summary": "Add support for up to 256 VF queues. To enable more than usual 16, user needs to give the VF a bigger RSS LUT, via devlink resource \"rss_lut\" of the VF port: size 512 (one of GLOBAL LUTs) for 64 queues, or size 2048 (the PF LUT of its PF) for maximum of 256 queues. The PF LUT is initially used by the PF, so the PF has to switch to a GLOBAL LUT first, see examples further below. iavf asks for one q…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "ice/iavf 的 SR-IOV VF 队列路径扩展到最多256个：devlink VF端口的rss_lut设为512或2048时分别支持64或256队列；接入VIRTCHNL_OP_ENABLE/DISABLE_QUEUES_V2、MAP_QUEUE_VECTOR和GET_MAX_RSS_QREGION，get_q_vector按CPU映射。复位延迟到服务任务，保留LUT设置，失败则回退VSI LUT且限16队列，避免半应用状态并提升多队列吞吐。",
+      "tags": [
+        "驱动",
+        "虚拟化",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15122427,
@@ -723,11 +731,15 @@
       "state": "rfc",
       "submitter": "Przemek Kitszel",
       "date": "2026-12-23T12:14:37",
-      "summary": "From: Ahmed Zaki <ahmed.zaki@intel.com> Legacy virtchnl opcodes select queues by fixed width bitmaps: u32 for VIRTCHNL_OP_ENABLE_QUEUES and VIRTCHNL_OP_DISABLE_QUEUES, u16 for VIRTCHNL_OP_CONFIG_IRQ_MAP. Define new OP codes in order to enable the VF to use a variable number of queues. First the new capability VIRTCHNL_VF_LARGE_NUM_QPAIRS is defined. Only if this cap is negotiated, the VF is allowe…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "iavf 驱动在 iavf_adapter 中新增 num_req_queues_next、map_qps_sent 及 AQ 能力标志；协商 VIRTCHNL_VF_LARGE_NUM_QPAIRS 后，改用可变长队列操作码，按 CPU 申请队列对，最多 256 个，并分段发送队列—向量映射。新增 iavf_request_queues() 供 ethtool -L 在 PF 重分配队列数组前排队请求；旧路径仍限 16 对，协商路径初始化会多一次 VF reset。",
+      "tags": [
+        "驱动",
+        "虚拟化",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15122423,
@@ -908,7 +920,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Ren Wei",
       "date": "2026-12-23T12:13:57",
       "summary": "icmp6_send() 在查询首选源地址前，先向 struct flowi_common 派生的 fl6 填入 mark、输出接口、UID、flow label 及 ICMP type/code，并基于原始 skb 计算多路径哈希。新增 FLOWI_FLAG_MP_HASH_VALID，使零哈希也保持有效，避免 fib6_select_path() 探测时以 saddr=:: 重算而改变 ECMP 桶。修复 L3 master 中 ICMPv6 错误报文因 fl6.saddr 被入口域地址固定而选错路由表的问题，并统一前后两次查询的哈希。",
@@ -2169,13 +2181,14 @@
       "state": "changes-requested",
       "submitter": "Li Ruijian",
       "date": "2026-12-23T05:47:13",
-      "summary": "The RV64 ABI requires unsigned 8-bit and 16-bit scalars to be zero-extended to 64 bits. The JIT skips these arguments when preparing a kfunc call, so the callee can see nonzero bits above the argument. For example, bpf_strchr() takes a char, unsigned in the kernel. Given the bytes 61 62 e9 63 64 e9 00 (hex) and -23 in R2, the callee compares each byte with 0xffffffffffffffe9. It returns -ENOENT in…",
+      "summary": "RISC-V BPF JIT 将 sign_extend() 重构为 emit_abi_ext()：按 LP64 ABI 对无符号8/16位kfunc参数分别用andi与emit_zexth()清除高位，并覆盖寄存器、栈参数及struct_ops返回值；32位仍符号扩展，其他宽度不变。修复后bpf_strchr()可正确在索引2找到0xe9，避免因高位残留而误返-ENOENT。已在QEMU及CONFIG_BPF_JIT_ALWAYS_ON=y下测试。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15121472,
@@ -2724,11 +2737,14 @@
       "state": "new",
       "submitter": "Zong Cao",
       "date": "2026-12-23T02:14:37",
-      "summary": "tipc_node_check_dest() gets its node from tipc_node_create(), which returns an existing or a newly created node with a reference held, after tn->node_list_lock has been released.  Before tipc_node_check_dest() takes tipc_node_write_lock(n), the node can be unlinked from tn->node_list and tn->node_htable by a concurrent TIPC_NL_PEER_REMOVE (tipc_nl_peer_rm(), via tipc_node_delete()) or, for a node…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 net/tipc/node.c 的 struct tipc_node 中新增 deleted 状态位；tipc_node_delete() 在写锁保护下置位，并将 timer_delete_sync() 替换为 timer_shutdown_sync()，同步停止节点保活定时器。tipc_node_check_dest() 据此识别已摘链删除的节点，避免重新递增 link_cnt、tipc_node_get() 并调用 mod_timer() 重新武装孤立定时器，消除命名空间清理后定时器回调访问已释放 net_generic 的 use-after-free。",
+      "tags": [
+        "TCP/IP",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15121001,
@@ -4670,13 +4686,14 @@
       "state": "new",
       "submitter": "Florian Fainelli",
       "date": "2026-12-22T17:41:32",
-      "summary": "MDIO bus PM can power down a PHY while the Au1000 MAC is still running. Stopping the PHY state machine for system sleep need not deliver a link-down callback. This can remove the MII clocks with RX/TX enabled, the same ordering that hangs the MTX-1 on reopen. Let the MAC driver handle system sleep. Mark all PHYs on the bus as MAC-managed so MDIO bus PM cannot access the gated MAC or power down the…",
+      "summary": "au1000_eth 的 au1000_suspend()/au1000_resume() 在睡眠前停止 MAC，并用 phy_set_macmanaged() 将总线 PHY 标记为 MAC 管理，仅处理 attached_dev，避免 MDIO 总线 PM 关闭门控 MAC 所供 PHY。关闭态接口也经 RTNL 分离；resume 失败时保持分离并屏蔽 IRQ，待后续 PM 或 close 重试，避免 RX/TX 开启时移除 MII 时钟造成重新打开挂死，同时保留 WoL 供电。",
       "tags": [
-        "驱动"
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15120059,
@@ -4718,11 +4735,14 @@
       "state": "new",
       "submitter": "Florian Fainelli",
       "date": "2026-12-22T17:41:30",
-      "summary": "Au1000 needs to recover the PHY before enabling the MAC and to stop the PHY before gating the MAC clock that supplies MDIO. Setup errors and Wake-on-LAN both affect whether it is safe to suspend the PHY. Add phy_init_hw_and_resume() for a stopped PHY. On initialization failure, honor the suspend state left by phy_init_hw(). A successful soft reset clears that state. If a suspended PHY has no soft…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "phylib 将 phy_suspend() 拆分为 phy_suspend_internal()，新增 phy_init_hw_and_resume() 和 phy_suspend_for_pm()。初始化失败时沿用软复位留下的 suspend 状态，成功软复位则清除；恢复回调失败后清缓存以允许清理重试。phy_suspend_for_pm() 在 WoL 时可跳过 suspend，但传播驱动错误及 -EBUSY；检查 WoL 前释放 PHY 锁，避免 get_wol 重入并保持原 setup 错误。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15120057,
@@ -4935,14 +4955,15 @@
       "state": "new",
       "submitter": "Usama Arif",
       "date": "2026-12-22T17:35:35",
-      "summary": "Every program lives in its own vmalloc area, rounded up to PAGE_SIZE, so that bpf_prog_lock_ro() can make an interpreted program read-only. On 64K page kernels, each seccomp filter, classic socket filter and subprogram therefore takes 64K for a few KB of instructions. Once JITed, these programs never read their instructions again. The original of a classic filter is kept in orig_prog, which is wha…",
+      "summary": "JIT 完成后新增 bpf_prog_trim()，把已编译的经典过滤器和子程序仅剩的 bpf_prog 头部迁入专用 slab cache并释放页对齐 vmalloc 区；主程序、解释执行程序及缓存分配失败时保留原区，orig_prog、SO_GET_FILTER、sock_diag和seccomp读取不受影响。64K页arm64每机约3800个程序（2100 seccomp、1300子程序、330主程序），可回收过滤器与子程序的页级内存浪费。",
       "tags": [
         "eBPF",
-        "Socket"
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15120044,
@@ -4959,14 +4980,14 @@
       "state": "superseded",
       "submitter": "Yehoshua P Wallach",
       "date": "2026-12-22T17:30:18",
-      "summary": "fail_function is a kprobe with a post_handler, so it is an IPMODIFY ftrace_ops even when it injects nothing. With a fexit program on the same function the trampoline has to reach regs->ip itself (BPF_TRAMP_F_ORIG_STACK). Test the two addresses it can find there, neither of which has an ENDBR: - resume: nothing is injected, so the function continues right after its __fentry__ call; - redirect: an e…",
+      "summary": "新增 selftests/bpf/prog_tests/fexit_fail_function.c，验证 fail_function 的 kprobe post_handler 与 fexit trampoline 共存时 BPF_TRAMP_F_ORIG_STACK 自行读取 regs->ip 的恢复路径，覆盖无注入的 resume 和注入错误后的 redirect/just_return_func。测试经 fail-nth 仅污染调用任务，故改用系统调用接收任意返回值；在 x86 IBT 内核上原路径会触发 #CP，ibt=warn 仅产生告警，测试限定 x86 串行运行。",
       "tags": [
         "eBPF",
-        "TCP/IP"
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15120043,
