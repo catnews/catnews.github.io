@@ -1,0 +1,268 @@
+{
+  "15127503": {
+    "s": "新增 dmabuf 迭代器重试的 BPF 自测用例：subtest_dmabuf_iter_check_retry() 用 bpf_iter_create() 建立迭代器 fd，验证程序返回 1 请求重试首个 dma_buf 时 read() 返回 -1 且 errno 为 EAGAIN，随后的 read() 读到末尾后再次 read() 不再触发 BPF 程序运行（比对 skel->bss->runs 计数）。修复前迭代器会从第一个 buffer 重新开始，出现 runs after the end: actual 5 != expected 3。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15127502": {
+    "s": "kernel/bpf/dmabuf_iter.c 的 dmabuf_iter_seq_start() 在 dma_buf_iter_begin() 之前先执行 ++*pos，使 seq_file 不再因 *pos 为 0 而忽略已保存的 p->dmabuf、重复获取 dma_buf 引用。修复用户态在程序返回 1 重试首个 buffer 或 seq_file 输出溢出导致 read() 失败后再读时的引用泄漏与重复输出；测试中 4 个 buffer、8 字节一次读时每次失败 read() 会残留一个引用，修复后 KASAN/lockdep 下无残留。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15127469": {
+    "s": "selftests/bpf 新增 test_sockhash_iter_resume()：向 64 个 bucket 的 sockhash 插入 64 个 key（固定哈希种子，部分 bucket 含多个 key），每次 read() 只取一个 key，强制迭代器在 bucket 内部恢复；第一轮校验每个 key 恰好出现一次，第二轮删除刚读及待恢复的 key 后其余 key 仍须返回。修复前因元素重复输出，迭代永远无法到达末尾。",
+    "t": [
+      "eBPF",
+      "Socket"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15127468": {
+    "s": "net/core/sock_map.c 的 sock_hash_seq_info 新增 has_next_key 与 next_key[MAX_BPF_STACK]，sock_hash_seq_stop() 保存下一个元素的 key，sock_hash_seq_start() 用 sock_hash_bucket_hash() 求哈希并经 sock_hash_lookup_elem_raw() 定位，key 已删除则重走其 bucket。修复 sockhash 迭代器在 bucket 内恢复时重复返回元素、cat 固定迭代器反复输出及迭代不结束（1024/4096/16384 元素的输出行数由 1025/4098/16401 降为 1024/4096/16384），代价是每个迭代器增加 512 字节。",
+    "t": [
+      "eBPF",
+      "Socket",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-27"
+  },
+  "15127467": {
+    "s": "net/socket.c 的 sock_recv_drops() 不再把 &SOCK_SKB_CB(skb)->dropcount 直接传入 put_cmsg()，而是先复制到栈上的 __u32 dropcount 再发送 SO_RXQ_OVFL 副拷贝。skbuff_fclone_cache 未如 skbuff_head_cache 那样对 cb[] 做 usercopy 白名单，CONFIG_HARDENED_USERCOPY=y 下 fast-clone 的 TCP skb 封装进 UDP 经虚拟接口入队会触发 usercopy_abort()（offset 316, size 4）。",
+    "t": [
+      "Socket",
+      "TCP/IP",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15127466": {
+    "s": "selftests/bpf/libarena 的 asan_test_buddy_uaf_single() 把对已释放内存的逐字节写改为按 ASAN_SHADOW_SCALE（8 字节 granule）步进写，因 free 会毒化整条 granule，检测的 shadow 字节相同。原先每字节写产生一份 ASAN 报告，PROVE_LOCKING 下 18352 份报告约耗 105 ms，繁忙主机超出 may_goto 的 256 ms 限制导致程序被取消，返回 -ECANCELED(-125)。8 核主机 3 台 VM：改前 75 次失败 16 次，改后 0 次。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15127333": {
+    "s": "新增多组 BPF verifier 自测，验证其对 sk_buff/xdp_buff 指针与包长关系、data_end 边界、动态包数据移动及范围收缩的推导，覆盖 bpf_xdp_pull_data()、dynptr 写入、tail call、kfunc/全局函数、栈与 map 值、锁、跳转表及 32 位跳转。_bad 用例须因缺少一字节检查而被拒绝，安全程序须满足 verifier 指令与复杂度限制；同时检查编译器展开循环后形成的指令数量约束，避免错误程序延迟失败。",
+    "t": [
+      "eBPF",
+      "XDP",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-27"
+  },
+  "15127331": {
+    "s": "BPF 验证器在 equation.c 的 join_trip_index 中补充数据包循环的指针与 trip index 界限：新增低于 MAX_PKT_PTR_OFF 的 MAX_PACKET_OFF 阈值，并调整 bpf_hash_live_types 以区分 pkt_bytes 状态。这样受 data_end 限制的指针循环不会在状态合并时扩宽至 MAX_PKT_LEN，避免逐次展开；原先 717113 条指令后仍被拒绝的循环，优化后只需 363 条指令，同时保持边界校验安全。",
+    "t": [
+      "eBPF",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15127320": {
+    "s": "find_good_pkt_pointers() 移除零偏移、右开区间的提前返回，使 data 指针在 p < data_end 条件下可获一个字节的有效范围，并使 data_meta 与 data 使用相同的范围标记。verifier_direct_packet_access.c 的两项自测由读取 r9+0 改为 r9+1。该修复纠正范围标记的 off-by-two 偏差；但缺少包边界时，验证器可能沿循环追踪至 130 万条指令，增加验证开销。",
+    "t": [
+      "eBPF",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15127275": {
+    "s": "在 drivers/net/pse-pd/pd692x0.c 中，pd692x0_fw_prepare() 的“ENTR”发送及下载命令失败分支改为跳转 err_restore，在重置控制器后将 priv->fw_state 恢复为 last_fw_state。修复 fw_upload 核心在 prepare 失败时不调用 cleanup、导致状态滞留“更新中”并使后续操作持续返回 -EBUSY，以及损坏固件下误发下载命令的问题；仅经代码检查发现，未在硬件复现。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15127274": {
+    "s": "drivers/net/pse-pd/pd692x0.c 的 pd692x0_fw_prepare() 在持有 priv->pcdev.lock 时读取并更新 priv->fw_state，将其置为 PD692X0_FW_PREPARE；释放锁后再进入固件编程模式。这样已通过状态检查的 ethtool 操作会先完成，后续操作则看到准备状态并返回 -EBUSY，避免命令插入固件握手而破坏更新，提升并发正确性。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15127186": {
+    "s": "在 NXP C45 TJA11xx PHY 驱动的 _nxp_c45_ptp_gettimex64() 中，于写入 ltc_read 锁存设备本地时钟前后调用 ptp_read_system_prets() 与 ptp_read_system_postts()，为 PTP_SYS_OFFSET_EXTENDED 填充系统时间戳，并兼容 sts 为 NULL。修复此前向用户空间返回未初始化栈内存或触发 -EINVAL 的问题，确保 ioctl 时间戳有效；仅完成编译测试，未提供运行测试数据。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15127187": {
+    "s": "在 hns3 PF 的 hclge_ptp_gettimex() 中，于读取 HCLGE_PTP_CUR_TIME_NSEC/SEC_H/SEC_L 三个设备时间寄存器前后分别调用 ptp_read_system_prets(sts) 和 ptp_read_system_postts(sts)，为 PTP_SYS_OFFSET_EXTENDED 提供有效的系统时间戳，并兼容 sts 为 NULL 的情况。该改动避免向用户空间返回未初始化的栈数据或触发 -EINVAL，同时覆盖非原子寄存器读取区间以保证时间戳一致性；补丁仅说明已编译验证，未提供 benchmark 或具体性能数据。",
+    "t": [
+      "驱动",
+      "虚拟化",
+      "性能"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15127278": {
+    "s": "为 __vlan_insert_inner_tag() 增加前置校验：当 MAC 头已设置且 skb_mac_header(skb) 与 skb->data 不一致时返回 -EINVAL，避免以错误位置计算 VLAN_HLEN 偏移。修复 br_vlan 协议不匹配及 act_mirred 重定向场景中的 MAC 头破坏，防止偏移下溢造成约 64KiB 越界读取及 KASAN 报告的 slab-use-after-free。",
+    "t": [
+      "网桥",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15126833": {
+    "s": "在 bpf_prog_info 尾部新增 expected_attach_type 字段，并由 bpf_prog_get_info_by_fd() 将 bpf_prog::expected_attach_type 返回给用户态，使重新打开固定程序的进程无需原始 ELF 即可区分普通 kprobe 与 multi-kprobe 的挂载机制。同步更新 UAPI 头文件及 selftest 属性大小检查，扩展了 BPF 程序信息查询接口。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15126722": {
+    "s": "UDP GSO 分片路径调整 udphdr::len 与校验和覆盖范围：仅 GSO_PARTIAL 保留单段长度，其余 GSO sk_buff 改用 skb->len 计算完整长度，并按完整 skb 更新 UDP 校验和。mpnic_tx_lso() 同步改用 payload_len 和 csum_replace_by_diff()，避免硬件 LSO 依赖旧长度。该修复可避免 VXLAN 等隧道中的 QUIC/UDP 分段因错误校验和被丢弃，并覆盖嵌套隧道、超过 64K 及 frag_list 二次软件分段场景，提升正确性。",
+    "t": [
+      "TCP/IP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15126471": {
+    "s": "新增 vxcan/can-gw 自测脚本并接入 CAN selftest 的 Makefile、config 与 .gitignore，覆盖端点位于不同或同一网络命名空间时的网关转发。脚本验证接口索引、双向作业与 echo、跨命名空间 hop counter 重置及循环路由删除；旧行为会出现“0 of 10 frames forwarded”或“10 of 10 frames returned”。",
+    "t": [
+      "路由",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15126418": {
+    "s": "修改 net/netlink/af_netlink.c 的 do_one_broadcast()，为每个监听 socket 强制调用 skb_clone()，并移除投递失败后的 skb 复用，隔离 sk_filter() 对 sk_buff 的裁剪，避免普通进程截断 root 守护进程收到的 rtnetlink/uevent 消息。实测未修复时仅处理 0/6 个变更事件，修复后为 6/6，异常消息长度 20 也恢复为完整的 1496 字节。",
+    "t": [
+      "Socket",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15125445": {
+    "s": "在 drivers/net/virtio_net.c 的 virtnet_config_changed_work() 中，为 VIRTIO_NET_S_ANNOUNCE 增加 VIRTIO_NET_F_GUEST_ANNOUNCE 特性检查；仅在协商该特性后调用 netdev_notify_peers() 发送通告，并由 virtnet_ack_link_announce() 确认，避免设备将保留状态位用于其他用途，且不改变链路状态处理。",
+    "t": [
+      "虚拟化",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-27"
+  },
+  "15125335": {
+    "s": "tls_sw_context_rx 为解密后的 rx_list 新增 rx_list_rmem 与 rx_list_forced 状态，将 MSG_PEEK 保留的明文记录计入 socket/内存 cgroup，普通收费以 sk_rcvbuf 为上限，仅允许一个已解密记录强制收费。消费时释放额度并通过 tcp_cleanup_rbuf() 更新 TCP 接收窗口，同时复查未收费记录，避免重复 peek 扩大窗口而内存增长。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-27"
+  },
+  "15125067": {
+    "s": "sfq_sched_data 新增 perturb_lock，在 sfq_perturbation() 调用 sfq_rehash() 与 sfq_reset() 的出队释放路径间串行化访问；即使脱离 qdisc 树时 reset 未持有根锁，也不会并发破坏 slot/depth 链表和 flow ring 或释放仍在使用的 sk_buff。锁序固定为根锁后 perturb_lock；KASAN 复现使用 TBF、SFQ、40000 个 UDP 包及 1024 流。",
+    "t": [
+      "包处理",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15125033": {
+    "s": "__skb_vlan_pop() 在推进 skb->mac_header 前检查 skb_headroom(skb)，超过 SKB_MAX_RX_HEADROOM-VLAN_HLEN 即返回 -ERANGE，限制连续 VLAN 弹出，防止16位偏移回绕后 OVS upcall 复制未初始化 headroom。限制覆盖 ovs_nla_copy_actions()、act_vlan 和 bpf_skb_vlan_pop()；65526字节帧弹出16368次可触发问题并多暴露64字节。",
+    "t": [
+      "包处理",
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15125020": {
+    "s": "xfrm4_transport_finish() 在未启用 CONFIG_NETFILTER 时原本返回 -iph->protocol；当内层协议为22时，返回值与 -EINVAL 混淆，xfrm_input() 已消费 sk_buff 后协议复用器仍交给下一处理器，可能依据陈旧 XFRM_SPI_SKB_CB 触发越界读取和KASAN page fault。条件改为排除该协议号，继续走 xfrm4_rcv_encap_finish() 投递。",
+    "t": [
+      "Netfilter",
+      "TCP/IP",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15124906": {
+    "s": "tls_handshake_req 不再借用调用方的 th_peer_name 指针，而是保存副本，并在新增的 hp_destroy 回调中释放；handshake_req_submit() 的参数错误分支也统一调用该回调。修复 SUNRPC xprtsec=tls 在10秒握手超时后并发 ACCEPT 导致 tls_handshake_accept()/strlen() 读取已释放名称；延迟2秒、代理等待9.3秒的 KASAN 用例修复后无报错。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15124635": {
+    "s": "svcauth_unix 的 hash_ip6() 以 net_get_random_once() 生成随机 siphash_key_t，并用 siphash_4u32() 哈希完整128位IPv6地址，替换会XOR折叠且仅256桶的旧hash_32路径，防止拥有/64地址的客户端制造同桶碰撞并放大auth.unix.ip缓存查找、插入成本。基线在2核VM执行20000次NFSv3 GETATTR后，随机地址平均14us，同折叠地址达689us。",
+    "t": [
+      "TCP/IP",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  }
+}

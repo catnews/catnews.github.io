@@ -1,11 +1,11 @@
 {
   "date": "2026-12-23",
-  "fetchedAt": "2026-12-26T18:49:07+0800",
+  "fetchedAt": "2026-12-27T01:19:02+0800",
   "totals": {
-    "inReview": 222,
+    "inReview": 220,
     "merged": 132,
     "rfc": 40,
-    "aiSummaries": 341,
+    "aiSummaries": 339,
     "excerpts": 13
   },
   "inReview": [
@@ -72,7 +72,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Asterios Panoras",
+      "submitter": "Asterios P",
       "date": "2026-12-23T15:30:02",
       "summary": "sock_diag_destroy() 将 ns_capable() 替换为 netlink_ns_capable(in_skb, ...)，并把请求 sk_buff 从 TCP、UDP、RAW diag 调用链传入，从而同时校验发送者和承载 netlink socket 进程的 CAP_NET_ADMIN，堵住 SOCK_DESTROY 越权关闭他人套接字。UML 测试中仅请求方有权限时由成功关闭变为 EPERM，目标套接字保持打开。",
       "tags": [
@@ -1863,56 +1863,6 @@
       ],
       "relevance": "high",
       "readingTime": 4,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15121639,
-      "title": "[net,2/2] selftests: net: test which ARP replies confirm reachability",
-      "url": "https://lore.kernel.org/r/20261223065811.94575-3-michele.dionisio@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261223065811.94575-3-michele.dionisio@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261223065811.94575-3-michele.dionisio@gmail.com/mbox/",
-      "hash": "2d3eae85b39ccd4b0fa2da6fe8c078c716a9da8a",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Michele Dionisio",
-      "date": "2026-12-23T06:58:07",
-      "summary": "新增 arp_bcast_reply.py 网络命名空间自测并纳入 selftests/net Makefile。测试通过 veth 对端的原始包套接字构造单播或广播 ARP 响应，验证新建邻居项及已有项的单播探测在收到匹配响应后进入 REACHABLE，而面向其他主机的广播响应不会确认可达性；缺少对应 ARP 改动时两个广播场景失败。",
-      "tags": [
-        "TCP/IP",
-        "包处理",
-        "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 3,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15121638,
-      "title": "[net,1/2] net: arp: let broadcast replies to our requests confirm reachability",
-      "url": "https://lore.kernel.org/r/20261223065811.94575-2-michele.dionisio@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261223065811.94575-2-michele.dionisio@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261223065811.94575-2-michele.dionisio@gmail.com/mbox/",
-      "hash": "9b26abc404a109df4af59e75e309bada0e1054d7",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Michele Dionisio",
-      "date": "2026-12-23T06:58:06",
-      "summary": "net/ipv4/arp.c 的 arp_process() 新增 arp_bcast_reply_for_dev() 判定：链路层广播的 ARP reply 若目标硬件地址 tha 与本机 dev->dev_addr 相同，便将其视为对本机请求的有效确认，使邻居状态可达而非 NUD_STALE；否则仍置为 STALE。该机制兼容 RFC 3927 链路本地地址的广播响应，避免邻居反复经历 STALE、DELAY、PROBE 并最终 FAILED，减少周期性 ARP 流量和重复解析开销。",
-      "tags": [
-        "TCP/IP",
-        "包处理",
-        "性能"
-      ],
-      "relevance": "high",
-      "readingTime": 3,
       "summarySource": "ai"
     },
     {
@@ -6683,7 +6633,7 @@
       "state": "accepted",
       "submitter": "Sasha Levin",
       "date": "2026-12-18T16:48:25",
-      "summary": "",
+      "summary": "mlxsw_env_got_active() holds line_cards_lock while it calls mlxsw_env_module_event_enable(). If the MTMP register reports a nonzero module temperature but a zero max_operational_temperature, the MCIA fallback in mlxsw_env_module_temp_thresholds_get() calls mlxsw_env_validate_cable_ident(), which takes line_cards_lock again in mlxsw_env_validate_module_type(). The line card activation then deadlock…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,

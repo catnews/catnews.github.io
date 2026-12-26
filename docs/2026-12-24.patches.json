@@ -1,12 +1,12 @@
 {
   "date": "2026-12-24",
-  "fetchedAt": "2026-12-26T18:49:07+0800",
+  "fetchedAt": "2026-12-27T01:19:02+0800",
   "totals": {
     "inReview": 124,
     "merged": 54,
     "rfc": 2,
-    "aiSummaries": 150,
-    "excerpts": 28
+    "aiSummaries": 151,
+    "excerpts": 27
   },
   "inReview": [
     {
@@ -95,7 +95,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Asterios Panoras",
+      "submitter": "Asterios P",
       "date": "2026-12-24T15:36:57",
       "summary": "sock_diag_destroy()新增const sk_buff *in_skb参数，并以netlink_net_capable(in_skb, CAP_NET_ADMIN)替换仅检查请求进程的ns_capable()，从而同时校验netlink套接字创建者与发送者权限，阻止低权限创建的netlink通道代为销毁他人TCP、UDP或RAW套接字。UML测试中修复前请求被接受，修复后返回-EPERM。",
       "tags": [
@@ -118,7 +118,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Naveh Medalion",
       "date": "2026-12-24T15:11:04",
       "summary": "nci_unregister_device()在cmd_q.lock和tx_q.lock保护下设置NCI_DESTROYING；命令、数据及响应路径在queue_work(cmd_work、tx_work、rx_work)和重启cmd_timer、data_timer前检查该标志。销毁前同步取消定时器与工作项，并清空cmd_q、tx_q中的sk_buff，消除注销期间继续排队导致的destroy_workqueue()“pwq busy”警告及竞态。",
@@ -170,13 +170,15 @@
       "state": "superseded",
       "submitter": "James Sawyer",
       "date": "2026-12-24T14:11:03",
-      "summary": "From: James Sawyer <james@jamessawyer.co.uk> hash_ip6() is hash_32(ipv6_addr_hash(ip), IP_HASHBITS). ipv6_addr_hash() XOR-folds the four words of the address and hash_32() has no key, so a client that owns a /64 can pick source addresses with the same fold and put every one of them in the same one of the 256 buckets. Entries are created for any client address that sends an RPC with a non-zero proc…",
+      "summary": "svcauth_unix 的 hash_ip6() 以 net_get_random_once() 生成随机 siphash_key_t，并用 siphash_4u32() 哈希完整128位IPv6地址，替换会XOR折叠且仅256桶的旧hash_32路径，防止拥有/64地址的客户端制造同桶碰撞并放大auth.unix.ip缓存查找、插入成本。基线在2核VM执行20000次NFSv3 GETATTR后，随机地址平均14us，同折叠地址达689us。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15124632,

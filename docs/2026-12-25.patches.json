@@ -1,12 +1,12 @@
 {
   "date": "2026-12-25",
-  "fetchedAt": "2026-12-26T18:49:07+0800",
+  "fetchedAt": "2026-12-27T01:19:02+0800",
   "totals": {
     "inReview": 101,
     "merged": 27,
     "rfc": 19,
-    "aiSummaries": 103,
-    "excerpts": 25
+    "aiSummaries": 109,
+    "excerpts": 19
   },
   "inReview": [
     {
@@ -42,7 +42,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:49",
       "summary": "更新 Documentation/bpf/verifier.rst，补充 eBPF verifier 对 pkt_len、包指针及已校验字节的追踪规则，明确访问范围方程、MAX_PACKET_OFF 边界、状态合并、32 位跳转限制和 verifier 尚不能证明的情形。改动仅涉及文档，不改变 bpf_prog 的执行或校验逻辑，旨在帮助开发者准确判断 XDP 等网络 eBPF 程序的包访问是否可验证。",
@@ -67,7 +67,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:48",
       "summary": "新增 BPF 验证器自测，覆盖 data_end 与包指针区间关系、包长度可变大小、bpf_xdp_pull_data() 搬移、dynptr 写入、尾调用及依赖包长的循环，并校验 32 位跳转不会被改写。坏例须拒绝，正常例须通过，以发现编译器展开和验证器范围跟踪缺陷。GCC 16.2.1 CI 中 verifier_pkt_loop.c 的 43 个无 crc32 正常程序有 11 个被误拒。",
@@ -92,7 +92,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:47",
       "summary": "Three bounds are missing for such loops: one for a pointer that gets a step behind the packet, one that comes from the jump itself, and a trip count. And the states of a loop with a branch on the data do not meet. Today this loop is refused after 717113 insns: bpf_for(i, 0, 8000) { if (p + 8 > data_end) break; sum += *(u64 *)p; p += 8; } clang keeps p + 8 in the register: r9 = data + 8 loop: if r9…",
@@ -116,7 +116,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:46",
       "summary": "在 bpf_call_arg_meta 中新增 size_regno，并由 bpf_equations_in_pkt() 结合指针范围和方程上界，验证可变长度访问满足 p+len 不超过 data_end，同时约束负向越界及 BPF_MAX_VAR_OFF 偏移。验证器可接受按包长迭代的循环，避免原先达到 292807 条指令后被拒绝；示例循环仅需 88 条，步长大于 2 字节时仍以 may_goto 处理。",
@@ -141,7 +141,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:45",
       "summary": "The verifier has no name for data_end - data. A jump that compares a pointer with data_end only gives a range to the pointers with the same id: the number of bytes that are there for the largest offset. The relation between the offset and the end is lost: __u16 len = ...; if (p + len > data_end) return; read(p, len);\t\t\trefused: \"invalid access to packet\" n = data_end - p;\t\t\ta number without bounds…",
@@ -165,7 +165,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:44",
       "summary": "在 include/linux/bpf_verifier.h 新增 MAX_PKT_LEN=2^29-1，约束 BPF 数据包长度须满足 0<=data_end-data。net/core/filter.c 修改 bpf_msg_pull_data() 与 bpf_msg_push_data()，当 copy 超过该上限时返回 -EINVAL，避免 sk_msg 复制数据使用过大的单次分配。net/core/flow_dissector.c 调整 __skb_flow_dissect() 对 DSA 交换机 tag 导致线性区小于 tag 的处理，避免 data_end 位于 data 之前，向 BPF 暴露空数据包，同时保留 hlen。该改动修复验证器依赖的长度边界问题，防止负长度被解释为大偏移并提升校验正确性。",
@@ -190,7 +190,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:43",
       "summary": "A size is often masked for the verifier, or the program has it in a u16. The low bits are not above the number, but the verifier does not know that: r3 = 8192; r3 -= r2;\t\tr2 = off is 0..8192 r1 = buf; r1 += r2; w3 &= 0xfff; read(r1, r3);\t\t\trefused The equation for the low bits is \"x - 2^bits * (x >> bits)\", and x >> bits is a new sym without a range. Give it the range of x, shifted. It is not nega…",
@@ -213,7 +213,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:42",
       "summary": "A pointer minus a pointer gives a number without bounds. If both point into the same object the base cancels out: p = buf + off; read(buf, p - buf);\t\tp - buf = off read(p, buf + 64 - p);\t64 - off Give the result the equation \"offset - offset\". The first pass does not do that. The equation is made only if an insn is not proven and needs the number. Many programs subtract pointers only to count byte…",
@@ -237,7 +237,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:41",
       "summary": "A jump that compares two numbers makes an equation for their difference only if one of them is \"constant - number\". So the first of these programs is refused, and the second is not: if (len > 64 || off > len) return;\tif (len > 64 - off) return; read(buf + off, len - off);\t\tread(buf + off, len); Drop this condition, and do the same for the offsets of two pointers into one object. An equation costs…",
@@ -260,7 +260,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:40",
       "summary": "在 kernel/bpf/equation.c 中为 bpf_equations_max_sum() 增加 enough 参数以支持多方程搜索，并新增 bpf_equations_refine_ptr()：当寄存器范围无法直接给出访问上界时，组合两条方程（最多 4 步、64 种形式）求出指针可访问的最大偏移，用于栈、带 lock/timer/kptr 的 map value 及 PTR_TO_MEM 的 load/store 证明，使验证器接受此前被误拒的合法访问。",
@@ -284,7 +284,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:39",
       "summary": "重写 scalar_add_const()：去掉在栈上构造 struct scalar 临时量的做法，直接以 s64 偏移量在寄存器内完成加法，用 check_add_overflow 更新 dst->base/dst->step，并用 cnum32_add/cnum64_add/tnum_add 更新 dst->r32、r64、var_off，避免 Apple arm64 上对同一临时结构体的读写停顿。功能不变，300M 随机标量结果一致；tetragon 程序加载耗时减少 0.3%（不带该改动为 0.8%-1.1%）。",
@@ -308,7 +308,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:38",
       "summary": "在 equation.c 的 refine_diff() 中，除原有 scalar_intersect() 判定外新增对 zero.r64/zero.r32 的 cnum64_is_empty()/cnum32_is_empty() 检查：当 \">\"/\">=\" 操作数被交换后 0 的范围为空时，直接置 st->equations.infeasible = true，使验证器剪掉永不可达分支（如 r7 恒大于 r6 时的 if (r7 <= r6)），避免误拒该分支内含非法访问的程序，并为后续用 refine_diff() 判定 p > data_end 铺路。",
@@ -332,7 +332,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:37",
       "summary": "在 kernel/bpf/verifier.c 新增 widen_pkt_jmp32()：当 32 位跳转的两个操作数都是 __sk_buff 的 data/data_end 指针时，把比较提升为 64 位跳转，与源码语义一致，并避免报文跨越 4GB 边界时仅比较低 32 位出错；bpf_insn_aux_data 增加 pkt_jmp、number_jmp32 标志，bpf_verifier_env 增加 has_good_pass，若先前 pass 已按 64 位跳转证明通过则拒绝仍需 32 位比较的程序，需 libbpf 逐个加载。",
@@ -356,7 +356,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:36",
       "summary": "移除 kernel/bpf/verifier.c 中 find_good_pkt_pointers() 的提前返回：当 reg_umax(dst_reg)==0 且范围右侧开放时不再直接返回，使 p = data 后经 if (p >= data_end) return 的路径能证明 data 处 1 字节可访问（自 2fa7d94afc1a 修复区间标记后多算 1 字节），selftest verifier_direct_packet_access.c 两处读取改为 *(u8*)(r9 + 1)。代价是无边界循环 p < data_end 不再首次即被拒，验证器可追踪至 130 万条指令上限。",
@@ -380,7 +380,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:35",
       "summary": "在 kernel/bpf/verifier.c 的 adjust_ptr_min_max_vals() 路径新增 mark_ptr_op_unknown()，对指针参与 32 位 ALU 运算后的 bpf_reg_state 先 bpf_mark_reg_unknown()，再以 scalar_zext32(scalar_of(dst_reg)) 清零高 32 位并通过 reg_bounds_sync() 同步边界。原先仅标记为未知值，可能保留超过 32 位的范围，导致 verifier 对 data_end-data 等结果产生错误的无界判断。修正后 32 位结果能正确零扩展，降低误拒绝并改善 eBPF verifier 的正确性。补丁未提供具体测试或性能数据。",
@@ -1702,13 +1702,15 @@
       "state": "superseded",
       "submitter": "Mingshu Liu",
       "date": "2026-12-25T03:14:13",
-      "summary": "From: Mingshu Liu <26031212613@stu.xidian.edu.cn> virtnet_config_changed_work() acts on VIRTIO_NET_S_ANNOUNCE whenever VIRTIO_NET_F_STATUS is negotiated. It does not check whether VIRTIO_NET_F_GUEST_ANNOUNCE was negotiated. A device may use this status bit for announcement only after GUEST_ANNOUNCE has been negotiated. Checking the bit unconditionally means the device cannot use it for any other p…",
+      "summary": "在 drivers/net/virtio_net.c 的 virtnet_config_changed_work() 中，为 VIRTIO_NET_S_ANNOUNCE 增加 VIRTIO_NET_F_GUEST_ANNOUNCE 特性检查；仅在协商该特性后调用 netdev_notify_peers() 发送通告，并由 virtnet_ack_link_announce() 确认，避免设备将保留状态位用于其他用途，且不改变链路状态处理。",
       "tags": [
-        "虚拟化"
+        "虚拟化",
+        "驱动",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15125430,
@@ -1929,15 +1931,15 @@
       "state": "new",
       "submitter": "Dickson Wu",
       "date": "2026-12-25T01:11:56",
-      "summary": "From: Dickson Wu <dickson.wu@certik.com> MSG_PEEK can retain decrypted records after TLS frees their ciphertext skbs. The plaintext then escapes socket and memory cgroup accounting, allowing repeated peeks to reopen TCP's window while memory grows. Charge retained records, cap ordinary charges at sk_rcvbuf, and permit one forced charge for an already decrypted record. Recheck an uncharged record b…",
+      "summary": "tls_sw_context_rx 为解密后的 rx_list 新增 rx_list_rmem 与 rx_list_forced 状态，将 MSG_PEEK 保留的明文记录计入 socket/内存 cgroup，普通收费以 sk_rcvbuf 为上限，仅允许一个已解密记录强制收费。消费时释放额度并通过 tcp_cleanup_rbuf() 更新 TCP 接收窗口，同时复查未收费记录，避免重复 peek 扩大窗口而内存增长。",
       "tags": [
         "TCP/IP",
         "Socket",
-        "包处理"
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15125314,
@@ -2149,13 +2151,15 @@
       "state": "new",
       "submitter": "Jamal Hadi Salim",
       "date": "2026-12-24T20:44:56",
-      "summary": "This is a followup of commit 47e8dbb6e763 (\"net/sched: do not reset queues in graft operations\") as reported by Sashiko. The issue: Since commit 47e8dbb6e763 (\"net/sched: do not reset queues in graft operations\") a deleted or replaced qdisc tree keeps its packets until __qdisc_destroy() resets it, and that reset runs without the root lock. An sfq in that tree can still have its perturbation timer…",
+      "summary": "sfq_sched_data 新增 perturb_lock，在 sfq_perturbation() 调用 sfq_rehash() 与 sfq_reset() 的出队释放路径间串行化访问；即使脱离 qdisc 树时 reset 未持有根锁，也不会并发破坏 slot/depth 链表和 flow ring 或释放仍在使用的 sk_buff。锁序固定为根锁后 perturb_lock；KASAN 复现使用 TBF、SFQ、40000 个 UDP 包及 1024 流。",
       "tags": [
-        "性能"
+        "包处理",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15125040,
@@ -2222,14 +2226,15 @@
       "state": "new",
       "submitter": "Xiang Mei",
       "date": "2026-12-24T20:02:47",
-      "summary": "Each __skb_vlan_pop() advances skb->mac_header by VLAN_HLEN, and nothing bounds the number of pops on one skb: ovs_nla_copy_actions() tracks the MPLS label count and rejects an OVS_ACTION_ATTR_POP_MPLS once it hits zero, but it keeps no such state for OVS_ACTION_ATTR_POP_VLAN. mac_header is 16-bit, so at 65536 it wraps to 0 while skb->data still sits 65536 bytes past skb->head. key_extract() then…",
+      "summary": "__skb_vlan_pop() 在推进 skb->mac_header 前检查 skb_headroom(skb)，超过 SKB_MAX_RX_HEADROOM-VLAN_HLEN 即返回 -ERANGE，限制连续 VLAN 弹出，防止16位偏移回绕后 OVS upcall 复制未初始化 headroom。限制覆盖 ovs_nla_copy_actions()、act_vlan 和 bpf_skb_vlan_pop()；65526字节帧弹出16368次可触发问题并多暴露64字节。",
       "tags": [
-        "网桥",
-        "包处理"
+        "包处理",
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15125031,
@@ -2267,17 +2272,18 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Xiang Mei",
       "date": "2026-12-24T19:42:59",
-      "summary": "On !CONFIG_NETFILTER builds xfrm4_transport_finish() returns -iph->protocol to ask its caller to resubmit the decapsulated skb as that protocol.  The IPsec protocol multiplexers in net/ipv4/xfrm4_protocol.c read a handler return of -EINVAL as \"this handler did not take the packet\", and EINVAL is 22, so an inner protocol of 22 makes the resubmit directive indistinguishable from a decline.  The loop…",
+      "summary": "xfrm4_transport_finish() 在未启用 CONFIG_NETFILTER 时原本返回 -iph->protocol；当内层协议为22时，返回值与 -EINVAL 混淆，xfrm_input() 已消费 sk_buff 后协议复用器仍交给下一处理器，可能依据陈旧 XFRM_SPI_SKB_CB 触发越界读取和KASAN page fault。条件改为排除该协议号，继续走 xfrm4_rcv_encap_finish() 投递。",
       "tags": [
         "Netfilter",
-        "包处理"
+        "TCP/IP",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15125002,
@@ -2319,11 +2325,15 @@
       "state": "new",
       "submitter": "Kushal Khemka (OpenSec)",
       "date": "2026-12-24T18:21:48",
-      "summary": "A handshake request stores only a pointer to the peer name of its caller. For an NFS mount with xprtsec=tls, SUNRPC owns that name and frees it when the handshake times out after 10 seconds. If the agent sends ACCEPT right at the timeout, tls_handshake_accept() can still be building its reply and read the name after it was freed. Keep a copy of the name in the request, and free it in a new hp_dest…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "tls_handshake_req 不再借用调用方的 th_peer_name 指针，而是保存副本，并在新增的 hp_destroy 回调中释放；handshake_req_submit() 的参数错误分支也统一调用该回调。修复 SUNRPC xprtsec=tls 在10秒握手超时后并发 ACCEPT 导致 tls_handshake_accept()/strlen() 读取已释放名称；延迟2秒、代理等待9.3秒的 KASAN 用例修复后无报错。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15124905,
