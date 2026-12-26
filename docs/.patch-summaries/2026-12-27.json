@@ -264,5 +264,249 @@
     "r": "high",
     "m": 3,
     "d": "2026-12-27"
+  },
+  "15127332": {
+    "s": "更新 Documentation/bpf/verifier.rst，围绕 bpf_reg_state 中的包指针范围状态与 pkt_len 方程，说明如何依据访问大小推导包长边界、32 位跳转对包指针的限制，以及验证器仍无法证明的条件。仅扩充验证器文档，不改变 bpf_prog 执行及数据路径行为；正文未提供测试数据或 benchmark 数值。",
+    "t": [
+      "eBPF",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15127328": {
+    "s": "新增 MAX_PKT_LEN=2^29-1 约束，要求 BPF 程序的 data_end-data 始终非负且不超过该上限。__skb_flow_dissect() 避免 DSA conduit 扣除 tag 后产生 data_end=data-8，向流解析程序呈现空包；bpf_msg_pull_data() 与 bpf_msg_push_data() 拒绝 copy 超限并返回 -EINVAL，防止单页分配填满 2^29 字节，强化 verifier 长度检查的正确性与安全性。",
+    "t": [
+      "eBPF",
+      "Socket",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15127323": {
+    "s": "在 kernel/bpf/equation.c 的 scalar_add_const() 中，将 struct scalar 临时变量及 scalar_set_const()/scalar_add() 路径替换为 s64，并直接通过 cnum32_add、cnum64_add、tnum_add 更新 dst 的范围、步长和变量偏移，保持常量位于寄存器中，避免 Apple arm64 上因结构体内存读写依赖产生的停顿；溢出时按 scalar_step_add() 逻辑重置 base/step。随机标量测试两种实现结果一致，正文称功能不变；加载 Tetragon 程序的性能差异为完整系列约 0.8%–1.1%，采用该改动后约 0.3%。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15127319": {
+    "s": "在 kernel/bpf/verifier.c 的 adjust_ptr_min_max_vals() 中新增 mark_ptr_op_unknown()，处理指针参与的 32 位 ALU 运算：通过 scalar_zext32() 和 reg_bounds_sync() 清除结果高 32 位，避免无界指针差值仍被推断为可超过 2^32。该修正可正确验证 data_end-data 一类包长度边界检查，减少合法程序被误判为“unbounded min value”而拒绝。",
+    "t": [
+      "eBPF",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15127185": {
+    "s": "drivers/ptp/ptp_chardev.c 的 ptp_sys_offset_extended() 将 struct ptp_system_timestamp 移入采样循环并逐次初始化，仅设置 clockid，使 pre_sts、post_sts 的有效标志及时间戳从确定状态开始。hns3 的 hclge_ptp_gettimex() 与 nxp_c45_ptp_gettimex64() 未填充结构时将返回 -EINVAL，避免读取未初始化栈并复制至用户态，消除信息泄漏并统一错误语义。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15127134": {
+    "s": "在 tls_handshake_args 中新增 ta_owner 模块指针，并为 handshake_proto 增加 hp_cancel 钩子；提交握手请求时为消费者模块（如 nvmet_tcp）增加引用，tlshd 在 ta_done 回调返回、取消成功或请求销毁、出错后释放。借此避免模块卸载与仍在执行的 TLS 完成回调发生竞争，保障握手清理阶段的代码生命周期正确性。",
+    "t": [
+      "TCP/IP",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15127116": {
+    "s": "ovpn 的 TCP 传输在 ovpn_tcp_socket_attach() 中通过 inet_csk_has_ulp() 拒绝已绑定 kTLS、espintcp 等 ULP 的套接字，并以 ovpn_tcp_setsockopt() 禁止设置 TCP_ULP；更新或恢复 sk->sk_prot 时改用 WRITE_ONCE()，且 __tcp_set_ulp() 在 lock_sock() 下检查 sk_prot->setsockopt，消除并发竞态，避免覆盖 ULP 回调、跳过 tls_sk_proto_close() 而泄漏 TLS 上下文，并防止触发 sk_forward_alloc 告警。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15127021": {
+    "s": "为 struct ncsi_dev_priv 增加 kref 与 rcu_head，并用 NCSI_DEV_UNREGISTERED 标记注销状态。ndp_from_ifindex() 在 rcu_read_lock() 内通过 kref_get_unless_zero() 获取引用，generic netlink handler 退出时调用 ncsi_dev_priv_put()；ncsi_unregister_dev() 执行 list_del_rcu()，最终由 kfree_rcu() 延迟释放，避免并发注销时 NCSI_CMD_PKG_INFO 访问包和通道引发 use-after-free。KASAN 已复现 ncsi_write_package_info() 读取释放内存并触发内核 panic。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15126819": {
+    "s": "inet_frag_reasm_prepare() 在 IPv4 分片重组并通过 skb_morph() 变换 skb 后，新增从完成重组的末片 fp 复制 tc_at_ingress、tc_skip_classify、nf_skip_egress 和 tc_depth，避免沿用首片的 tc 与 Netfilter 钩子状态。该修正可防止 mirred redirect 后 qdisc 重复入队已释放 skb 导致的 use-after-free，并避免错误跳过出口 Netfilter 钩子；正文未给出测试数据。",
+    "t": [
+      "TCP/IP",
+      "Netfilter",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15126400": {
+    "s": "修复 VLAN 设备 MTU 为 0 时 GARP/MRP PDU 的越界写。garp_pdu_init() 与 mrp_pdu_init() 原按 dev->mtu + LL_RESERVED_SPACE() 分配 skb 并预留 headroom，MTU 过小导致 skb_tailroom() 为负，mrp_pdu_append_vecattr_event() 等追加属性时因无符号比较而写入 skb_shared_info 之后，触发 KASAN slab-out-of-bounds 并使 skb_release_data() 内核 panic，且可被非特权用户在用户/网络命名空间触发。改动为：分配长度改为 max(READ_ONCE(dev->mtu), ETH_ZLEN) + hlen，并只读取一次 LL_RESERVED_SPACE()（避免隧道发送时抬升 needed_headroom 造成预留超出分配），确保 PDU 至少留出 ETH_ZLEN 字节空间，使分片与尾room检查保持正确。",
+    "t": [
+      "网桥",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15125670": {
+    "s": "bnxt_en 网卡驱动修正 MRU 更新的错误处理：bnxt_set_vnic_mru_p5() 不再丢弃固件 VNIC_UPDATE 的状态，而是把错误码返回给调用者，失败时回滚 vnic->mru 缓存值并在首个 VNIC 更新失败处即停止，避免固件无响应时每个 VNIC 各自等待命令超时。bnxt_set_rss_ctx_vnic_mru() 被替换为 bnxt_set_queue_vnics_mru()，覆盖驱动自身的 VNIC 数组并跳过无固件 VNIC 的条目；ndo_queue_stop() 在 clamp 失败时仍释放队列（内存提供者返回即解映射缓冲区），但改为记录错误并调度 reset 恢复固件残留的流量导向；队列启动阶段 MRU 更新失败则走 unwind 路径。vnic->mru 的写入改为 WRITE_ONCE、bnxt_vnic_is_active() 读取改为 READ_ONCE，保证 NAPI 与 DIM work 的并发可见性；因首个 VNIC 缓存 MRU 可能非零，NAPI 禁用后需再次取消 DIM work，防止队列已停止后仍调度。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-27"
+  },
+  "15125668": {
+    "s": "bnxt_queue_stop() 现在检查 bnxt_hwrm_rx_ring_free() 与 bnxt_hwrm_rx_agg_ring_free() 的返回值，任一返回 -EBUSY 即调用 bnxt_stop_dma()；bnxt_tx_queue_stop() 在 TPH 模式下释放 TX ring 失败时也执行同样处理。这样可在固件仍持有 ring 时先停止 DMA，避免队列内存释放或 TX 缓冲区解除映射后被访问，提升停队列路径的健壮性；函数仍返回 0，以免核心跳过队列重启，但设备需重新绑定才能恢复。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
+  },
+  "15124503": {
+    "s": "在 net/ipv4/udp_offload.c 的 __skb_udp_tunnel_segment() 中，改由 sk_buff 的 mac_header 与进入隧道时保存的 mac_offset 计算 outer_hlen，并在 gso_inner_segment() 前确定 udp_offset，替换分段后的 skb_tnl_header_len() 计算。NSH 与 VXLAN-GPE 或 Geneve 叠加时不再重复回推 NSH 头长度，避免 skb->head 下溢及 16 位偏移回绕导致越界头写入，修正 UDP 隧道 GSO 正确性。正文仅说明已编译测试，未提供运行或性能数据。",
+    "t": [
+      "TCP/IP",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15123955": {
+    "s": "在 net/mac802154/llsec.c 的 mac802154_llsec_decrypt() 接收路径中补齐 LLSEC 策略校验：未启用安全位的帧按 level 0 处理，并对 MAC 命令帧从载荷首字节读取 command identifier 后调用 llsec_lookup_seclevel()；受保护帧若安全级别不在配置掩码中则拒绝，同时保留显式 level-0 和 exempt-device 例外，避免解密接口绕过既定访问策略。该改动涉及 sk_buff、IEEE802154 帧头及 mac802154_llsec 配置，提升了无线接收路径的安全性和策略一致性；测试使用临时内置 initcall 验证基线与修复版本行为，且 llsec.o 在 allyesconfig、allmodconfig 下通过 W=1 编译。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "包处理"
+    ],
+    "r": "low",
+    "m": 4,
+    "d": "2026-12-27"
+  },
+  "15123808": {
+    "s": "smc_cdc_msg_validate()不再直接覆盖conn->lnk，而是在conn->send_lock下通过smc_switch_link_and_count()切换可用链路，同步维护连接计数与引用；并检查SMC_INIT/SMC_CLOSED状态，以lgr->conns_lock读锁串行化CDC校验、连接释放及abort_work排队，避免引用泄漏、新链路提前释放及QP完成路径解引用导致的use-after-free。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-27"
+  },
+  "15123018": {
+    "s": "net/ipv6/seg6_iptunnel.c 的 set_tun_src() 改为返回错误码，并在 skb_cow_head()、skb_push() 前调用 ipv6_dev_get_saddr() 获取外层 IPv6 源地址；失败时不再压入外层头。lwtunnel 与 seg6local 随后丢弃 sk_buff，bpf_lwt_push_encap() 和 bpf_lwt_seg6_action() 向 BPF 返回错误，本地发送者的 sendmsg() 将得到 -EADDRNOTAVAIL，避免用 skb headroom 中的陈旧字节构造并发送报文。",
+    "t": [
+      "路由",
+      "eBPF",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15121619": {
+    "s": "在内核 ice 网卡驱动中，ice_get_media_type() 依据 pi->phy_type_high 将 ICE_PHY_TYPE_HIGH_200G_* 位映射为 DA、背板或光纤，解决 E830 200G 链路因媒体类型变成 ICE_MEDIA_UNKNOWN 而导致 ice_get_link_ksettings() 返回 PORT_OTHER、ice_set_link_ksettings() 返回 -EOPNOTSUPP 的问题。同时扩充 ice_link_mode_str_high[]，为 ice_dump_phy_type() 提供 200G PHY 位（5至12）的名称，避免遍历 64 位 phy_type_high 时数组越界读取，提升链路配置正确性和调试内存安全性。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15127826": {
+    "s": "在 drivers/net/dsa/b53/b53_common.c 中新增 dsa_switch 标志 assisted_learning_on_cpu_port：由 b53_switch_alloc() 置为 true，b53_setup() 在 tag_protocol 为 DSA_TAG_PROTO_NONE（无 Broadcom tag）时清零。由于 b53_setup_port() 关闭了 CPU 端口学习，交换机不会从 CPU 发出的帧中学习 MAC，站点在 LAN 口与 CPU 口（如路由器 Wi-Fi）间漫游时旧 FDB 项需默认 5 分钟老化才失效，桥虽已更新位置但 LAN 帧仍发不到客户端，且交换机因不认识 Wi-Fi 客户端地址而向所有 LAN 口泛洪。开启后 DSA 将桥学习到的地址以指向 CPU 端口的静态项写入地址表，站点重新出现在 LAN 口时移除该项，从而消除泛洪并加快转发表收敛。",
+    "t": [
+      "驱动",
+      "网桥",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-27"
+  },
+  "15127816": {
+    "s": "修改 tools/testing/selftests/drivers/net/virtio_net/basic_features.sh 中的 f_mac_test()：第二次调用 virtio_feature_present 时将检查对象从 h1 改为 h2，分别验证两个接口是否具备 VIRTIO_NET_F_MAC。原逻辑在 h1 支持而 h2 不支持时仍继续执行 MAC 测试，修复后会正确跳过并输出缺失特性诊断。改动仅涉及 virtio_net 网络驱动 selftest，未触及数据路径或性能；补丁正文未提供测试数据。",
+    "t": [
+      "虚拟化",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15127787": {
+    "s": "在 tools/testing/selftests/bpf/prog_tests/dmabuf_iter.c 与 progs/dmabuf_iter.c 中新增 subtest_dmabuf_iter_check_retry()，用 bpf_iter_create(bpf_link__fd(skel->links.dmabuf_retry)) 建立迭代器后，断言首次 read() 返回 -1 且 errno 为 EAGAIN，重试的第二次 read() 应读到迭代末尾并使 skel->bss->runs 至少达到 NUM_TEST_BUFFERS+1(=3)，之后再 read() 返回 0 且 runs 不再增加。该用例捕获了 dmabuf iterator 在重试时从第一个缓冲区重新开始的缺陷，修复前测试报出 runs after the end: actual 5 != expected 3，用于防回归。",
+    "t": [
+      "eBPF",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15127686": {
+    "s": "在 net/sched/sch_api.c 新增 qdisc_select_dev_queue()，通过 qdisc 类的 select_queue 回调或 p->dev_queue 确定目标 TX 队列；__tc_modify_qdisc() 重新 graft 已有 qdisc 时比较 q->dev_queue，拒绝跨 TX 队列迁移并返回 -EINVAL，避免 dev_queue 残留旧队列引发 mq_graft()、drr_graft_class() 跨根锁并发访问及释放后使用。",
+    "t": [
+      "包处理",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-27"
+  },
+  "15127679": {
+    "s": "仅在 MAINTAINERS 的 GUP 条目加入 \\bFOLL_FORCE\\b 关键字，使后续触及该标志的补丁自动匹配 GUP 维护者；改动不涉及 mm/gup、BPF kfunc 实现或网络协议栈代码，不改变运行时行为，也不影响性能与正确性。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15127667": {
+    "s": "修改 drivers/net/wwan/iosm/iosm_ipc_imem_ops.c 的 ipc_imem_sys_devlink_read()：保存 wait_for_completion_interruptible_timeout() 等待 read_sem 的返回值，分别处理超时（0，返回 -ETIMEDOUT）和信号中断（负值，立即退出并透传错误），避免忽略 -ERESTARTSYS 后持续轮询 rx_list，导致任务忙循环且无法终止。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
   }
 }
