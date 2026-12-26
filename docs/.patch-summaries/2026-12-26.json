@@ -1052,5 +1052,285 @@
     "r": "high",
     "m": 1,
     "d": "2026-12-26"
+  },
+  "15126131": {
+    "s": "在 include/linux/bpf_verifier.h 新增 MAX_PKT_LEN=2^29-1，约束 BPF 数据包长度须满足 0<=data_end-data。net/core/filter.c 修改 bpf_msg_pull_data() 与 bpf_msg_push_data()，当 copy 超过该上限时返回 -EINVAL，避免 sk_msg 复制数据使用过大的单次分配。net/core/flow_dissector.c 调整 __skb_flow_dissect() 对 DSA 交换机 tag 导致线性区小于 tag 的处理，避免 data_end 位于 data 之前，向 BPF 暴露空数据包，同时保留 hlen。该改动修复验证器依赖的长度边界问题，防止负长度被解释为大偏移并提升校验正确性。",
+    "t": [
+      "eBPF",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-26"
+  },
+  "15125991": {
+    "s": "在 net/core/net_test.c 中为 skb_checksum_setup_ipv6() 增加 KUnit 用例，构造含 IPv6 扩展头的 sk_buff，覆盖 12 头上限、超限一头的拒绝路径及长非线性扩展头链，并验证拒绝后 skb 仍保持非线性、skb_headlen() 不被无界扩展。测试精确校验 65,534 字节帧长，UML net_core 的 33 项测试全部通过。",
+    "t": [
+      "TCP/IP",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15125973": {
+    "s": "drivers/net/dsa/mv88e6xxx/devlink.c 中，mv88e6xxx_region_atu_snapshot() 改为按 mv88e6xxx_num_macs(chip) 分配 ATU 快照表，mv88e6xxx_setup_devlink_regions_global() 也据此计算 MV88E6XXX_REGION_ATU 大小，避免沿用较小的 num_databases 容量。6352 系列 ATU 最多可容纳 8192 项，此修正可防止快照缓冲区及 devlink 区域过小导致越界或数据截断。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15125674": {
+    "s": "cxgb4 的 get_rxnfc() 重写 ETHTOOL_GRXCLSRLALL 遍历，以 nentries 和调用方 rule_cnt 为边界，跳过 -ENOENT 空槽并透传其他错误；缓冲区不足返回 -EMSGSIZE，未完成 CXGB4_FULL_INIT_DONE 返回 -EAGAIN，并检查 ethtool_filters 是否为空。修复无界循环长期持有 RTNL 导致系统卡死，以及初始化失败时解引用空指针触发 oops。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15125468": {
+    "s": "在 aquantia_main.c 中为 AQR113C 的 phy_driver 增加 PHY_HAS_C45_REGS，并从 aqr113c_get_features() 移除对 phydev->c45_ids.mmds_present 中 MDIO_DEVS_PMAPMD、MDIO_DEVS_AN 的手工置位；保留 TP 链路模式及 genphy_c45_pma_read_abilities() 调用。即使 PHY 经 Clause 22 发现，核心也能读取器件内的 Clause 45 寄存器，并统一使用 C45 辅助函数完成自协商和 phylink 校验，避免能力信息缺失引发协商或链路验证错误。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15125467": {
+    "s": "drivers/net/phy/phylink.c 的 phylink_validate_phy() 将判断条件由 phy->is_c45 改为 phy->has_c45_regs。对通过 Clause 22 访问但实际支持 Clause 45 寄存器的 PHY，原逻辑不会按速率切换 SerDes 接口并仅校验当前接口，可能错误通告不受支持的 ethtool 链路模式；修改后会针对全部接口模式校验，避免模式切换和链路能力上报失准。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-26"
+  },
+  "15124495": {
+    "s": "qlcnic_main.c 将 qlcnic_attach_func() 中对 qlcnic_up() 的调用替换为 __qlcnic_up()，使已持有 RTNL 的 qlcnic_82xx_io_slot_reset() 路径不再递归获取同一锁，避免 PCI 错误恢复及依赖 RTNL 的操作卡死。x86_64 虚拟机测试中，lockdep 不再报告递归锁，ip link set 可继续执行；未在真实 QLogic 硬件、实际 slot reset 或 selftests 上验证。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15123895": {
+    "s": "在 struct pci_dev 中新增 devcap2 缓存 PCI_EXP_DEVCAP2，探测及 Intel QAT VF quirk 通过 pcie_capability_read_dword()填充，失败时置 0；pci_configure_ltr()、原子操作、ASPM/EETLP、ARI、TPH 和 cxgb4_iov_configure()改读缓存，减少重复 PCI 配置空间访问，并兼容旧版 PCIe 设备。",
+    "t": [
+      "驱动",
+      "性能"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15123448": {
+    "s": "drivers/net/phy/air_en8811h.c 在 en8811h_priv 中用 cko_lock 和 cko_is_enabled 按 PHY 保存 CKO 状态，移除自定义 suspend/resume 及全局 clk_save_context()/clk_restore_context() 调用；prepare/unprepare 更新期望状态，config_init 在 MCU 重启后读取硬件并按需重新门控 CKO，避免并发 prepare 丢失。修复首个 PHY attach 时误关闭其他 PHY CKO、导致外部芯片时钟消失的问题。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-26"
+  },
+  "15122994": {
+    "s": "在 stmmac 的 sun8i_dwmac_dma_operation_mode_rx/tx() 中，将 DMA 阈值判断由严格小于改为小于等于，并以最终 else 选择 RX 128B、TX 256B 阈值，避免边界值上移及超最大值后寄存器值回绕为 0。H616 实测默认 tc=64 时，TX 由128B纠正为64B、RX由96B纠正为64B；修正已在H616/H618硬件验证，主要影响 force_thresh_dma_mode 配置。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15122590": {
+    "s": "在 r9a07g076m48-rzt2n-evk.dts 中启用 gmac1 与 mdio1：新增 mdio1_phy（ethernet-phy-id0007.0772、C22、地址 0），并设置 gmac1 的 phy-handle、phy-mode 为 rgmii-id、status 为 okay，使 GMAC1 通过 RGMII 连接 PHY；设备树依赖 bootloader 完成 MIIC 转换器 0x0 模式及引脚控制。正文未提供吞吐、延迟、丢包或错误率等测试数据。",
+    "t": [
+      "驱动",
+      "虚拟化",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15122220": {
+    "s": "在 drivers/net/ethernet/freescale/dpaa2/dpaa2-eth.c 的 dpaa2_eth_tx_onestep_tstamp() 中，于持有 onestep_tstamp_lock 后新增 local_bh_disable()/local_bh_enable()，包住 __dpaa2_eth_tx(skb, priv->net_dev) 调用，防止 softirq 中断工作队列发送路径并并发改写每 CPU frame descriptor/SGT cache，或与 QMan portal spinlock 死锁；同时让 napi_alloc_frag_align() 与 ptp_classify_raw() 在正确的 softirq 上下文运行，消除 cant_migrate/lockdep 告警。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15121549": {
+    "s": "wanxl_pci_remove_one() 调整拆卸顺序：先对各端口调用 unregister_hdlc_device()，再执行 free_irq() 与 wanxl_reset()，最后通过 free_netdev() 释放 card->ports[i].dev，避免 IRQF_SHARED 中断在网卡对象释放后由 wanxl_intr()/wanxl_cable_intr() 访问悬垂指针，消除 PCI 移除时的 KASAN slab-use-after-free。KASAN QEMU 测试中修复前可触发该错误，修复后 10/10 次通过且 0 次报错。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15117276": {
+    "s": "在 xgene_enet_probe() 的错误清理路径中调整 MDIO 移除时机：仅当 xgene_enet_mdio_config() 已成功、pdata->mdio_driver 不存在且采用 RGMII 模式时，才调用 xgene_enet_mdio_remove()；硬件初始化或 MDIO 配置失败则直接删除描述符环，避免 mdio_bus 为 NULL 时被 mdiobus_unregister() 解引用，修复探测阶段的空指针崩溃并提升初始化错误处理正确性。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15127071": {
+    "s": "在 enc28j60_hw_rx() 接收路径中，依据 ndev->features 的 NETIF_F_RXFCS 标志判断是否保留硬件 FCS；默认未请求时，将校验后的 len 减去 ETH_FCS_LEN，再调用 netdev_alloc_skb() 分配 sk_buff，避免把 FCS 作为 skb 数据传给 netif_rx()。扣减位于帧长校验之后，保留 MAX_FRAMELEN 的校验语义，修正报文长度与实际数据不一致的问题。代码仅通过 defconfig 编译，未进行硬件测试。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15127072": {
+    "s": "修改 net/rxrpc/rxgk.c 中 rxgk_challenge_to_recvmsg()：把栈上局部变量 `struct rxgk_challenge chall;` 改为 `= {}` 全零初始化，随后再填入 service_id、security_index 等有效字段。由于内嵌的 rxrpc_challenge 结构体含 pad 保留字节且此前未赋值，该结构整体通过 put_cmsg 复制进 RXRPC_CHALLENGED 控制消息时会带出 1 字节内核栈残留内容，泄露给用户态。零初始化消除此信息泄露，修复 9d1d2b59341f 引入的缺陷，属安全性正确性修复，对性能无影响。",
+    "t": [
+      "Linux内核网络",
+      "包处理",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-26"
+  },
+  "15127066": {
+    "s": "修改华为 hinic3 网卡驱动中 hinic3_sw_init() 的错误处理路径：当 hinic3_alloc_txrxqs() 分配 Tx/Rx 队列结构失败时，dev_err() 输出由误称 qps 改为明确报告 txrxqs，避免将失败资源错误描述为队列对上下文。该改动仅修正日志文案，不改变队列分配、收发流程或错误码逻辑，可提升故障定位准确性；补丁正文未提供测试数据或性能基准。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-26"
+  },
+  "15127069": {
+    "s": "将 hinic3_maybe_set_port_state() 替换为 hinic3_set_port_state()，移除 helper 内部对 nic_dev->port_state_mutex 的加解锁，改用 lockdep_assert_held() 强制调用者持锁；由 hinic3_open() 和 hinic3_close() 在端口启用、禁用操作期间获取该互斥锁。调整后避免已串行化路径重复加锁，并将同步范围覆盖完整的端口状态操作，提升并发正确性。",
+    "t": [
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-26"
+  },
+  "15126790": {
+    "s": "在 kernel/bpf/pads.c 的 iter_destroy_kfunc() 中，为 btf_type_by_id() 得到的 btf_type 增加空指针校验，并将 btf_name_by_offset() 返回值保存至 tname；任一对象缺失即返回 -ENOENT，仅在名称有效时用 snprintf() 拼接“%s_destroy”，再由 btf_find_by_name_kind() 查找销毁函数。该改动避免向 %s 传入 NULL，修复 W=1 且 CONFIG_WERROR=y 时因“'%s' directive argument is null”导致的编译失败，并提升 BTF 异常路径处理的正确性。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15126723": {
+    "s": "在 drivers/net/virtio_net.c 的 virtnet_config_changed_work() 中，为处理 VIRTIO_NET_S_ANNOUNCE 增加 VIRTIO_NET_F_GUEST_ANNOUNCE 特性协商检查：仅当 virtio_has_feature() 成立时，才调用 netdev_notify_peers() 通知邻居并通过 virtnet_ack_link_announce() 应答链路通告。未协商该特性时忽略此状态位，避免设备无法将其用于其他用途；链路状态处理保持不变，提升协议兼容性与正确性。",
+    "t": [
+      "驱动",
+      "虚拟化"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-26"
+  },
+  "15126641": {
+    "s": "在drivers/net/pcs/pcs-xpcs-rk.c中改用devm_clk_get_enabled()常开PCLK_XPCS，并移除运行时PM时钟开关，确保XPCS的AN状态机在100M/1000M重协商后刷新AN_INTR_STS，避免链路误报down。另将xpcs_rk_addr_format()返回类型从ptrdiff_t改为u32，避免64位宽度浪费及csr<<2有符号左移。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15126640": {
+    "s": "在pcs-xpcs.c的xpcs_read_ids()中为PMA/PMD ID读取增加兜底：标准MDIO_MMD_PMAPMD返回全0或全1时，改读MDIO_MMD_VEND1的DW_SR_VSMMD_PMA_ID1/2。pcs-xpcs-rk.c同步修正Rockchip MMD重映射，避免原先错读偏移两格的寄存器；仅两半ID同为无效值时才回退。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15126639": {
+    "s": "移除xpcs_config_aneg_c37_sgmii()清理DW_VR_MII_AN_INTR_STS并设置BMCR_ANRESTART的操作，保留既有SGMII完成状态。PCLK_XPCS常开后无需重启自协商掩盖时钟门控；原操作会使Intel mGbE启动时PHY已上报链路、XPCS却保持down且必须拔插网线才恢复。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15126622": {
+    "s": "net/ipv4/tcp_minisocks.c的tcp_check_req()不再忽略位于rcv_isn的SYN|ACK：此类握手末包携带数据或FIN时，在创建子套接字前发送challenge ACK并递增SYN challenge计数，避免请求滞留accept队列、监听器不被唤醒及队列满后新SYN被持续丢弃。",
+    "t": [
+      "TCP/IP",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15126533": {
+    "s": "在mv88e6xxx_port_db_load_purge()加载静态单播ATU项并覆盖portvec时同步清除entry.trunk，避免原先在LAG上学习到的地址残留trunk标志，使交换机把新端口向量误当trunk ID而转发到错误端口。Linksys WRT3200ACM实测中，改动前wan未发出20帧，改动后20帧全部正确输出。",
+    "t": [
+      "网桥",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15126532": {
+    "s": "mv88e6xxx_port_vlan()按dsa_upstream_port()限制本地用户端口的VLAN映射仅含其所属CPU端口，独立用户端口也改用该端口；其他交换机和DSA链路仍可到达全部本地CPU端口。借此消除多conduit启用时广播、组播及未知单播帧重复投递：端口6为up时，接收计数由100+100降至50+50。",
+    "t": [
+      "网桥",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
+  },
+  "15126490": {
+    "s": "修改 net/bluetooth/smp.c 的 SMP 配对状态机：smp_cmd_pairing_req() 继续预置 SMP_CMD_PAIRING_CONFIRM；smp_cmd_pairing_confirm() 在尚未收到对端公钥、SMP_FLAG_REMOTE_PK 未置位时，移除 fixup_sc_false_positive() 触发的 legacy TK=0 Just Works 降级，改为返回 SMP_UNSPECIFIED 并回复配对失败，防止主动 MITM 或恶意发起方剥离 ECDH 被动窃听保护，同时避免向用户态误报 BT_SECURITY_MEDIUM。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-26"
   }
 }

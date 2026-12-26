@@ -1,12 +1,12 @@
 {
   "date": "2026-12-23",
-  "fetchedAt": "2026-12-26T07:41:47+0800",
+  "fetchedAt": "2026-12-26T18:49:07+0800",
   "totals": {
     "inReview": 222,
     "merged": 132,
     "rfc": 40,
-    "aiSummaries": 338,
-    "excerpts": 16
+    "aiSummaries": 341,
+    "excerpts": 13
   },
   "inReview": [
     {
@@ -488,11 +488,15 @@
       "state": "new",
       "submitter": "Biju Das",
       "date": "2026-12-23T13:04:25",
-      "summary": "From: Biju Das <biju.das.jz@bp.renesas.com> Enable Ethernet (GMAC1) on the RZ/T2N EVK, with the PHY connected over RGMII (phy-mode \"rgmii-id\"), using the bootloader pin control settings. The bootloader is expected to: - configure the MIIC converter in mode 0x0, and - set up the pin control settings for the GMAC1 port. Signed-off-by: Biju Das <biju.das.jz@bp.renesas.com> --- v2 - No change ---",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 r9a07g076m48-rzt2n-evk.dts 中启用 gmac1 与 mdio1：新增 mdio1_phy（ethernet-phy-id0007.0772、C22、地址 0），并设置 gmac1 的 phy-handle、phy-mode 为 rgmii-id、status 为 okay，使 GMAC1 通过 RGMII 连接 PHY；设备树依赖 bootloader 完成 MIIC 转换器 0x0 模式及引脚控制。正文未提供吞吐、延迟、丢包或错误率等测试数据。",
+      "tags": [
+        "驱动",
+        "虚拟化",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15122589,
@@ -948,11 +952,15 @@
       "state": "new",
       "submitter": "Sasha Levin",
       "date": "2026-12-23T11:52:47",
-      "summary": "dpaa2_eth_tx_onestep_tstamp() calls __dpaa2_eth_tx() from a workqueue worker with BH enabled, while ndo_start_xmit() runs with BH disabled. A Tx from softirq on the same CPU can interrupt it, overwrite the per-CPU frame descriptor array and SGT cache, or deadlock on the software portal's spinlock with QMan before 5.0. The worker also calls napi_alloc_frag_align() outside softirq and ptp_classify_r…",
-      "tags": [],
+      "summary": "在 drivers/net/ethernet/freescale/dpaa2/dpaa2-eth.c 的 dpaa2_eth_tx_onestep_tstamp() 中，于持有 onestep_tstamp_lock 后新增 local_bh_disable()/local_bh_enable()，包住 __dpaa2_eth_tx(skb, priv->net_dev) 调用，防止 softirq 中断工作队列发送路径并并发改写每 CPU frame descriptor/SGT cache，或与 QMan portal spinlock 死锁；同时让 napi_alloc_frag_align() 与 ptp_classify_raw() 在正确的 softirq 上下文运行，消除 cant_migrate/lockdep 告警。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "性能"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15122219,
@@ -2090,11 +2098,14 @@
       "state": "new",
       "submitter": "Yuansheng Yang",
       "date": "2026-12-23T06:09:23",
-      "summary": "wanxl_pci_remove_one() unregisters and frees every port's net_device before calling free_irq() and wanxl_reset(). Because the interrupt is registered with IRQF_SHARED, wanxl_intr() can still fire before free_irq() completes and dereference freed card->ports[i].dev pointers in the port interrupt helpers. Unregister all HDLC devices first, then release the IRQ and reset the card, and free the net_de…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "wanxl_pci_remove_one() 调整拆卸顺序：先对各端口调用 unregister_hdlc_device()，再执行 free_irq() 与 wanxl_reset()，最后通过 free_netdev() 释放 card->ports[i].dev，避免 IRQF_SHARED 中断在网卡对象释放后由 wanxl_intr()/wanxl_cable_intr() 访问悬垂指针，消除 PCI 移除时的 KASAN slab-use-after-free。KASAN QEMU 测试中修复前可触发该错误，修复后 10/10 次通过且 0 次报错。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15121548,

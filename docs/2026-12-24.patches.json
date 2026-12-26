@@ -1,12 +1,12 @@
 {
   "date": "2026-12-24",
-  "fetchedAt": "2026-12-26T07:41:47+0800",
+  "fetchedAt": "2026-12-26T18:49:07+0800",
   "totals": {
     "inReview": 124,
     "merged": 54,
     "rfc": 2,
-    "aiSummaries": 146,
-    "excerpts": 32
+    "aiSummaries": 150,
+    "excerpts": 28
   },
   "inReview": [
     {
@@ -460,13 +460,15 @@
       "state": "new",
       "submitter": "Sasha Levin",
       "date": "2026-12-24T12:52:58",
-      "summary": "qlcnic_82xx_io_slot_reset() takes RTNL and calls qlcnic_attach_func(), which calls qlcnic_up() if the interface is running. qlcnic_up() takes RTNL again, so PCI error recovery of an 82xx adapter hangs, and so does everything else that needs RTNL. Call __qlcnic_up() instead, which expects RTNL to be held. Found by code review. The hang was reproduced in an x86_64 VM on a modified kernel: a test har…",
+      "summary": "qlcnic_main.c 将 qlcnic_attach_func() 中对 qlcnic_up() 的调用替换为 __qlcnic_up()，使已持有 RTNL 的 qlcnic_82xx_io_slot_reset() 路径不再递归获取同一锁，避免 PCI 错误恢复及依赖 RTNL 的操作卡死。x86_64 虚拟机测试中，lockdep 不再报告递归锁，ip link set 可继续执行；未在真实 QLogic 硬件、实际 slot reset 或 selftests 上验证。",
       "tags": [
-        "驱动"
+        "驱动",
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15124394,
@@ -652,7 +654,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Danish Khateeb",
       "date": "2026-12-24T10:58:26",
       "summary": "UDP GSO 隧道场景下 GSO_PARTIAL skb 的校验和只覆盖单个分段，导致 VXLAN/GRE 隧道报文的内层或外层校验和错误被接收端丢弃。恢复 __udp_gso_segment 中覆盖整个 skb 的校验和计算，仅把 uh->len 保留为单段长度；mpnic_tx_lso() 改用 skb->len 减 skb_checksum_start_offset() 得到 payload_len 以匹配新校验和。测试中 1200 字节分段共 2490 包经 VXLAN（IPv4/IPv6）与 GRE 校验和后全部正常送达。",
@@ -1039,7 +1041,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Tung Nguyen",
+      "submitter": "Tung Quang Nguyen",
       "date": "2026-12-24T08:31:38",
       "summary": "在内核TIPC接收路径中，tipc_rcv()与tipc_node_bc_rcv()新增基于in_own_node()的源地址校验，丢弃源地址为本节点或零的报文并以kfree_skb()释放，仅豁免符合条件的具名数据重路由消息。该修复阻止伪造本地源报文进入tipc_named_rcv()及tipc_update_nametbl()，避免WITHDRAWAL对仍由binding_sock引用的发布执行kfree_rcu()而引发悬空访问；内层TUNNEL_PROTOCOL、MSG_BUNDLER等地址校验另行处理。",
       "tags": [
@@ -1256,11 +1258,14 @@
       "state": "new",
       "submitter": "Chih-Chien(CC) Chien",
       "date": "2026-12-24T07:30:49",
-      "summary": "From: Dongdong Liu <liudongdong3@huawei.com> Add a new member called devcap2 in struct pci_dev for caching the PCIe Device Capabilities 2 register to avoid reading PCI_EXP_DEVCAP2 multiple times. Use pcie_capability_read_dword() when populating devcap2 (clearing it to 0 on PCI_POSSIBLE_ERROR) so pre-v2 PCIe devices and error completions cleanly cache 0, and also populate pdev->devcap2 in quirk_int…",
-      "tags": [],
+      "summary": "在 struct pci_dev 中新增 devcap2 缓存 PCI_EXP_DEVCAP2，探测及 Intel QAT VF quirk 通过 pcie_capability_read_dword()填充，失败时置 0；pci_configure_ltr()、原子操作、ASPM/EETLP、ARI、TPH 和 cxgb4_iov_configure()改读缓存，减少重复 PCI 配置空间访问，并兼容旧版 PCIe 设备。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15123894,
@@ -1679,11 +1684,14 @@
       "state": "new",
       "submitter": "Dawid Czajka",
       "date": "2026-12-24T01:58:18",
-      "summary": "From: Dawid Czaja <czaja52@gmail.com> en8811h_suspend() and en8811h_resume() call clk_save_context() and clk_restore_context(). These walk every clock registered in the system, not only the CKO of this PHY, and are meant for the late stages of system suspend, not for every PHY suspend and resume. phy_attach_direct() resumes the PHY unconditionally, so on the first attach clk_restore_context() runs…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "drivers/net/phy/air_en8811h.c 在 en8811h_priv 中用 cko_lock 和 cko_is_enabled 按 PHY 保存 CKO 状态，移除自定义 suspend/resume 及全局 clk_save_context()/clk_restore_context() 调用；prepare/unprepare 更新期望状态，config_init 在 MCU 重启后读取硬件并按需重新门控 CKO，避免并发 prepare 丢失。修复首个 PHY attach 时误关闭其他 PHY CKO、导致外部芯片时钟消失的问题。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15123447,
@@ -2360,11 +2368,15 @@
       "state": "new",
       "submitter": "Chen-Yu Tsai",
       "date": "2026-12-23T17:08:33",
-      "summary": "In sun8i_dwmac_dma_operation_mode_rx() and sun8i_dwmac_dma_operation_mode_tx(), the strict `<` threshold checks shift exact boundary values (32/64/96 RX, 64/128/192 TX) up by one step and leave values at or above the maximum threshold (128 RX / 256 TX) programmed as 0 (wrapping EMAC_TX_TH back down to 64 bytes if stmmac_bump_dma_threshold() bumps priv->tx_threshold to 256). Use `<=` with a final `…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 stmmac 的 sun8i_dwmac_dma_operation_mode_rx/tx() 中，将 DMA 阈值判断由严格小于改为小于等于，并以最终 else 选择 RX 128B、TX 256B 阈值，避免边界值上移及超最大值后寄存器值回绕为 0。H616 实测默认 tc=64 时，TX 由128B纠正为64B、RX由96B纠正为64B；修正已在H616/H618硬件验证，主要影响 force_thresh_dma_mode 配置。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15122985,

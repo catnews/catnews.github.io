@@ -1,12 +1,12 @@
 {
   "date": "2026-12-22",
-  "fetchedAt": "2026-12-26T07:41:47+0800",
+  "fetchedAt": "2026-12-26T18:49:07+0800",
   "totals": {
     "inReview": 139,
     "merged": 187,
     "rfc": 10,
-    "aiSummaries": 323,
-    "excerpts": 3
+    "aiSummaries": 324,
+    "excerpts": 2
   },
   "inReview": [
     {
@@ -246,7 +246,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "superseded",
-      "submitter": "Tung Nguyen",
+      "submitter": "Tung Quang Nguyen",
       "date": "2026-12-22T11:42:07",
       "summary": "TIPC 接收路径在 tipc_rcv() 与广播处理函数 tipc_node_bc_rcv() 中新增源节点校验：通过 in_own_node(net, msg_orignode(hdr)) 识别源地址为本节点或零地址的 sk_buff，前者进入 discard 流程，后者调用 kfree_skb() 释放并返回，阻止其继续进入单播、组播或节点级处理，修正消息源地址语义并提升协议栈健壮性。",
       "tags": [
@@ -2406,13 +2406,14 @@
       "state": "new",
       "submitter": "Weidong Wang",
       "date": "2026-12-21T22:42:37",
-      "summary": "From: Weidong Wang <weidongw@illinois.edu> The error path of xgene_enet_probe() calls xgene_enet_mdio_remove() for an RGMII port without the MDIO driver also when xgene_enet_init_hw() or xgene_enet_mdio_config() failed. In both cases pdata->mdio_bus is NULL and mdiobus_unregister() dereferences it. Call xgene_enet_mdio_remove() only for the failures that follow a successful xgene_enet_mdio_config(…",
+      "summary": "在 xgene_enet_probe() 的错误清理路径中调整 MDIO 移除时机：仅当 xgene_enet_mdio_config() 已成功、pdata->mdio_driver 不存在且采用 RGMII 模式时，才调用 xgene_enet_mdio_remove()；硬件初始化或 MDIO 配置失败则直接删除描述符环，避免 mdio_bus 为 NULL 时被 mdiobus_unregister() 解引用，修复探测阶段的空指针崩溃并提升初始化错误处理正确性。",
       "tags": [
-        "驱动"
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15117267,
@@ -2551,7 +2552,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Sanghyun Park",
       "date": "2026-12-21T22:23:18",
       "summary": "ovs_ct_execute() pulls skb_network_offset() bytes, lets ovs_ct_handle_fragments() reassemble the datagram and pushes the saved offset back. Reassembly turns the skb into the head of the queue, so it comes back with the head, headroom, link-layer header, mac_len and flags of the first fragment. act_ct uses the same defrag user as OVS (IP_DEFRAG_CONNTRACK_IN + zone, IP6_DEFRAG_CONNTRACK_IN + zone fo…",
@@ -2576,7 +2577,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Sanghyun Park",
       "date": "2026-12-21T22:23:17",
       "summary": "在 net/sched 的 conntrack action tcf_ct_act() 中，分片重组后依据 skb_mac_header_was_set() 和 skb->data−skb_mac_header() 重新计算实际链路层头长度；若原先拉取的 nh_ofs 与首片头长不一致则丢包，并校正 skb->mac_len，避免 VLAN、TUN、NBMA GRE 场景误发 headroom 或外层头、触发 skb_push 下溢及 skb_under_panic。",
@@ -2600,7 +2601,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Sanghyun Park",
       "date": "2026-12-21T22:23:16",
       "summary": "act_ct 的 tcf_ct_handle_fragments() 在 nf_ct_handle_fragments() 重组前保存 sk_buff 的 tc_at_ingress、nf_skip_egress 与 tc_depth，并在重组后恢复，避免沿用首分片旧状态。该机制阻止镜像重定向将已发送并释放的 skb 再入 qdisc，也避免 act_skbedit 错设 per-CPU skip_txqueue。",

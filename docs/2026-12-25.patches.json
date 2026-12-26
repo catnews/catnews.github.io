@@ -1,12 +1,12 @@
 {
   "date": "2026-12-25",
-  "fetchedAt": "2026-12-26T07:41:47+0800",
+  "fetchedAt": "2026-12-26T18:49:07+0800",
   "totals": {
     "inReview": 101,
     "merged": 27,
     "rfc": 19,
-    "aiSummaries": 97,
-    "excerpts": 31
+    "aiSummaries": 103,
+    "excerpts": 25
   },
   "inReview": [
     {
@@ -168,14 +168,15 @@
       "state": "new",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:44",
-      "summary": "The verifier will rely on 0 <= data_end - data <= MAX_PKT_LEN = 2^29 - 1 for all programs. Two places do not keep to it. __skb_flow_dissect() subtracts the tag of a DSA switch from the length of the linear part, if the device is the conduit of the switch. The linear part can be shorter than the tag. With 14 linear bytes before eth_type_trans() and an EDSA tag, a flow dissector program gets data_en…",
+      "summary": "在 include/linux/bpf_verifier.h 新增 MAX_PKT_LEN=2^29-1，约束 BPF 数据包长度须满足 0<=data_end-data。net/core/filter.c 修改 bpf_msg_pull_data() 与 bpf_msg_push_data()，当 copy 超过该上限时返回 -EINVAL，避免 sk_msg 复制数据使用过大的单次分配。net/core/flow_dissector.c 调整 __skb_flow_dissect() 对 DSA 交换机 tag 导致线性区小于 tag 的处理，避免 data_end 位于 data 之前，向 BPF 暴露空数据包，同时保留 hlen。该改动修复验证器依赖的长度边界问题，防止负长度被解释为大偏移并提升校验正确性。",
       "tags": [
         "eBPF",
-        "包处理"
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15126142,
@@ -528,14 +529,15 @@
       "state": "new",
       "submitter": "Shawn Shao",
       "date": "2026-12-25T10:39:23",
-      "summary": "Add KUnit coverage for skb_checksum_setup_ipv6() at the configured 12-header limit, one header beyond it, and a long nonlinear IPv6 chain. Check that the long skb remains nonlinear and that skb_headlen() stays bounded after the helper rejects the chain. Signed-off-by: Shawn Shao <shawnq1@163.com> --- Changes in v4: - Include the Ethernet header in the generated frame and check the exact 65,534-byt…",
+      "summary": "在 net/core/net_test.c 中为 skb_checksum_setup_ipv6() 增加 KUnit 用例，构造含 IPv6 扩展头的 sk_buff，覆盖 12 头上限、超限一头的拒绝路径及长非线性扩展头链，并验证拒绝后 skb 仍保持非线性、skb_headlen() 不被无界扩展。测试精确校验 65,534 字节帧长，UML net_core 的 33 项测试全部通过。",
       "tags": [
         "TCP/IP",
-        "包处理"
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "medium",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15125990,
@@ -602,13 +604,15 @@
       "state": "new",
       "submitter": "Hanyang Zhou",
       "date": "2026-12-25T10:32:19",
-      "summary": "From: Luke Howard <lukeh@padl.com> The ATU devlink region and its snapshot buffer are both sized by the number of forwarding databases, but the ATU can hold up to mv88e6xxx_num_macs() entries (which is 8192 on the 6352 series). Fixes: bfb255428966 (\"net: dsa: mv88e6xxx: Add devlink regions\") Assisted-by: Claude:claude-opus-4-8 Signed-off-by: Luke Howard <lukeh@padl.com> Signed-off-by: Hanyang Zhou…",
+      "summary": "drivers/net/dsa/mv88e6xxx/devlink.c 中，mv88e6xxx_region_atu_snapshot() 改为按 mv88e6xxx_num_macs(chip) 分配 ATU 快照表，mv88e6xxx_setup_devlink_regions_global() 也据此计算 MV88E6XXX_REGION_ATU 大小，避免沿用较小的 num_databases 容量。6352 系列 ATU 最多可容纳 8192 项，此修正可防止快照缓冲区及 devlink 区域过小导致越界或数据截断。",
       "tags": [
-        "路由"
+        "驱动",
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15125964,
@@ -992,11 +996,15 @@
       "state": "superseded",
       "submitter": "Hanyang Zhou",
       "date": "2026-12-25T05:57:19",
-      "summary": "get_rxnfc() implements ETHTOOL_GRXCLSRLALL by collecting filter locations until the caller's array is full.  rule_cnt is the array capacity on entry, not the number of filters installed on the port. The old loop incremented index unconditionally and ignored every error from cxgb4_ntuple_get_filter().  Past the end of the filter table the helper returns -ERANGE, count never grows, and the loop keep…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "cxgb4 的 get_rxnfc() 重写 ETHTOOL_GRXCLSRLALL 遍历，以 nentries 和调用方 rule_cnt 为边界，跳过 -ENOENT 空槽并透传其他错误；缓冲区不足返回 -EMSGSIZE，未完成 CXGB4_FULL_INIT_DONE 返回 -EAGAIN，并检查 ethtool_filters 是否为空。修复无界循环长期持有 RTNL 导致系统卡死，以及初始化失败时解引用空指针触发 oops。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15125673,
@@ -1448,11 +1456,14 @@
       "state": "rfc",
       "submitter": "Shawn Guo",
       "date": "2026-12-25T03:55:10",
-      "summary": "aqr113c_get_features() sets PMA/PMD and AN in mmds_present by hand so that genphy_c45_pma_read_abilities() works when the PHY was found via Clause 22. Set PHY_HAS_C45_REGS instead, so that the core reads the devices in package from the PHY and also uses the Clause 45 helpers for autonegotiation and phylink validation. The get_features() callback stays to add TP, which the PMA read doesn't set. Sig…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 aquantia_main.c 中为 AQR113C 的 phy_driver 增加 PHY_HAS_C45_REGS，并从 aqr113c_get_features() 移除对 phydev->c45_ids.mmds_present 中 MDIO_DEVS_PMAPMD、MDIO_DEVS_AN 的手工置位；保留 TP 链路模式及 genphy_c45_pma_read_abilities() 调用。即使 PHY 经 Clause 22 发现，核心也能读取器件内的 Clause 45 寄存器，并统一使用 C45 辅助函数完成自协商和 phylink 校验，避免能力信息缺失引发协商或链路验证错误。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15125467,
@@ -1469,11 +1480,14 @@
       "state": "rfc",
       "submitter": "Shawn Guo",
       "date": "2026-12-25T03:55:09",
-      "summary": "phylink_validate_phy() assumes that a Clause 45 PHY without rate matching may switch its SerDes interface with the link speed, and validates the PHY against all interface modes. That depends on what the PHY is, not on how its registers are accessed, but is_c45 is false for a Clause 45 PHY found via Clause 22, so such a PHY is validated against the current interface only. Check has_c45_regs instead…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "drivers/net/phy/phylink.c 的 phylink_validate_phy() 将判断条件由 phy->is_c45 改为 phy->has_c45_regs。对通过 Clause 22 访问但实际支持 Clause 45 寄存器的 PHY，原逻辑不会按速率切换 SerDes 接口并仅校验当前接口，可能错误通告不受支持的 ethtool 链路模式；修改后会针对全部接口模式校验，避免模式切换和链路能力上报失准。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15125466,
@@ -1685,7 +1699,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Mingshu Liu",
       "date": "2026-12-25T03:14:13",
       "summary": "From: Mingshu Liu <26031212613@stu.xidian.edu.cn> virtnet_config_changed_work() acts on VIRTIO_NET_S_ANNOUNCE whenever VIRTIO_NET_F_STATUS is negotiated. It does not check whether VIRTIO_NET_F_GUEST_ANNOUNCE was negotiated. A device may use this status bit for announcement only after GUEST_ANNOUNCE has been negotiated. Checking the bit unconditionally means the device cannot use it for any other p…",
@@ -1891,7 +1905,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Yang Luohan",
       "date": "2026-12-25T01:53:55",
       "summary": "The NCSI generic netlink handlers obtain a struct ncsi_dev_priv pointer from ndp_from_ifindex(), which drops the net_device reference and returns the pointer without taking a reference of its own: dev = dev_get_by_index(net, ifindex); ... nd = ncsi_find_dev(dev); ndp = nd ? TO_NCSI_DEV_PRIV(nd) : NULL; dev_put(dev); return ndp; The handlers then use ndp (and the packages/channels behind it) while…",
