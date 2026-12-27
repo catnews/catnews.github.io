@@ -508,5 +508,36 @@
     "r": "high",
     "m": 3,
     "d": "2026-12-27"
+  },
+  "15127330": {
+    "s": "在 bpf_verifier 中为 bpf_call_arg_meta 增加 size_regno，并新增 bpf_equations_in_pkt()，利用等式求解校验指针与变长内存大小之和是否越过数据包末端，允许从 data_end 之后反向访问仍位于包内的数据，同时约束访问起点、BPF_MAX_VAR_OFF 和 BPF_MAX_VAR_SIZ 以防回绕。该机制使按包长循环的 BPF 程序可通过验证并移除 may_goto，示例验证指令数由 292807 降至 108，正确性与验证效率明显提升。",
+    "t": [
+      "eBPF",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-27"
+  },
+  "15127277": {
+    "s": "在 drivers/net/pse-pd/pse_core.c 的 pse_control_get_internal() 中，为 pse_pi_is_hw_enabled() 读取硬件状态及写入 pcdev->pi[index].admin_state_enabled 增加 pcdev->lock 保护，避免控制器命令或固件更新并发导致应答混淆、读取失败及更新中断。问题仅经代码检查发现，未在硬件上复现。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-27"
+  },
+  "15127135": {
+    "s": "drivers/nvme/target/tcp.c 为 nvmet_tcp_queue 增加等待队列，并由 nvmet_tcp_shutdown_queue() 统一销毁端口队列及模块退出时的清理流程；检查 tls_handshake_cancel() 结果，仅成功取消时释放额外握手 kref，避免竞态引发引用泄漏或 WARN_ON；同时保护 NVMET_TCP_Q_DISCONNECTING 状态、用 lock_sock() 防止回调安装竞态，并以 THIS_MODULE 延长模块生命周期，避免延迟工作访问已卸载代码。",
+    "t": [
+      "TCP/IP",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-27"
   }
 }
