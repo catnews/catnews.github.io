@@ -1,12 +1,12 @@
 {
   "date": "2026-12-24",
-  "fetchedAt": "2026-12-27T18:56:59+0800",
+  "fetchedAt": "2026-12-28T01:47:18+0800",
   "totals": {
     "inReview": 105,
     "merged": 89,
     "rfc": 2,
-    "aiSummaries": 177,
-    "excerpts": 17
+    "aiSummaries": 180,
+    "excerpts": 14
   },
   "inReview": [
     {
@@ -342,14 +342,15 @@
       "state": "new",
       "submitter": "Sasha Levin",
       "date": "2026-12-24T12:52:59",
-      "summary": "qlcnic_restore_indev_addr() holds rcu_read_lock() while it programs the IPv4 addresses of the VLAN devices. Only SR-IOV VFs advertise NETIF_F_HW_VLAN_CTAG_FILTER, so only they have bits set in adapter->vlans and run this loop. Programming an address on a VF takes a mutex and waits for the PF to reply, so the task sleeps inside an RCU read-side critical section, for example on \"ip link set <vf> dow…",
+      "summary": "qlcnic_restore_indev_addr()改为持有RTNL时配置VLAN IPv4地址，仅用RCU保护VLAN设备查找，避免互斥等待PF响应时在RCU读侧睡眠；固件恢复、挂起恢复等路径通过新增的qlcnic_up_and_restore_addr()统一拉起设备并恢复地址，接口已关闭则跳过，防止地址被并发删除后继续遍历。slockdep已复现might_sleep告警，删除测试每次恢复后等待2秒。",
       "tags": [
-        "TCP/IP",
-        "网桥"
+        "驱动",
+        "虚拟化",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15124495,
@@ -1149,11 +1150,15 @@
       "state": "new",
       "submitter": "Mahanta Jambigi",
       "date": "2026-12-24T07:06:27",
-      "summary": "Link failover can rewind the send cursors while completions from the old link are still arriving. smc_switch_cursor() compares the peer consumer cursor with local_tx_ctrl_fin using smc_curs_comp(), which misorders them across the wrap rollover, and advances the send cursors by a peer-supplied distance. A forged or stale cursor can move tx_curs_sent and tx_curs_fin past tx_curs_prep and inflate snd…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "SMC 链路切换路径修改 smc_cdc.c 的 smc_cdc_tx_handler() 与 smc_core.c 的 smc_switch_cursor()：以有符号、回绕安全距离比较消费者/发送游标，按 tx_curs_prep 限制追赶量并约束 sndbuf_space 信用；用 send_lock 串行化完成计数与切换，避免旧链路完成事件使 fin 游标回退或越过已发送数据、重复记信用，防止游标伪造/陈旧导致发送缓冲区空间虚增和重复字节记账。",
+      "tags": [
+        "Linux内核网络",
+        "TCP/IP",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15123865,
@@ -1291,13 +1296,14 @@
       "state": "new",
       "submitter": "Minxi Hou",
       "date": "2026-12-24T06:52:44",
-      "summary": "ovs_dp_change() used to record user features before updating per-CPU upcall port IDs. An empty per-cpu-pids attribute makes that update fail with -EINVAL, leaving TC_RECIRC_SHARING set without taking its tc skb extension reference. The reference also needs to be released when new_vport() fails after the feature update and when an old-version OVS_DP_CMD_NEW resets an existing datapath. Both paths n…",
+      "summary": "在 net/openvswitch/datapath.c 中新增 ovs_dp_set_user_features() 与 ovs_dp_clear_recirc_sharing()，依据 OVS_DP_F_TC_RECIRC_SHARING 位变化调用 tc_skb_ext_tc_enable()/disable()，并用 WRITE_ONCE 更新 dp->user_features。ovs_dp_change() 改为成功更新 per-CPU upcall port ID 后才记录特性，避免空 per-cpu-pids 返回 -EINVAL 时出现特性位已置位却未持有 tc skb extension 引用；new_vport() 失败及旧版 NEW 重置路径也会释放引用，修复引用生命周期不一致与泄漏。",
       "tags": [
+        "Linux内核网络",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15123833,
@@ -3972,7 +3978,7 @@
       "state": "accepted",
       "submitter": "Ahmad Byagowi",
       "date": "2026-12-19T08:20:26",
-      "summary": "",
+      "summary": "EXTTS requests can enable a channel without an assigned pin. The unregister path only disables assigned EXTTS pins, so an enabled unassigned channel can remain armed when resources are released. Track successful ioctl and sysfs enables under pincfg_mux. Clear the bit on successful disable, including when changing a pin assignment. On unregister keep the existing assigned-pin cleanup and send one d…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -4066,7 +4072,7 @@
       "state": "accepted",
       "submitter": "Przemek Kitszel",
       "date": "2026-12-19T04:23:01",
-      "summary": "",
+      "summary": "ice_tear_down_devlink_rate_tree() frees the devlink rate nodes with devl_rate_nodes_destroy(), but leaves ice_sched_node::rate_node pointing at them. The pointers are only reset when the last representor goes away, in ice_eswitch_detach(). If DCB is turned on and off again while representors exist, the next ice_devlink_rate_init_tx_topology() (e.g. on adding an SF port) sees the stale pointers as…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -4651,7 +4657,7 @@
       "state": "accepted",
       "submitter": "Sasha Levin",
       "date": "2026-12-18T16:48:25",
-      "summary": "",
+      "summary": "mlxsw_env_got_active() holds line_cards_lock while it calls mlxsw_env_module_event_enable(). If the MTMP register reports a nonzero module temperature but a zero max_operational_temperature, the MCIA fallback in mlxsw_env_module_temp_thresholds_get() calls mlxsw_env_validate_cable_ident(), which takes line_cards_lock again in mlxsw_env_validate_module_type(). The line card activation then deadlock…",
       "tags": [],
       "relevance": "low",
       "readingTime": 3,
@@ -4672,7 +4678,7 @@
       "state": "accepted",
       "submitter": "Prabhakar Reddy",
       "date": "2026-12-18T16:47:44",
-      "summary": "",
+      "summary": "In mchp_rds_ptp_rxtstamp(), skb_defer_rx_timestamp() may pass a packet that ptp_classify_raw() classified as PTP, but for which ptp_parse_header() returns NULL (for example, a valid short Ethernet frame whose PTP header is truncated, as ptp_classify_raw() only inspects the initial PTP header bytes without checking sizeof(struct ptp_header)). This triggers two coupled bugs on the RX error path: 1.…",
       "tags": [
         "包处理"
       ],

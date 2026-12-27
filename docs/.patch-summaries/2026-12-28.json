@@ -1,0 +1,269 @@
+{
+  "15128895": {
+    "s": "bnxt_en 在 bnxt_tx_queue_stop()/start() 中先遍历同一 NAPI 的全部 txr 并更新 txr->dev_state，再以一次 synchronize_net() 等待 NAPI 观察状态变化，随后停止释放或启动各 Tx 队列；避免逐环串行等待 RCU 宽限期，将每次操作由最多 BNXT_MAX_TXR_PER_NAPI 次降至一次。代码通过 make W=1 编译（0 新警告）及严格 checkpatch（0 问题），但未在 bnxt 硬件上运行测试。",
+    "t": [
+      "驱动",
+      "性能",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15128828": {
+    "s": "在 nci_hci_data_received_cb() 的 HCP 重组路径中，nfc_alloc_recv_skb() 分配接收 sk_buff 失败时，新增 skb_queue_purge(&ndev->hci_dev->rx_hcp_frags) 清空已排队的 HCP 分片，再返回 -ENOMEM。该处理避免 rx_hcp_frags 泄漏，并防止残留分片被前接到下一条 HCP 消息而造成协议数据混淆，提升内存压力下的正确性。",
+    "t": [
+      "包处理",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-28"
+  },
+  "15128826": {
+    "s": "在 nci_unregister_device() 销毁 ndev->rx_wq 后及 nci_hci_deallocate() 释放 ndev->hci_dev 前，新增 cancel_work_sync() 取消 hci_dev->msg_rx_work，并用 skb_queue_purge() 清空 msg_rx_queue 与 rx_hcp_frags，避免工作回调访问已释放的 tx_wq、conn_info 或 ndev 而触发 use-after-free，同时回收残留 sk_buff、消除内存泄漏。",
+    "t": [
+      "Linux内核网络",
+      "包处理",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-28"
+  },
+  "15128773": {
+    "s": "在 drivers/base/core.c 的 device_shutdown() 中加入关机开始与结束跟踪事件，并在 include/trace/events/power.h 定义事件模板，记录设备、驱动及父设备。父设备参数对 BPF 标记为可空，同时加入 raw_tp_null_args[] 以兼容匿名 btf_trace_ 类型。该机制可定位关机卡死设备，但属于通用驱动电源管理，未涉及网络设备、协议栈或数据包处理。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-28"
+  },
+  "15128765": {
+    "s": "在 net/core/filter.c 的 bpf_bind() 中新增 sk->sk_family != AF_INET6 校验，AF_INET socket 绑定 AF_INET6 地址时返回 -EAFNOSUPPORT，避免分派至 __inet6_bind()。原路径会解引用仅在 IPv6 socket 中初始化的 NULL 指针 inet6_sk(sk)->pinet6，并执行 16 字节 saddr 写入而触发内核 oops；校验修复了跨协议族绑定崩溃问题。",
+    "t": [
+      "eBPF",
+      "Socket",
+      "TCP/IP"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15128711": {
+    "s": "在 dsa_port 中新增 mdb_ht rhashtable，并为 dsa_mac_addr 增加 rhash_head，按地址、VID 和数据库索引端口 MDB 项。哈希与比较仅使用 dsa_db_equal() 关注的稳定字段，避开 dsa_db 联合体填充和可变引用计数，同时保留 mdbs 链表供 dsa_mdb_present_in_other_db() 遍历。原先查找需遍历整表，桥接逆序回放删除并持有 rtnl_lock 时开销显著；改为哈希查找可降低大量组场景的查询复杂度及锁持有时间。",
+    "t": [
+      "网桥",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15128710": {
+    "s": "修改 net/bridge/br_switchdev.c 的 br_switchdev_mdb_replay()：遍历桥端口组及主机 MDB 时，不再因 br_switchdev_mdb_queue_one() 删除失败立即退出，而是继续收集；内存分配失败时也会传递已收集的 mdb_list，并最终返回首个错误，避免残留 MDB 项及 DSA CPU 端口、DSA link 的悬空引用。",
+    "t": [
+      "网桥",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15128607": {
+    "s": "i40e 驱动 i40e_speed_to_link_speed() 使用的 i40e_speed_lut 查表数组中，SPEED_5000 行原本误检查 ETHTOOL_LINK_MODE_2500baseT_Full_BIT（从 SPEED_2500 行复制粘贴所致），改为检查 5000baseT_Full 位。修复后关闭自动协商强制 5000Mb/s 时，支持 5G 但不支持 2.5G 的端口不再被判为 I40E_LINK_SPEED_UNKNOWN 而被 i40e_set_link_ksettings() 以 -EOPNOTSUPP 拒绝，同时不再误放行仅支持 2.5G 的端口。仅做 x86_64 allmodconfig 编译测试，未在真实硬件上验证。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15128596": {
+    "s": "sfc 驱动 efx_bind_neigh() 在把 efx_neigh_binder 插入 neigh_ht 链表之前未初始化引用计数、锁、work item、owner 与输出设备 neigh->egdev，邻居通知可能命中半初始化对象并操作未初始化的锁或入队未初始化的 work。改为先用 ip6_dst_lookup_flow()/ip4_dst_lookup_flow() 解析路由并完成初始化后再发布到 neigh_ht，发布后在邻居与 binder 锁保护下复制可变地址与有效状态。若插入返回已有 binder 或出错，则释放临时对象的邻居、设备与 namespace 引用，查找失败路径在发布前直接释放临时 binder。",
+    "t": [
+      "驱动",
+      "路由",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15128595": {
+    "s": "default_operstate() 通过 dev_get_iflink() 取得下层设备 ifindex，但该 ifindex 属于下层设备所在 netns，原代码却在上级设备 netns 中查找，跨命名空间 veth 对端被置 down 时 operstate 会误报为 down 而非 lowerlayerdown。新增 linkwatch_iflink_net() 辅助函数，使用 rtnl_link_ops->get_link_net() 返回的 link netns 做查找，并仅在 iflink == dev->ifindex 且两 netns 相同时才判定为无下层设备。补丁给出五种跨 netns 场景下 operstate 由 down 变为 LLD 的对照结果。",
+    "t": [
+      "容器网络",
+      "路由",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15128590": {
+    "s": "mlx5 devcom 组件的 mlx5_devcom_comp_release() 在引用计数归零时加 comp_list_lock 再执行 list_del()，与 mlx5_devcom_register_component() 的链表查找及 kref_get() 存在竞态：注册流程可能拿到引用计数已为零的组件并被并发释放导致 use-after-free。改用 kref_put_mutex() 替换两处 kref_put()（devcom_free_comp_dev() 与分配失败路径），使最后一次引用递减与链表摘除在 comp_list_lock 下与查找序列化，release 回调在持锁状态下完成 list_del()，随后自行解锁并继续释放其余资源。",
+    "t": [
+      "驱动",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15128522": {
+    "s": "virtio_net 在 freeze 路径拆掉队列后若 restore 失败，驱动仍认为设备在线：后续读统计会访问已释放的队列（use-after-free），解绑时二次 teardown 触发 oops。新增 virtnet_present() 辅助函数，结合 netif_device_present() 与 smp_rmb() 检测 netdev 的 detached 标志，virtnet_xsk_wakeup()、virtnet_xdp_xmit() 等路径在队列已拆除时直接返回 -ENETDOWN 而不触碰 vi->rq/sq；restore 成功时在 RTNL 下原子完成 open 与 netif_device_attach()。问题由 AI 代码评审发现，在 QEMU 中用 failslab 注入分配失败复现并验证修复通过，未运行内核 selftest。",
+    "t": [
+      "虚拟化",
+      "XDP",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15128472": {
+    "s": "新增 selftest tools/testing/selftests/net/cbs_notifier.c（518 行）：在 TAP 设备上 prio 根 qdisc 之下创建两个 CBS 整形 qdisc，切换链路通告速率后分别测量 NETDEV_UP 与 NETDEV_CHANGE 通知后的整形吞吐，与重新下发相同 CBS 参数以刷新端口速率后的速率对比，校验两者均落在 50 Mbit/s idleslope 的 20% 容差内，使未生效的链路变更无法以旧速率蒙混通过；并在第二个 TAP 上保留无关 CBS 实例验证通知遍历不误改其缓存速率。程序注册进 TEST_GEN_PROGS 并链接 -pthread，通过 rtnetlink 探测 qdisc 可用性以区分内核不支持与测试失败。",
+    "t": [
+      "性能",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "medium",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15128024": {
+    "s": "在 drivers/net/ethernet/mscc/ocelot_net.c 中，ocelot_bridge_num_put() 将 ocelot_bridge_num_find() 的判断由逻辑非改为小于 0，仅在桥已无 Ocelot 端口时清除 ocelot->bridges 对应位。查找函数以 -1 表示无端口、0 表示桥号 0，原逻辑会遗留或错误复用桥号，造成 VLAN-unaware 桥共享 PVID、FDB 隔离失效及跨桥帧无法转发；修正后桥号可安全回收复用。",
+    "t": [
+      "网桥",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15128007": {
+    "s": "drivers/net/virtio_net.c 的 virtnet_info 新增 active_vlans 位图，由 virtnet_vlan_rx_add_vid() 置位、virtnet_vlan_rx_kill_vid() 清位，并在设备打开前重新下发有效 VLAN ID。设备挂起复位会清空过滤表，此举可避免关闭混杂模式后丢弃带标签报文；QEMU 中 s2idle 后 VLAN 100 的 ARP 无响应问题得到修复，S3 与休眠场景亦可正常应答。",
+    "t": [
+      "虚拟化",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-28"
+  },
+  "15127822": {
+    "s": "修改 virtio_net 自测脚本 basic_features.sh 的 f_mac_test()：过滤 VIRTIO_NET_F_MAC 后，使用 grep -qx 1 精确校验 sysfs 中 addr_assign_type 为 NET_ADDR_RANDOM(1)，并以 check_err() 捕获 NET_ADDR_SET(3)及读取错误。双接口 QEMU 默认配置均通过；手工更改一个接口 MAC 后，旧检查仍误通过，新检查能在赋值类型校验处正确失败。",
+    "t": [
+      "虚拟化",
+      "驱动"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15127786": {
+    "s": "在 dmabuf_iter_seq_start() 调用 dma_buf_iter_begin() 前递增 *pos，避免 seq_file 重试或输出溢出后忽略已保存的 p->dmabuf、重复获取引用，并防止后续读取覆盖引用而泄漏 dma_buf；空列表读取也会停在末尾。x86-64 QEMU 测试中，4 个缓冲区配合 8 字节读取时，失败读取不再残留引用，KASAN 与 lockdep 验证通过。",
+    "t": [
+      "eBPF",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-28"
+  },
+  "15127781": {
+    "s": "修改 natsemi 驱动的 netdev_close()：检测 netif_device_present() 为假时，提前释放 IRQ、关闭 carrier、停止队列并释放 ring 后返回，避免对已由 natsemi_suspend() 停止的 NAPI 再次 napi_disable() 导致死锁，也不再访问 MMIO。np->hands_off 保持置位直至 natsemi_resume() 清除，使 set_rx_mode() 等回调不触碰挂起硬件，并移除多余的 WOL 唤醒逻辑。补丁仅完成编译测试，未在 DP8381x 硬件上运行验证。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15127324": {
+    "s": "在 bpf_verifier 方程求解器中，bpf_equations_max_sum() 新增 enough 参数以确定最大访问偏移，并新增 bpf_equations_refine_ptr() 细化指针范围；搜索可组合两条方程，最多执行4步、考察64种形式，以识别 buf[off+i] 的真实上界。该机制覆盖栈、map value 和 PTR_TO_MEM，减少合法 load/store 被误拒，同时维持越界检查精度。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15127006": {
+    "s": "在 kernel/bpf/syscall.c 的 btf_record_dup() 中调整 BPF_KPTR_REF、BPF_KPTR_PERCPU 和 BPF_UPTR 的引用获取顺序：先对 fields[i].kptr.module 调用 try_module_get()，再对内核 BTF 对象调用 btf_get()。模块引用获取失败时，避免取得无法计入 new_rec->cnt 的 BTF 引用，修复 btf_record_free() 遗漏当前项造成的 BTF refcount 泄漏，提升 BPF/BTF 资源回收正确性。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-28"
+  },
+  "15126531": {
+    "s": "drivers/net/dsa/mv88e6xxx/chip.c 的 mv88e6xxx_setup_upstream_port() 将 CPU 端口全局目的地址（CPU 端口、入口/出口监控）的配置条件收紧为 port == upstream_port 且 port == dsa_switch_upstream_port(ds)，避免多个 CPU 端口重复配置时由最后初始化的端口覆盖默认 CPU 端口，修复 IGMP/MLD、STP BPDU 等被陷阱或监控的帧被错误转发并丢弃的问题。测试中端口 6 的 conduit 关闭时，IGMP 报告接收率由 0/20 恢复为 20/20；conduit 打开时两种配置均为全量接收。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-28"
+  },
+  "15124496": {
+    "s": "qlcnic_restore_indev_addr()改为持有RTNL时配置VLAN IPv4地址，仅用RCU保护VLAN设备查找，避免互斥等待PF响应时在RCU读侧睡眠；固件恢复、挂起恢复等路径通过新增的qlcnic_up_and_restore_addr()统一拉起设备并恢复地址，接口已关闭则跳过，防止地址被并发删除后继续遍历。slockdep已复现might_sleep告警，删除测试每次恢复后等待2秒。",
+    "t": [
+      "驱动",
+      "虚拟化",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15123866": {
+    "s": "SMC 链路切换路径修改 smc_cdc.c 的 smc_cdc_tx_handler() 与 smc_core.c 的 smc_switch_cursor()：以有符号、回绕安全距离比较消费者/发送游标，按 tx_curs_prep 限制追赶量并约束 sndbuf_space 信用；用 send_lock 串行化完成计数与切换，避免旧链路完成事件使 fin 游标回退或越过已发送数据、重复记信用，防止游标伪造/陈旧导致发送缓冲区空间虚增和重复字节记账。",
+    "t": [
+      "Linux内核网络",
+      "TCP/IP",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15123851": {
+    "s": "在 net/openvswitch/datapath.c 中新增 ovs_dp_set_user_features() 与 ovs_dp_clear_recirc_sharing()，依据 OVS_DP_F_TC_RECIRC_SHARING 位变化调用 tc_skb_ext_tc_enable()/disable()，并用 WRITE_ONCE 更新 dp->user_features。ovs_dp_change() 改为成功更新 per-CPU upcall port ID 后才记录特性，避免空 per-cpu-pids 返回 -EINVAL 时出现特性位已置位却未持有 tc skb extension 引用；new_vport() 失败及旧版 NEW 重置路径也会释放引用，修复引用生命周期不一致与泄漏。",
+    "t": [
+      "Linux内核网络",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15129004": {
+    "s": "在 net/sctp/sm_statefuns.c 的 sctp_sf_do_dupcook_a() 中新增 SHUTDOWN_RECEIVED 状态判断：当关联的 base.sk 已设置 SEND_SHUTDOWN 时，不再返回 ESTABLISHED，而是调用 sctp_sf_do_9_2_start_shutdown() 发起关闭。此处依据 sk_shutdown 而非套接字状态，避免对端 SHUTDOWN 导致的 CLOSING 掩盖本地关闭事实，防止关联被错误释放。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-28"
+  }
+}

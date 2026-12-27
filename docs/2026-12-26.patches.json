@@ -1,12 +1,12 @@
 {
   "date": "2026-12-26",
-  "fetchedAt": "2026-12-27T18:56:59+0800",
+  "fetchedAt": "2026-12-28T01:47:18+0800",
   "totals": {
     "inReview": 64,
     "merged": 45,
     "rfc": 2,
-    "aiSummaries": 94,
-    "excerpts": 15
+    "aiSummaries": 97,
+    "excerpts": 12
   },
   "inReview": [
     {
@@ -390,13 +390,14 @@
       "state": "new",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-26T13:21:17",
-      "summary": "For a load from buf[off + i] only the range of the pointer counts: the largest off plus the largest i. So this is refused, although for __u16 off, len and i the two jumps are a complete check: if (off + len > 64) return;\t\tsum = off + len, sum <= 64 if (i >= len) return;\t\t\ti = len + d, d < 0 x = buf[off + i];\t\t\toff + i = off + len + d = sum + d bpf_equations_max_sum() adds two numbers and looks for…",
+      "summary": "在 bpf_verifier 方程求解器中，bpf_equations_max_sum() 新增 enough 参数以确定最大访问偏移，并新增 bpf_equations_refine_ptr() 细化指针范围；搜索可组合两条方程，最多执行4步、考察64种形式，以识别 buf[off+i] 的真实上界。该机制覆盖栈、map value 和 PTR_TO_MEM，减少合法 load/store 被误拒，同时维持越界检查精度。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15127323,
@@ -898,13 +899,14 @@
       "state": "new",
       "submitter": "Cong Nguyen",
       "date": "2026-12-26T08:52:23",
-      "summary": "In btf_record_dup(), btf_get() is called for fields[i].kptr.btf before try_module_get() for fields[i].kptr.module. If try_module_get() fails, the error path jumps to free before new_rec->cnt is incremented, so btf_record_free() only releases entries 0..i-1 and leaks the BTF reference acquired for entry i. Acquire the module reference with try_module_get() before calling btf_get(). Fixes: 14a324f6a…",
+      "summary": "在 kernel/bpf/syscall.c 的 btf_record_dup() 中调整 BPF_KPTR_REF、BPF_KPTR_PERCPU 和 BPF_UPTR 的引用获取顺序：先对 fields[i].kptr.module 调用 try_module_get()，再对内核 BTF 对象调用 btf_get()。模块引用获取失败时，避免取得无法计入 new_rec->cnt 的 BTF 引用，修复 btf_record_free() 遗漏当前项造成的 BTF refcount 泄漏，提升 BPF/BTF 资源回收正确性。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15126837,
@@ -1281,11 +1283,15 @@
       "state": "new",
       "submitter": "Rosen Penev",
       "date": "2026-12-25T22:50:28",
-      "summary": "The CPU destination for trapped frames and the ingress and egress monitor destinations are switch wide. mv88e6xxx_setup_upstream_port() programs them for every port that is its own upstream port, and since dsa_upstream_port() returns the port itself for a CPU port, every CPU port does so. With several CPU ports, the last one set up wins. On the Turris Omnia, whose 88E6176 has CPU ports 5 and 6, DS…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "drivers/net/dsa/mv88e6xxx/chip.c 的 mv88e6xxx_setup_upstream_port() 将 CPU 端口全局目的地址（CPU 端口、入口/出口监控）的配置条件收紧为 port == upstream_port 且 port == dsa_switch_upstream_port(ds)，避免多个 CPU 端口重复配置时由最后初始化的端口覆盖默认 CPU 端口，修复 IGMP/MLD、STP BPDU 等被陷阱或监控的帧被错误转发并丢弃的问题。测试中端口 6 的 conduit 关闭时，IGMP 报告接收率由 0/20 恢复为 20/20；conduit 打开时两种配置均为全量接收。",
+      "tags": [
+        "Linux内核网络",
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15126469,
