@@ -1,12 +1,12 @@
 {
   "date": "2026-12-23",
-  "fetchedAt": "2026-12-27T09:10:58+0800",
+  "fetchedAt": "2026-12-27T18:56:59+0800",
   "totals": {
-    "inReview": 207,
-    "merged": 171,
+    "inReview": 208,
+    "merged": 170,
     "rfc": 40,
-    "aiSummaries": 363,
-    "excerpts": 15
+    "aiSummaries": 366,
+    "excerpts": 12
   },
   "inReview": [
     {
@@ -878,11 +878,15 @@
       "state": "new",
       "submitter": "Sasha Levin",
       "date": "2026-12-23T11:52:46",
-      "summary": "onestep_tstamp_lock is a mutex, but dpaa2_eth_tx_onestep_tstamp() takes it in a dpaa2_ptp_wq worker and dpaa2_eth_free_tx_fd() releases it from the Tx confirmation NAPI poll, usually on another task. A mutex must be released by its owner. Lockdep reports recursive locking when the work takes it for a second Sync frame before the first one is confirmed, the workqueue code reports a lock leaked by t…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "将 dpaa2_eth_priv 中的 onestep_tstamp_lock 从 mutex 改为初值为1的 semaphore，并把 dpaa2_eth_tx_onestep_tstamp()、__dpaa2_eth_tx() 和 dpaa2_eth_free_tx_fd() 中的加解锁操作分别改为 down()/up()。该锁由 PTP 工作队列获取、由 Tx confirmation NAPI 路径释放，允许跨任务释放，修复递归锁、锁泄漏、unlock balance 错误及 PREEMPT_RT 下非 owner 释放 rtmutex 的问题。测试仅使用无 DPAA2 硬件的 x86_64 测试模块，未覆盖真实硬件和 selftest。",
+      "tags": [
+        "驱动",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15122218,
@@ -1186,7 +1190,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Haishuang Yan",
       "date": "2026-12-23T09:37:44",
       "summary": "virtnet_info 新增 frozen_xdp_prog，virtnet_freeze() 保留 bpf_prog 引用，virtnet_restore() 在队列启用前向全部接收队列重装 XDP 程序，并清除复位后重新开启的 guest offload。设备分离时 ndo_xdp_xmit() 返回 -ENXIO，失败恢复会释放程序，避免 xdp_enabled 残留和 ethtool -EBUSY。QEMU 验证恢复后 XDP_DROP 仍丢包、XDP_PASS 放行全部包，rx-gro-hw 可关闭。",
@@ -1211,7 +1215,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Haishuang Yan",
       "date": "2026-12-23T09:37:43",
       "summary": "virtnet_info 新增 active_vlans 位图，virtnet_vlan_rx_add_vid() 与 kill_vid() 分别置位和清位；virtnet_restore() 在接收队列启用前重发设备 VLAN 过滤表中的 ID，控制队列失败即停止。绕过仅由 8021q 推送且含 802.1AD ID 的核心 VLAN 列表。QEMU 中 s2idle 后 VLAN 100 的 ARP 现可全部获得响应。",
@@ -1236,7 +1240,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Haishuang Yan",
       "date": "2026-12-23T09:37:42",
       "summary": "将 virtnet_set_mac_address() 的控制命令发送拆为 virtnet_send_mac_address()，virtnet_restore() 在队列启用前重新下发用户 MAC，防止设备复位回默认地址后丢弃单播包；恢复流程兼容 S3、休眠、传统设备及有无 VIRTIO_NET_F_CTRL_MAC_ADDR。QEMU 验证 s2idle 后单播 ARP 全部恢复响应，virtio_net selftest 通过。",
@@ -1715,6 +1719,30 @@
       ],
       "relevance": "high",
       "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15121621,
+      "title": "[net,v2] i40e: use 5000baseT in the 5G entry of i40e_speed_lut",
+      "url": "https://lore.kernel.org/r/179800904977.3077066.6525293371320369516@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179800904977.3077066.6525293371320369516@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179800904977.3077066.6525293371320369516@gmail.com/mbox/",
+      "hash": "0d82b88fa7fbb3ceaa154d377dec221da60d5433",
+      "commitRef": "38541e1876059ae879107224d2e9e86d11bb7504",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Alex Guo",
+      "date": "2026-12-23T06:57:29",
+      "summary": "修改 drivers/net/ethernet/intel/i40e/i40e_ethtool.c 的 i40e_speed_lut 结构，将 SPEED_5000 表项中误用的 I40E_LBIT(2500baseT) 替换为 I40E_LBIT(5000baseT)，从而修正 i40e_speed_to_link_speed() 的链路能力判断。关闭自动协商并强制设置 5000 Mb/s 时，支持 5GBase-T 的端口不再被误判为 I40E_LINK_SPEED_UNKNOWN 并返回 -EOPNOTSUPP，仅支持 2.5GBase-T 的端口也不会被错误放行。改动为 1 行替换，已通过 x86_64 allmodconfig 编译测试，未在真实硬件上运行时验证。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
       "summarySource": "ai"
     },
     {
@@ -2238,7 +2266,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Zhefu Peng",
       "date": "2026-12-23T04:06:34",
       "summary": "新增 tools/testing/selftests/net/test_vxlan_snoop_move.sh 并接入 TEST_PROGS，覆盖学习型 VXLAN 中已知 MAC 迁移：验证旧 remote 的逐 CPU 路由缓存被丢弃、出接口随 global IPv6 迁移至 link-local，以及带 via 设备的动态、静态 FDB 条目仍能正确转发或接收报文，防止迁移后黑洞与接口错选。",
@@ -2263,7 +2291,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Zhefu Peng",
       "date": "2026-12-23T04:06:33",
       "summary": "drivers/net/vxlan/vxlan_core.c 的 vxlan_snoop() 在 MAC 所属 remote 迁移时改走 vxlan_snoop_should_move() 与 vxlan_snoop_move()：重置 dst_cache、remote_ifindex 并清除 offloaded 状态，switchdev 拒绝新 remote 时回滚旧项，且不覆盖 nexthop 或永久静态条目，避免沿旧下一跳发包造成黑洞及 link-local 迁移反复触发。",
@@ -2901,11 +2929,14 @@
       "state": "new",
       "submitter": "Eren Chou",
       "date": "2026-12-23T00:11:40",
-      "summary": "syzbot/KCSAN reported a data-race between __dev_open() and is_eth_port_of_netdev_filter(): BUG: KCSAN: data-race in __dev_open / is_eth_port_of_netdev_filter read-write to 0xffff8881178020b0 of 4 bytes by task 3644 on cpu 0: __dev_open+0x354/0x550 __dev_change_flags+0x1c8/0x490 rtnl_configure_link+0x171/0x2a0 rtnl_newlink_create+0x219/0x4a0 rtnl_newlink+0x1255/0x1510 ... read to 0xffff8881178020b0…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "net/core/dev.c 的 __dev_change_flags() 与 netif_set_up() 写 dev->flags 改为 WRITE_ONCE()，netdevice.h 的 netif_is_bond_master()、netif_is_bond_slave() 读 IFF_MASTER/IFF_SLAVE 改为 READ_ONCE()。KCSAN 报 RoCE GID 代码在仅持 rcu_read_lock() 的 workqueue 中读 dev->flags 与 __dev_open() 写入竞争（flags 由 0x1002 变为 0x1103）；写者仍靠 RTNL 或 dev->lock 保护，改动仅覆盖 net/core 写者。",
+      "tags": [
+        "Linux内核网络",
+        "驱动"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15120775,
@@ -3510,14 +3541,15 @@
       "state": "rfc",
       "submitter": "Dave Seddon",
       "date": "2026-12-22T20:01:44",
-      "summary": "Add an attribute carrying the network namespace cookie of the reported socket, and emit it from the full, timewait and request socket fill paths when the dump state asks for it. Nothing sets all_netns yet, so no reply changes. The value comes from the dump state rather than from the socket: a later patch reports sockets from namespaces the dump holds no reference on, and reads the cookie while the…",
+      "summary": "include/uapi/linux/inet_diag.h 新增 INET_DIAG_NETNS_COOKIE 属性（u64），struct inet_diag_dump_data 增加 all_netns 与 cur_cookie 字段，新增 inet_diag_put_netns_cookie()；net/ipv4/inet_diag.c 完整套接字填充路径与 tcp_diag.c 的 timewait、request 填充路径按 dump 状态输出被报告套接字所属网络命名空间 cookie。当前尚无代码置 all_netns，回复内容不变，cookie 取自 dump 状态而非套接字本身。",
       "tags": [
+        "TCP/IP",
         "Socket",
-        "容器网络"
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15120297,
@@ -5300,30 +5332,6 @@
       ],
       "relevance": "high",
       "readingTime": 4,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15121621,
-      "title": "[net,v2] i40e: use 5000baseT in the 5G entry of i40e_speed_lut",
-      "url": "https://lore.kernel.org/r/179800904977.3077066.6525293371320369516@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179800904977.3077066.6525293371320369516@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179800904977.3077066.6525293371320369516@gmail.com/mbox/",
-      "hash": "0d82b88fa7fbb3ceaa154d377dec221da60d5433",
-      "commitRef": "38541e1876059ae879107224d2e9e86d11bb7504",
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "accepted",
-      "submitter": "Alex Guo",
-      "date": "2026-12-23T06:57:29",
-      "summary": "修改 drivers/net/ethernet/intel/i40e/i40e_ethtool.c 的 i40e_speed_lut 结构，将 SPEED_5000 表项中误用的 I40E_LBIT(2500baseT) 替换为 I40E_LBIT(5000baseT)，从而修正 i40e_speed_to_link_speed() 的链路能力判断。关闭自动协商并强制设置 5000 Mb/s 时，支持 5GBase-T 的端口不再被误判为 I40E_LINK_SPEED_UNKNOWN 并返回 -EOPNOTSUPP，仅支持 2.5GBase-T 的端口也不会被错误放行。改动为 1 行替换，已通过 x86_64 allmodconfig 编译测试，未在真实硬件上运行时验证。",
-      "tags": [
-        "驱动",
-        "包处理"
-      ],
-      "relevance": "high",
-      "readingTime": 2,
       "summarySource": "ai"
     },
     {

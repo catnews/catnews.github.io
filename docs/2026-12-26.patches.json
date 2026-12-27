@@ -1,12 +1,12 @@
 {
   "date": "2026-12-26",
-  "fetchedAt": "2026-12-27T09:10:58+0800",
+  "fetchedAt": "2026-12-27T18:56:59+0800",
   "totals": {
     "inReview": 64,
-    "merged": 46,
+    "merged": 45,
     "rfc": 2,
-    "aiSummaries": 90,
-    "excerpts": 20
+    "aiSummaries": 94,
+    "excerpts": 15
   },
   "inReview": [
     {
@@ -269,14 +269,15 @@
       "state": "new",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-26T13:21:22",
-      "summary": "The verifier has no name for data_end - data. A jump that compares a pointer with data_end only gives a range to the pointers with the same id: the number of bytes that are there for the largest offset. The relation between the offset and the end is lost: __u16 len = ...; if (p + len > data_end) return; read(p, len);\t\t\trefused: \"invalid access to packet\" n = data_end - p;\t\t\ta number without bounds…",
+      "summary": "在 bpf_verifier.h 中新增 BPF_XREG_PKT_LEN 伪寄存器和 MAX_PKT_PTR_OFF，将 data_end-data 纳入验证器的变量方程，使包指针跳转能够保留长度关系；clear_all_pkt_pointers() 在包搬移时同步清除长度状态。这样可验证变长包读取，限制最大长度为 MAX_PKT_LEN，并缓解推测执行越过边界造成的侧信道风险。",
       "tags": [
         "eBPF",
-        "包处理"
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15127328,
@@ -365,13 +366,14 @@
       "state": "new",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-26T13:21:18",
-      "summary": "A jump that compares two numbers makes an equation for their difference only if one of them is \"constant - number\". So the first of these programs is refused, and the second is not: if (len > 64 || off > len) return;\tif (len > 64 - off) return; read(buf + off, len - off);\t\tread(buf + off, len); Drop this condition, and do the same for the offsets of two pointers into one object. An equation costs…",
+      "summary": "内核BPF验证器在struct bpf_loop新增def_regs、sub_regs，记录循环写入寄存器及“r1-=r2”操作数，并在equation.c通过reg_has_copy()识别寄存器派生关系。仅在跳转确需关系且常量、循环边界可证明时建立两数差值方程，避免无条件拆分分支；单值数和指针不建方程，防止循环路径膨胀。相关规则使bcc的tcppktlat由244条指令降至106条，减少验证时间与内存开销。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15127324,
@@ -435,13 +437,15 @@
       "state": "new",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-26T13:21:15",
-      "summary": "If the equations know that r7 is 1 to 8 above r6, no run gets into the branch of either of these jumps: if (r7 <= r6) ... if (r6 >= r7) ... The verifier skips the first branch and follows the second one, so a program with a bad access there is refused. refine_diff() compares the difference of the two registers with a constant 0. For \">\" and \">=\" scalars_refine_cond_op() swaps its operands, so it l…",
+      "summary": "修改 kernel/bpf/equation.c 的 refine_diff()：对“>”“>=”条件交换操作数后，同时检查 zero 的32/64位范围是否为空（cnum32_is_empty、cnum64_is_empty），再执行标量区间求交；任一为空即标记 equations.infeasible。该修正避免验证器把恒不进入的分支误判为可达，正确拒绝其中的非法内存访问，并为 p > data_end 等边界检查提供可靠剪枝。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15127321,
@@ -603,11 +607,14 @@
       "state": "new",
       "submitter": "Carlo Szelinsky",
       "date": "2026-12-26T12:24:39",
-      "summary": "All other PI ops that talk to the controller check fw_state first. pd692x0_pi_get_pw_limit() does not, so reading the PI regulator's current limit in sysfs during a firmware update sends a command to the controller and can break the update. Add the same check. It still races with the start of an update. The commit \"net: pse-pd: pd692x0: set the firmware state under the PSE lock\" fixes that. Found…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 drivers/net/pse-pd/pd692x0.c 的 pd692x0_pi_get_pw_limit() 中新增 pd692x0_fw_unavailable(priv) 前置检查；固件不可用时立即返回错误，不再构造并发送 GET_PORT_PARAM 消息，避免 sysfs 读取 PI 稳压器限值时干扰固件更新。该检查仍存在与更新启动的竞态，需由后续在 PSE 锁下设置固件状态的修改解决；问题由代码检查发现，未在硬件上复现。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15127186,
@@ -935,13 +942,14 @@
       "state": "new",
       "submitter": "Zhenzhong Wu",
       "date": "2026-12-26T06:38:47",
-      "summary": "Include expected_attach_type in both plain and JSON output. Omit the field when the attach type is unspecified or the field holds a struct_ops member index. Signed-off-by: Zhenzhong Wu <jt26wzz@gmail.com> ---",
+      "summary": "在 tools/bpf/bpftool/prog.c 中新增 show_expected_attach_type()，从 struct bpf_prog_info.expected_attach_type 读取预期挂载类型，接入 print_prog_json() 的普通文本与 JSON 输出；未指定类型（cgroup_skb 除外）及 struct_ops 实际存储成员索引时省略字段，提升 BPF 程序附加信息的可观测性，不影响执行路径和性能。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15126833,
@@ -1101,7 +1109,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Danish Khateeb",
       "date": "2026-12-26T03:26:03",
       "summary": "UDP GSO 分片路径调整 udphdr::len 与校验和覆盖范围：仅 GSO_PARTIAL 保留单段长度，其余 GSO sk_buff 改用 skb->len 计算完整长度，并按完整 skb 更新 UDP 校验和。mpnic_tx_lso() 同步改用 payload_len 和 csum_replace_by_diff()，避免硬件 LSO 依赖旧长度。该修复可避免 VXLAN 等隧道中的 QUIC/UDP 分段因错误校验和被丢弃，并覆盖嵌套隧道、超过 64K 及 frag_list 二次软件分段场景，提升正确性。",
@@ -1788,30 +1796,6 @@
       ],
       "relevance": "high",
       "readingTime": 4,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15121621,
-      "title": "[net,v2] i40e: use 5000baseT in the 5G entry of i40e_speed_lut",
-      "url": "https://lore.kernel.org/r/179800904977.3077066.6525293371320369516@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179800904977.3077066.6525293371320369516@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179800904977.3077066.6525293371320369516@gmail.com/mbox/",
-      "hash": "0d82b88fa7fbb3ceaa154d377dec221da60d5433",
-      "commitRef": "38541e1876059ae879107224d2e9e86d11bb7504",
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "accepted",
-      "submitter": "Alex Guo",
-      "date": "2026-12-23T06:57:29",
-      "summary": "修改 drivers/net/ethernet/intel/i40e/i40e_ethtool.c 的 i40e_speed_lut 结构，将 SPEED_5000 表项中误用的 I40E_LBIT(2500baseT) 替换为 I40E_LBIT(5000baseT)，从而修正 i40e_speed_to_link_speed() 的链路能力判断。关闭自动协商并强制设置 5000 Mb/s 时，支持 5GBase-T 的端口不再被误判为 I40E_LINK_SPEED_UNKNOWN 并返回 -EOPNOTSUPP，仅支持 2.5GBase-T 的端口也不会被错误放行。改动为 1 行替换，已通过 x86_64 allmodconfig 编译测试，未在真实硬件上运行时验证。",
-      "tags": [
-        "驱动",
-        "包处理"
-      ],
-      "relevance": "high",
-      "readingTime": 2,
       "summarySource": "ai"
     },
     {

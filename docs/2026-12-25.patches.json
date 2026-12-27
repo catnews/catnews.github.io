@@ -1,12 +1,12 @@
 {
   "date": "2026-12-25",
-  "fetchedAt": "2026-12-27T09:10:58+0800",
+  "fetchedAt": "2026-12-27T18:56:59+0800",
   "totals": {
     "inReview": 93,
-    "merged": 55,
+    "merged": 54,
     "rfc": 19,
-    "aiSummaries": 134,
-    "excerpts": 14
+    "aiSummaries": 135,
+    "excerpts": 12
   },
   "inReview": [
     {
@@ -95,14 +95,15 @@
       "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:47",
-      "summary": "Three bounds are missing for such loops: one for a pointer that gets a step behind the packet, one that comes from the jump itself, and a trip count. And the states of a loop with a branch on the data do not meet. Today this loop is refused after 717113 insns: bpf_for(i, 0, 8000) { if (p + 8 > data_end) break; sum += *(u64 *)p; p += 8; } clang keeps p + 8 in the register: r9 = data + 8 loop: if r9…",
+      "summary": "eBPF验证器为数据包指针循环补齐边界：新增MAX_PACKET_OFF阈值，并利用“指针不高于data_end时偏移至多MAX_PKT_LEN”的约束，限制回退指针、跳转派生指针及循环次数；bpf_hash_live_types增加pkt_bytes参数，equation.c同步收紧指针范围。原先717113条指令后被拒绝的循环现仅需321条指令，避免状态持续扩张和程序误拒；LoongArch不比较该偏移，故不设置第二阈值。",
       "tags": [
         "eBPF",
-        "包处理"
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15126143,
@@ -1700,11 +1701,15 @@
       "state": "rfc",
       "submitter": "Kyle Switch",
       "date": "2026-12-25T02:47:15",
-      "summary": "The Motorcomm YT9224 is a member of the YT922x Ethernet switch family, and its devicetree binding is structurally identical to the existing YT921x binding: both describe a DSA switch with internal PHYs on an internal MDIO bus, an optional external MDIO bus, and ethernet-ports with the same required properties. Add \"motorcomm,yt9224\" to the compatible enum in motorcomm,yt921x.yaml. - Extend the com…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "修改 Documentation/devicetree/bindings/net/dsa/motorcomm,yt921x.yaml 的 DSA 交换机 schema：在 motorcomm,yt921x compatible 枚举中新增 motorcomm,yt9224，扩展描述以覆盖 YT921x/YT922x，并加入 YT9224 设备树示例，明确 4 个内部 2.5GbE PHY（Port 4-7）及 2 个 SerDes 端口（Port 0、8）。该改动为 YT9224 驱动绑定和端口布局提供匹配信息，主要影响设备树兼容性；补丁正文未提供运行时函数、测试或性能数据。",
+      "tags": [
+        "驱动",
+        "网桥",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15125404,
@@ -2512,30 +2517,6 @@
       ],
       "relevance": "high",
       "readingTime": 4,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15121621,
-      "title": "[net,v2] i40e: use 5000baseT in the 5G entry of i40e_speed_lut",
-      "url": "https://lore.kernel.org/r/179800904977.3077066.6525293371320369516@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179800904977.3077066.6525293371320369516@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179800904977.3077066.6525293371320369516@gmail.com/mbox/",
-      "hash": "0d82b88fa7fbb3ceaa154d377dec221da60d5433",
-      "commitRef": "38541e1876059ae879107224d2e9e86d11bb7504",
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "accepted",
-      "submitter": "Alex Guo",
-      "date": "2026-12-23T06:57:29",
-      "summary": "修改 drivers/net/ethernet/intel/i40e/i40e_ethtool.c 的 i40e_speed_lut 结构，将 SPEED_5000 表项中误用的 I40E_LBIT(2500baseT) 替换为 I40E_LBIT(5000baseT)，从而修正 i40e_speed_to_link_speed() 的链路能力判断。关闭自动协商并强制设置 5000 Mb/s 时，支持 5GBase-T 的端口不再被误判为 I40E_LINK_SPEED_UNKNOWN 并返回 -EOPNOTSUPP，仅支持 2.5GBase-T 的端口也不会被错误放行。改动为 1 行替换，已通过 x86_64 allmodconfig 编译测试，未在真实硬件上运行时验证。",
-      "tags": [
-        "驱动",
-        "包处理"
-      ],
-      "relevance": "high",
-      "readingTime": 2,
       "summarySource": "ai"
     },
     {

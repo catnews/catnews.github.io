@@ -1,12 +1,12 @@
 {
   "date": "2026-12-24",
-  "fetchedAt": "2026-12-27T09:10:58+0800",
+  "fetchedAt": "2026-12-27T18:56:59+0800",
   "totals": {
     "inReview": 105,
-    "merged": 90,
+    "merged": 89,
     "rfc": 2,
-    "aiSummaries": 171,
-    "excerpts": 24
+    "aiSummaries": 177,
+    "excerpts": 17
   },
   "inReview": [
     {
@@ -1096,7 +1096,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Zhiqi Zhang",
       "date": "2026-12-24T07:29:11",
       "summary": "新增 selftests/net/cbs_notifier.c 回归测试：在两个 TAP 设备的 prio 根 qdisc 下创建软件 CBS 实例，切换链路通告速率并触发 NETDEV_UP/NETDEV_CHANGE，校验各 CBS 实例的整形速率是否随链路变化刷新；再以重新配置 CBS 参数作为对照，并通过另一 TAP 上的无关实例验证通知遍历只更新目标设备的缓存端口速率，覆盖此前仅刷新最新 CBS 实例的缺陷。正文未给出具体吞吐量数值。",
@@ -1121,7 +1121,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Zhiqi Zhang",
       "date": "2026-12-24T07:29:11",
       "summary": "net/sched/sch_cbs.c 移除 cbs_list_lock，改由 RTNL 保护 cbs_list；cbs_dev_notifier() 遍历同一 net_device 的全部 CBS 实例并更新端口速率。新增 cbs_get_port_rate() 复用一次链路速率查询，cbs_set_port_rate() 写入 atomic64 port_rate，避免设备 UP 或链路变化后旧实例仍按旧速率计算信用和发送时间。",
@@ -1241,13 +1241,15 @@
       "state": "new",
       "submitter": "Minxi Hou",
       "date": "2026-12-24T06:52:46",
-      "summary": "Add a set-dp command and tests for failed feature sets. The non-recirc test checks that a rejected set from zero leaves features clear and that an outdated OVS_DP_CMD_NEW drops them. The recirc test checks rejected updates from zero and with an existing recirc bit, and skips on -EOPNOTSUPP. Enable CONFIG_NET_CLS_ACT, CONFIG_NET_SCHED, and CONFIG_NET_TC_SKB_EXT in the selftest config fragment so ke…",
+      "summary": "selftests/net/openvswitch 新增 set-dp 命令及 dp_features、recirc 场景，验证 ovs_add_dp() 失败或 OVS_DP_CMD_NEW 过期时不残留 datapath feature 与 recirc 位；完善 add-dp、删除注册及沙箱清理的错误传播，避免失败后误注册或掩盖跳过，并启用 CONFIG_NET_CLS_ACT、CONFIG_NET_SCHED、CONFIG_NET_TC_SKB_EXT。",
       "tags": [
-        "包处理"
+        "网桥",
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15123852,
@@ -1725,15 +1727,15 @@
       "state": "changes-requested",
       "submitter": "Juan Agustin Niccolini",
       "date": "2026-12-23T21:22:09",
-      "summary": "A packet can carry a route of the other IP family, because code that sets the packet's type does not drop the route it already has. 14 subsystems are affected by this bug: IPv4/IPv6, UDP, VRF, tc, BPF/XDP, HSR/PRP, MACsec, batman-adv, rmnet, netfilter, Open vSwitch, bridge, IPsec, and ovpn. I found 43 type confusions causing 41 KASAN reports, a KMSAN report and a kernel BUG [1]. An unprivileged us…",
+      "summary": "include/net/dst_metadata.h 新增内联函数 skb_dst_drop_wrong_family()，由 skb->protocol 推导 AF_INET/AF_INET6 并与 dst->ops->family 比对，不一致时调用 skb_dst_drop() 丢弃路由，并跳过 DST_METADATA 与 DST_FAKE_RTABLE（bridge 故意给 IPv6 造的伪 IPv4 路由）。在 __netif_receive_skb_core() 及类型变更路径统一调用。修复 43 处类型混淆、41 份 KASAN、1 份 KMSAN 报告与 1 次 kernel BUG，36 处可由非特权用户经 user namespace 触发；QEMU 单步测得平均多 4 条指令、最坏 17 条。",
       "tags": [
-        "eBPF",
-        "XDP",
-        "TCP/IP"
+        "Linux内核网络",
+        "路由",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15123190,
@@ -1750,14 +1752,14 @@
       "state": "new",
       "submitter": "Yehoshua P Wallach",
       "date": "2026-12-23T21:06:52",
-      "summary": "fail_function is a kprobe with a post_handler, so it is an IPMODIFY ftrace_ops even when it injects nothing. With a fexit program on the same function the trampoline has to reach regs->ip itself (BPF_TRAMP_F_ORIG_STACK). Test the two addresses it can find there, neither of which has an ENDBR: - resume: nothing is injected, so the function continues right after its __fentry__ call; - redirect: an e…",
+      "summary": "新增 selftests/bpf/prog_tests/fexit_fail_function.c：通过 debugfs /sys/kernel/debug/fail_function/inject 给 nanosleep 挂带 post_handler 的 kprobe（属 IPMODIFY ftrace_ops），验证同一函数上存在 fexit 程序时 trampoline 需自行取 regs->ip（BPF_TRAMP_F_ORIG_STACK），在 IBT 内核上不触发 #CP，覆盖 resume 与 redirect（just_return_func）两个返回地址。错误经 fail-nth 只影响当前任务，返回值用系统调用送回用户态；trampoline 锁忙时以 EAGAIN 重试最多 100 次，测试串行且限定 x86。",
       "tags": [
         "eBPF",
-        "TCP/IP"
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15123189,
@@ -1799,13 +1801,15 @@
       "state": "new",
       "submitter": "Hamza Mahfooz",
       "date": "2026-12-23T19:32:28",
-      "summary": "When the host takes a VF away and gives it back, as it does for live migration and, on Azure, hibernation, the VF registers in init_net. If its netvsc device is in the netns of a container, netvsc_register_vf() moves the VF there with dev_change_net_namespace(), from within the VF's own NETDEV_REGISTER notifier. That notifier runs with the VF's instance lock held, and the move takes the lock again…",
+      "summary": "drivers/net/hyperv/netvsc_drv.c 去掉 netvsc_register_vf() 中用 dev_change_net_namespace() 把 VF 迁到 netvsc 设备所在 netns 的逻辑：该调用发生在 VF 自身 NETDEV_REGISTER notifier 内、已持有 VF 实例锁，ops-locked 的 mlx5/mana VF 会二次取锁并与 RTNL 死锁（kworker 阻塞超 10 秒，网络无法配置直至重启）。改为 VF 先 join 注册时的 netns，迁移交给 vfns_work 执行，并避免重置 vf_add 状态以免 host 未重发关联时卡在等待。",
       "tags": [
+        "虚拟化",
+        "驱动",
         "容器网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15123112,
@@ -1822,15 +1826,15 @@
       "state": "new",
       "submitter": "Weiming Shi",
       "date": "2026-12-23T19:19:05",
-      "summary": "skb_mpls_push(), skb_mpls_pop() and mpls_forward() move skb->network_header across MPLS label changes without updating a transport_header that sat at or before the affected network header. Commit 35d2d6e5ac0d (\"net: reject a negative TCP header offset in qdisc_pkt_len_segs_init()\") stopped the negative-offset TCP read there, but stale transport offsets still fall behind network_header or skb->data…",
+      "summary": "net/core/skbuff.c 的 skb_mpls_push()、skb_mpls_pop() 与 mpls_forward() 在改动 skb->network_header 后，把位于受影响 network_header 之前的外层 transport_header 对齐到新位置并保留有效的后续 L4 偏移，skb_mpls_pop() 还刷新 mac_len；同时在 pop 与 forward 中拒绝 encapsulation 且 GSO 的 skb（隧道与 MPLS GSO 不支持），但放行非 GSO 的封装 MPLS 包。避免陈旧 transport 偏移落后于 network_header/skb->data，使 qdisc_pkt_len_segs_init()、skb_gso_network_seglen() 中无符号头长计算下溢。",
       "tags": [
-        "TCP/IP",
+        "路由",
         "包处理",
-        "性能"
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15123106,
@@ -1897,13 +1901,14 @@
       "state": "new",
       "submitter": "Weidong Wang",
       "date": "2026-12-23T18:15:42",
-      "summary": "From: Weidong Wang <weidongw@illinois.edu> When skb_put_padto() fails it has already freed the skb, but emac_dev_xmit() jumps to fail_tx and returns NETDEV_TX_BUSY, so the core requeues the freed skb: a use-after-free and later a double free. Count the drop and return NETDEV_TX_OK instead. Found by a static analysis tool. Fixes: 3ef0fdb2342c (\"net: davinci_emac: switch to new cpdma layer\") Signed-…",
+      "summary": "drivers/net/ethernet/ti/davinci_emac.c 的 emac_dev_xmit() 在 skb_put_padto() 失败时不再 goto fail_tx 返回 NETDEV_TX_BUSY：skb_put_padto() 已释放 skb，核心重排队该 skb 会造成 use-after-free 及后续 double free。改为递增 ndev->stats.tx_dropped 并返回 NETDEV_TX_OK，避免核心再次投递已释放的 skb。补丁在 x86_64 allmodconfig W=1 下编译 drivers/net/ethernet/ti/davinci_emac.o 无新增警告，checkpatch.pl --strict 无错误或警告。",
       "tags": [
+        "驱动",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15123088,
@@ -2018,11 +2023,15 @@
       "state": "new",
       "submitter": "Chen-Yu Tsai",
       "date": "2026-12-23T17:08:34",
-      "summary": "Per the Synopsys DWMAC manuals (STM32F4 RM0090, Arria 10 TRM) and the Allwinner H616 User Manual (v1.0, EMAC_TX_DMA_STA bits 2:0), a TX FIFO underflow transitions the TX DMA engine into the SUSPEND state. After clearing the underflow status bit, DMA remains suspended until software issues a transmit poll demand (DMA_XMT_POLL_DEMAND / EMAC_TX_DMA_START). When a DMA interrupt handler reports tx_hard…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "drivers/net/ethernet/stmicro/stmmac/stmmac_main.c 的 stmmac_bump_dma_threshold() 在清除 TX FIFO underflow 状态后，新增 stmmac_tx_queue.tx_resume 原子标记，并在 stmmac_tx_clean() 中调用 stmmac_enable_dma_transmission() 发出 DMA_XMT_POLL_DEMAND，使因 underflow 进入 SUSPEND 的 TX DMA 引擎恢复；阈值已超 256 的早退路径改走 resume 分支。增强描述符核（enh_desc_get_tx_status()）改为标记 tx_resume 并调度 TX NAPI，在硬中断之外完成 FIFO flush 与 poll demand，避免已排队 TX 描述符停滞。",
+      "tags": [
+        "驱动",
+        "性能",
+        "包处理"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15122994,
@@ -2802,30 +2811,6 @@
       ],
       "relevance": "high",
       "readingTime": 4,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15121621,
-      "title": "[net,v2] i40e: use 5000baseT in the 5G entry of i40e_speed_lut",
-      "url": "https://lore.kernel.org/r/179800904977.3077066.6525293371320369516@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179800904977.3077066.6525293371320369516@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179800904977.3077066.6525293371320369516@gmail.com/mbox/",
-      "hash": "0d82b88fa7fbb3ceaa154d377dec221da60d5433",
-      "commitRef": "38541e1876059ae879107224d2e9e86d11bb7504",
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "accepted",
-      "submitter": "Alex Guo",
-      "date": "2026-12-23T06:57:29",
-      "summary": "修改 drivers/net/ethernet/intel/i40e/i40e_ethtool.c 的 i40e_speed_lut 结构，将 SPEED_5000 表项中误用的 I40E_LBIT(2500baseT) 替换为 I40E_LBIT(5000baseT)，从而修正 i40e_speed_to_link_speed() 的链路能力判断。关闭自动协商并强制设置 5000 Mb/s 时，支持 5GBase-T 的端口不再被误判为 I40E_LINK_SPEED_UNKNOWN 并返回 -EOPNOTSUPP，仅支持 2.5GBase-T 的端口也不会被错误放行。改动为 1 行替换，已通过 x86_64 allmodconfig 编译测试，未在真实硬件上运行时验证。",
-      "tags": [
-        "驱动",
-        "包处理"
-      ],
-      "relevance": "high",
-      "readingTime": 2,
       "summarySource": "ai"
     },
     {
