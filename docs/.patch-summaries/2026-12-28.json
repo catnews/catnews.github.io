@@ -265,5 +265,182 @@
     "r": "high",
     "m": 2,
     "d": "2026-12-28"
+  },
+  "15128827": {
+    "s": "nci_uart_write_work() 现在校验 tty->ops->write() 的返回值：若为负错误或大于 skb->len，则调用 kfree_skb() 丢弃并释放当前 skb，不再执行 skb_pull() 或将其保留在 nu->tx_skb 队列中。该处理避免负值转换为无符号长度后使发送失败的 skb 被反复重排队，并防止越界拉取数据，提升 NCI-UART 发送路径的健壮性。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-28"
+  },
+  "15128798": {
+    "s": "在 tools/testing/selftests/net/forwarding/bridge_vlan_unaware.sh 中新增 port_fdb_flush 用例并加入 ALL_TESTS：先学习源 MAC 02:00:00:00:13:37，再以 bridge link set dev swp1 flood off 关闭未知单播泛洪，随后分别用 netlink（ip link set dev swp1 type bridge_slave flush）与 sysfs（brport/flush）清除端口 FDB，验证单播帧在清除前可达 h1、清除后不再到达，DSA 包装脚本也随之覆盖。arm64 QEMU 的 veth 上 11 项检查全部通过，尚未在物理 DSA 交换机上验证。",
+    "t": [
+      "网桥",
+      "包处理"
+    ],
+    "r": "medium",
+    "m": 2,
+    "d": "2026-12-28"
+  },
+  "15128797": {
+    "s": "net/dsa/user.c 的 dsa_user_port_attr_set() 新增 SWITCHDEV_ATTR_ID_PORT_FDB_FLUSH 分支：当 dsa_port_offloads_bridge_port() 成立且驱动提供 ops->port_fast_age 时，直接调用 dp->ds->ops->port_fast_age(dp->ds, dp->index) 老化 ASIC 中的硬件 FDB；因桥自身已清理软件表项，故不走 dsa_port_fast_age() 以免二次通知桥。无该回调的驱动继续走软件回退，硬件失败因回调返回 void 无法上报。NETGEAR GS316EP/GS750E 六次试验由每次保留旧表项变为每次清除。",
+    "t": [
+      "网桥",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15128796": {
+    "s": "include/net/switchdev.h 的 switchdev_attr_id 枚举新增 SWITCHDEV_ATTR_ID_PORT_FDB_FLUSH，net/bridge/br_fdb.c 新增 br_fdb_flush_port()：构造 switchdev_attr 后调用 switchdev_port_attr_set() 通知驱动，再用 br_port_to_dst() 执行 br_fdb_cleanup_by_dst() 清理软件 FDB；-EOPNOTSUPP 视为成功，其它 switchdev 错误向上传播，同时软件表项始终被清理。br_fdb_cleanup_by_dst() 保持不触发通知，避免交换机侧 flush 形成回环；批量删除与既有清理过滤器未改动。veth 与 dsa_loop 下两条路径均可用，注入 -EIO 时仍清除软件表项并上报错误。",
+    "t": [
+      "网桥",
+      "路由"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15128736": {
+    "s": "net/unix/unix_bpf.c 修正 sockmap 阻塞接收路径：unix_sk_has_data() 不再把 psock->ingress_skb 计入可读数据（改用 skb_queue_empty_lockless 检查 sk_receive_queue，与 tcp_bpf、vsock_bpf 一致），新增 unix_rx_done() 判定 sk_err、RCV_SHUTDOWN、SOCK_DEAD 及非 TCP_ESTABLISHED 状态；unix_msg_wait_data() 由单次 sleep 改为循环等待，直到可读、接收结束、信号到达或剩余 timeo 耗尽，timeo 为 0 时返回 -EAGAIN，使对端关闭返回 0、信号返回 -EINTR/-ERESTARTSYS，修复阻塞 recv() 误报 -EAGAIN，修复提交 9825d866ce0d。",
+    "t": [
+      "eBPF",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15128713": {
+    "s": "DSA 层改为在所有端口按 MDB cookie 统计成员关系：每个用户端口用 rhashtable 按 cookie 保存已接受的 membership，带已存在 cookie 的 add 视为替换不重复计数，del 命中缺失 cookie 返回 -EOPNOTSUPP 且不误删其他组的表项，保证每个 membership 在各端口（含 conduit 的组播地址）只持有一个引用。新增 dsa_tree_notify_robust()，当某台交换机拒绝 add 时回滚此前交换机已接受的添加；删除必须送达所有交换机，即使驱动报错也释放引用。",
+    "t": [
+      "网桥",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15128712": {
+    "s": "include/net/switchdev.h 的 struct switchdev_obj_port_mdb 新增 u64 cookie 字段，标识该对象代表的端口组或 host join 成员，跨桥唯一、替换时保留；switchdev_obj_eq() 比较 cookie，使延迟队列中的 add 只隐藏自身而不影响同 MAC/VID 的其他组，完成回调时同样比较以免结果投递给已替换的端口组。net/bridge/br_mdb.c 中 __br_mdb_del() 的 host leave 分支改为 br_multicast_host_leave(mp, true) 并去掉重复的 br_mdb_notify()；继承 host_joined 的 (S,G) 条目 cookie 保持 0，switchdev 侧跳过无 cookie 的 host 条目。",
+    "t": [
+      "网桥",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15128026": {
+    "s": "在 drivers/net/ethernet/mscc/ocelot.c 的 ocelot_port_vlan_filtering() 中，遍历 IS1 规则时新增 filter->id.tc_offload 条件，仅把由 tc/offload 下发的 VID replace 规则视为阻塞 VLAN 状态变更的依据，避免驱动自身为 PVID 端口维护的 VLAN reclassify/untagging 规则误触发 -EBUSY。由此允许带 PVID 的 VLAN-aware 端口在不存在实际 tc VLAN modify 规则时关闭 VLAN filtering 或加入桥接，修复端口状态与交换机配置不一致及操作失败问题。补丁正文未提供具体测试数据或 benchmark 数值。",
+    "t": [
+      "网桥",
+      "包处理",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15128005": {
+    "s": "drivers/net/virtio_net.c 将 MAC 配置逻辑拆分为 virtnet_send_mac_address() helper，并在 virtnet_restore() 恢复流程中、队列重新启用前重新下发用户 MAC 地址，覆盖支持 VIRTIO_NET_F_CTRL_MAC_ADDR 的控制队列路径及旧式直接设置路径。设备 suspend 会把 MAC 重置为默认值，导致 resume 后接口丢弃单播包、ARP 请求无响应；该修改恢复用户地址并修复 S3、s2idle、休眠及新旧 virtio 设备场景的通信正确性，selftest 通过。",
+    "t": [
+      "虚拟化"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15127921": {
+    "s": "在struct sctp_ulpq中新增pd_first_tsn、pd_sid、pd_ssn和pd_unordered，记录部分交付消息及首片TSN；sctp_report_fwdtsn()仅在FORWARD TSN确实跳过该消息时调用sctp_ulpq_abort_pd()，并调整sctp_ulpq_skip()与sctp_ulpq_tail_event()处理完整重组消息，避免重传FORWARD TSN误终止交付、丢失可靠消息及阻塞分片重组。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15127065": {
+    "s": "hinic3_close()新增释放hinic3_init_nicio_res()与hinic3_setup_num_qps()分配的CI表、SQ/RQ doorbell地址及每队列MSI-X entry数组，避免每次打开/关闭网卡时覆盖指针并泄漏资源。hinic3_free_db_addr()增加NULL、地址下溢及区域越界检查，防止错误清除doorbell位图中的越界位。测试中连续四次网络命名空间迁移后曾因MSI-X向量耗尽而无法打开网卡，修复后避免该失败并提升驱动生命周期管理的正确性。",
+    "t": [
+      "驱动",
+      "容器网络",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15126132": {
+    "s": "内核BPF验证器新增BPF_XREG_PKT_LEN，把data_end-data保存为无帧xreg，并将数据包指针偏移比较纳入边界方程；clear_all_pkt_pointers()在辅助函数移动数据包后清除长度状态。验证器可据此计算pkt_len、约束变长读取，防止越界访问。MAX_PKT_PTR_OFF处理LoongArch vmalloc与KFENCE地址接近末端的情形，且该能力要求CAP_PERFMON以抑制推测执行风险。",
+    "t": [
+      "eBPF",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15125429": {
+    "s": "airoha_ppe_set_xmit_frame_size() 改为按 airoha_ppe_is_enabled(eth,1) 映射 LAN/WAN 到 PPE0/PPE1，分别汇总 port->devs[] 中运行设备的 netdev->mtu，并更新各实例的 REG_PPE_MTU，避免 WAN/LAN MTU 串写及角色切换后寄存器残留；移除 VLAN_ETH_HLEN 累加。该驱动在 aarch64 GCC 15.3.0 -Werror 下编译通过，并在 AN7581 Gemtek XR1710G、Linux 6.18.68 上核验 GDM1/2/4 的两个 PPE 寄存器均初始化且隔离。",
+    "t": [
+      "驱动",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-28"
+  },
+  "15123445": {
+    "s": "drivers/net/virtio_net.c 的 __virtnet_get_hw_stats() 新增 hdr->vq_index 白名单校验，仅接受 0..2*curr_queue_pairs-1，以及已请求控制队列统计时的 max_queue_pairs*2；其他记录终止解析，阻止 virtnet_fill_stats() 用设备控制的索引和值越界写 ethtool 统计缓冲区。非特权来宾可借 ethtool -S 触发；在 2 对队列、568 字节分配场景中，越界写入可达约 3.0 MB。",
+    "t": [
+      "驱动",
+      "虚拟化"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15108672": {
+    "s": "在 drivers/net/phy/microchip_rds_ptp.c 中修正 mchp_rds_ptp_get_sig_rx() 对 sk_buff 的数据指针操作：执行 skb_push(skb, ETH_HLEN) 后立即 skb_pull_inline()，确保 ptp_classify_raw() 失败或 ptp_parse_header() 返回 NULL 时 skb->data 保持完整；并调整 mchp_rds_ptp_rxtstamp() 与 mchp_rds_ptp_match_rx_skb() 的调用流程，在解析失败时不再把无效 skb 交给 skb_defer_rx_timestamp()，避免 RX skb 泄漏和 ETH_HLEN 不平衡。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15129156": {
+    "s": "dpaa_eth.c 的 dpaa_release_channel() 新增 rx_pool_channel 非空判断，仅在通道成功分配后调用 qman_release_pool()，否则跳过释放，避免无 DPAA 硬件或探测失败时使用未初始化 portal，并在 qman_query_fq_np() 引发 NULL 指针内核崩溃。修复已在 arm64 virt 的 QEMU 环境测试。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-28"
+  },
+  "15129152": {
+    "s": "drivers/vhost/vhost.c 的 vhost_get_vq_desc_n() 新增校验：描述符同时设置 VRING_DESC_F_INDIRECT 和 VRING_DESC_F_NEXT 时返回 -EINVAL，不再调用 get_indirect() 遍历。该机制阻止客户机利用多级间接表将单次请求的描述符访问量放大至环大小乘以 65536，避免 vhost 工作线程长期阻塞。正文实测 TX 环为 32768 项时单请求耗时 16 至 23 秒，256 项时耗时 0.19 秒；修复后此类请求会被直接拒绝。",
+    "t": [
+      "虚拟化",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-28"
   }
 }

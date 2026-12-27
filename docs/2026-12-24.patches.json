@@ -1,12 +1,12 @@
 {
   "date": "2026-12-24",
-  "fetchedAt": "2026-12-28T01:47:18+0800",
+  "fetchedAt": "2026-12-28T05:53:25+0800",
   "totals": {
     "inReview": 105,
     "merged": 89,
     "rfc": 2,
-    "aiSummaries": 180,
-    "excerpts": 14
+    "aiSummaries": 182,
+    "excerpts": 12
   },
   "inReview": [
     {
@@ -1512,14 +1512,14 @@
       "state": "new",
       "submitter": "Anh Quynh",
       "date": "2026-12-24T01:42:00",
-      "summary": "hdr->vq_index of a device-stats reply record is not checked against the vqs the driver asked statistics for. vq_type() maps every even qid to an RX queue and every odd qid to a TX queue without any bound by curr_queue_pairs, and virtnet_fill_stats() then uses qid / 2 as the queue slot in the output buffer: offset += num_cq + num_rx * vi->curr_queue_pairs + num_tx * (qid / 2); ... ctx->data[offset…",
+      "summary": "drivers/net/virtio_net.c 的 __virtnet_get_hw_stats() 新增 hdr->vq_index 白名单校验，仅接受 0..2*curr_queue_pairs-1，以及已请求控制队列统计时的 max_queue_pairs*2；其他记录终止解析，阻止 virtnet_fill_stats() 用设备控制的索引和值越界写 ethtool 统计缓冲区。非特权来宾可借 ethtool -S 触发；在 2 对队列、568 字节分配场景中，越界写入可达约 3.0 MB。",
       "tags": [
         "驱动",
         "虚拟化"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15123446,
@@ -4678,13 +4678,15 @@
       "state": "accepted",
       "submitter": "Prabhakar Reddy",
       "date": "2026-12-18T16:47:44",
-      "summary": "In mchp_rds_ptp_rxtstamp(), skb_defer_rx_timestamp() may pass a packet that ptp_classify_raw() classified as PTP, but for which ptp_parse_header() returns NULL (for example, a valid short Ethernet frame whose PTP header is truncated, as ptp_classify_raw() only inspects the initial PTP header bytes without checking sizeof(struct ptp_header)). This triggers two coupled bugs on the RX error path: 1.…",
+      "summary": "在 drivers/net/phy/microchip_rds_ptp.c 中修正 mchp_rds_ptp_get_sig_rx() 对 sk_buff 的数据指针操作：执行 skb_push(skb, ETH_HLEN) 后立即 skb_pull_inline()，确保 ptp_classify_raw() 失败或 ptp_parse_header() 返回 NULL 时 skb->data 保持完整；并调整 mchp_rds_ptp_rxtstamp() 与 mchp_rds_ptp_match_rx_skb() 的调用流程，在解析失败时不再把无效 skb 交给 skb_defer_rx_timestamp()，避免 RX skb 泄漏和 ETH_HLEN 不平衡。",
       "tags": [
-        "包处理"
+        "Linux内核网络",
+        "驱动",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15108648,

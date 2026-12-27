@@ -1,12 +1,12 @@
 {
   "date": "2026-12-25",
-  "fetchedAt": "2026-12-27T18:56:59+0800",
+  "fetchedAt": "2026-12-28T05:53:25+0800",
   "totals": {
     "inReview": 93,
     "merged": 54,
     "rfc": 19,
-    "aiSummaries": 135,
-    "excerpts": 12
+    "aiSummaries": 137,
+    "excerpts": 10
   },
   "inReview": [
     {
@@ -145,14 +145,15 @@
       "state": "superseded",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-25T13:09:45",
-      "summary": "The verifier has no name for data_end - data. A jump that compares a pointer with data_end only gives a range to the pointers with the same id: the number of bytes that are there for the largest offset. The relation between the offset and the end is lost: __u16 len = ...; if (p + len > data_end) return; read(p, len);\t\t\trefused: \"invalid access to packet\" n = data_end - p;\t\t\ta number without bounds…",
+      "summary": "内核BPF验证器新增BPF_XREG_PKT_LEN，把data_end-data保存为无帧xreg，并将数据包指针偏移比较纳入边界方程；clear_all_pkt_pointers()在辅助函数移动数据包后清除长度状态。验证器可据此计算pkt_len、约束变长读取，防止越界访问。MAX_PKT_PTR_OFF处理LoongArch vmalloc与KFENCE地址接近末端的情形，且该能力要求CAP_PERFMON以抑制推测执行风险。",
       "tags": [
         "eBPF",
-        "包处理"
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15126131,
@@ -1630,11 +1631,15 @@
       "state": "changes-requested",
       "submitter": "Yanghan Ye",
       "date": "2026-12-25T02:57:17",
-      "summary": "airoha_ppe_set_xmit_frame_size() aggregates the maximum MTU across all running net_devices attached to a GDM port and writes the result only to the calling device's REG_PPE_MTU(ppe_id, index). When a single GDM port hosts both LAN and WAN net_devices and PPE1 is enabled, LAN devices use PPE0 while WAN devices use PPE1, so aggregating across all port->devs[] leaks a WAN interface's MTU into PPE0 (o…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "airoha_ppe_set_xmit_frame_size() 改为按 airoha_ppe_is_enabled(eth,1) 映射 LAN/WAN 到 PPE0/PPE1，分别汇总 port->devs[] 中运行设备的 netdev->mtu，并更新各实例的 REG_PPE_MTU，避免 WAN/LAN MTU 串写及角色切换后寄存器残留；移除 VLAN_ETH_HLEN 累加。该驱动在 aarch64 GCC 15.3.0 -Werror 下编译通过，并在 AN7581 Gemtek XR1710G、Linux 6.18.68 上核验 GDM1/2/4 的两个 PPE 寄存器均初始化且隔离。",
+      "tags": [
+        "驱动",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15125407,

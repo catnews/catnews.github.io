@@ -1,12 +1,12 @@
 {
   "date": "2026-12-27",
-  "fetchedAt": "2026-12-28T01:47:18+0800",
+  "fetchedAt": "2026-12-28T05:53:25+0800",
   "totals": {
     "inReview": 83,
     "merged": 30,
     "rfc": 3,
-    "aiSummaries": 76,
-    "excerpts": 37
+    "aiSummaries": 86,
+    "excerpts": 27
   },
   "inReview": [
     {
@@ -139,13 +139,15 @@
       "state": "new",
       "submitter": "Cong Nguyen",
       "date": "2026-12-27T13:44:18",
-      "summary": "In nci_uart_write_work(), the return value of tty->ops->write() is passed directly to skb_pull() without checking for negative error codes or out-of-range lengths. A negative return value is converted to a large unsigned int in skb_pull(), which leaves skb->len unchanged and causes the failed skb to be re-queued on nu->tx_skb. Drop and free the skb when tty->ops->write() returns a negative error o…",
+      "summary": "nci_uart_write_work() 现在校验 tty->ops->write() 的返回值：若为负错误或大于 skb->len，则调用 kfree_skb() 丢弃并释放当前 skb，不再执行 skb_pull() 或将其保留在 nu->tx_skb 队列中。该处理避免负值转换为无符号长度后使发送失败的 skb 被反复重排队，并防止越界拉取数据，提升 NCI-UART 发送路径的健壮性。",
       "tags": [
-        "包处理"
+        "驱动",
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15128828,
@@ -236,14 +238,14 @@
       "state": "rfc",
       "submitter": "YAMAUCHI Hiroya",
       "date": "2026-12-27T12:35:52",
-      "summary": "From: Hiroya YAMAUCHI <hiroya@hotmail.co.jp> Date: Fri, 25 Dec 2026 21:26:51 +0900 While testing RSTP on OpenWrt, the bridge FDB alone did not show whether the switch still forwarded traffic using a stale entry. Learn a source address, disable unknown unicast flooding towards the source and confirm that a unicast frame reaches it. Flush the port without changing its forwarding state. Another frame…",
+      "summary": "在 tools/testing/selftests/net/forwarding/bridge_vlan_unaware.sh 中新增 port_fdb_flush 用例并加入 ALL_TESTS：先学习源 MAC 02:00:00:00:13:37，再以 bridge link set dev swp1 flood off 关闭未知单播泛洪，随后分别用 netlink（ip link set dev swp1 type bridge_slave flush）与 sysfs（brport/flush）清除端口 FDB，验证单播帧在清除前可达 h1、清除后不再到达，DSA 包装脚本也随之覆盖。arm64 QEMU 的 veth 上 11 项检查全部通过，尚未在物理 DSA 交换机上验证。",
       "tags": [
-        "路由",
-        "网桥"
+        "网桥",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "medium",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15128797,
@@ -260,15 +262,14 @@
       "state": "rfc",
       "submitter": "YAMAUCHI Hiroya",
       "date": "2026-12-27T12:35:27",
-      "summary": "From: Hiroya YAMAUCHI <hiroya@hotmail.co.jp> Date: Fri, 25 Dec 2026 21:26:51 +0900 An RSTP topology change can require relearning on a port that stays in forwarding state. Flushing the bridge port from userspace can then leave the hardware forwarding to the old port. Handle the switchdev attribute on each DSA port offloading the requested bridge port. The switchdev traversal already walks the lowe…",
+      "summary": "net/dsa/user.c 的 dsa_user_port_attr_set() 新增 SWITCHDEV_ATTR_ID_PORT_FDB_FLUSH 分支：当 dsa_port_offloads_bridge_port() 成立且驱动提供 ops->port_fast_age 时，直接调用 dp->ds->ops->port_fast_age(dp->ds, dp->index) 老化 ASIC 中的硬件 FDB；因桥自身已清理软件表项，故不走 dsa_port_fast_age() 以免二次通知桥。无该回调的驱动继续走软件回退，硬件失败因回调返回 void 无法上报。NETGEAR GS316EP/GS750E 六次试验由每次保留旧表项变为每次清除。",
       "tags": [
-        "路由",
         "网桥",
         "驱动"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15128796,
@@ -285,14 +286,14 @@
       "state": "rfc",
       "submitter": "YAMAUCHI Hiroya",
       "date": "2026-12-27T12:35:08",
-      "summary": "From: Hiroya YAMAUCHI <hiroya@hotmail.co.jp> Date: Fri, 25 Dec 2026 21:26:51 +0900 During RSTP failover tests on two OpenWrt switches, traffic to a silent station kept following the old path. The port remained in forwarding state. Requesting a flush on that port removed the software entries but left the learned addresses in the ASIC. To reproduce, learn a dynamic address on an offloaded bridge por…",
+      "summary": "include/net/switchdev.h 的 switchdev_attr_id 枚举新增 SWITCHDEV_ATTR_ID_PORT_FDB_FLUSH，net/bridge/br_fdb.c 新增 br_fdb_flush_port()：构造 switchdev_attr 后调用 switchdev_port_attr_set() 通知驱动，再用 br_port_to_dst() 执行 br_fdb_cleanup_by_dst() 清理软件 FDB；-EOPNOTSUPP 视为成功，其它 switchdev 错误向上传播，同时软件表项始终被清理。br_fdb_cleanup_by_dst() 保持不触发通知，避免交换机侧 flush 形成回环；批量删除与既有清理过滤器未改动。veth 与 dsa_loop 下两条路径均可用，注入 -EIO 时仍清除软件表项并上报错误。",
       "tags": [
-        "路由",
-        "网桥"
+        "网桥",
+        "路由"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15128773,
@@ -358,15 +359,14 @@
       "state": "new",
       "submitter": "Bin Luo",
       "date": "2026-12-27T11:01:12",
-      "summary": "From: Bin Luo <luob87709@gmail.com> unix_msg_wait_data() has several issues when waiting for data on an AF_UNIX socket in a sockmap: 1. unix_sk_has_data() counts psock->ingress_skb, which sk_msg_recvmsg() cannot consume. Worse, because unix_msg_wait_data() leaves ret = 0 when unix_sk_has_data() is already true on entry, a stalled egress redirect in ingress_skb (or data racing in after sk_msg_recvm…",
+      "summary": "net/unix/unix_bpf.c 修正 sockmap 阻塞接收路径：unix_sk_has_data() 不再把 psock->ingress_skb 计入可读数据（改用 skb_queue_empty_lockless 检查 sk_receive_queue，与 tcp_bpf、vsock_bpf 一致），新增 unix_rx_done() 判定 sk_err、RCV_SHUTDOWN、SOCK_DEAD 及非 TCP_ESTABLISHED 状态；unix_msg_wait_data() 由单次 sleep 改为循环等待，直到可读、接收结束、信号到达或剩余 timeo 耗尽，timeo 为 0 时返回 -EAGAIN，使对端关闭返回 0、信号返回 -EINTR/-ERESTARTSYS，修复阻塞 recv() 误报 -EAGAIN，修复提交 9825d866ce0d。",
       "tags": [
         "eBPF",
-        "Socket",
-        "包处理"
+        "Socket"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15128713,
@@ -383,14 +383,14 @@
       "state": "new",
       "submitter": "Anatoliy Oleinikov",
       "date": "2026-12-27T10:12:24",
-      "summary": "From: Anatoliy Oleinikov <admin@wizle.tech> DSA passes the MDB additions and deletions of a user port straight to the driver. When two groups with one MAC address and VID are on a port and one of them leaves, the driver removes the port from the entry that the other still needs. On CPU ports and DSA links the entries are counted, but the count goes wrong when a deletion comes for an addition that…",
+      "summary": "DSA 层改为在所有端口按 MDB cookie 统计成员关系：每个用户端口用 rhashtable 按 cookie 保存已接受的 membership，带已存在 cookie 的 add 视为替换不重复计数，del 命中缺失 cookie 返回 -EOPNOTSUPP 且不误删其他组的表项，保证每个 membership 在各端口（含 conduit 的组播地址）只持有一个引用。新增 dsa_tree_notify_robust()，当某台交换机拒绝 add 时回滚此前交换机已接受的添加；删除必须送达所有交换机，即使驱动报错也释放引用。",
       "tags": [
         "网桥",
         "驱动"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15128711,
@@ -457,14 +457,14 @@
       "state": "new",
       "submitter": "Anatoliy Oleinikov",
       "date": "2026-12-27T10:12:21",
-      "summary": "From: Anatoliy Oleinikov <admin@wizle.tech> The MDB object that the bridge passes to switchdev has only a MAC address and a VID, and many groups can map to one such pair: the IP groups that share a MAC address, or a (*, G) entry and its (S, G) entries. So nothing below the bridge can tell whose addition or deletion it is looking at. It cannot see that a deletion belongs to a group whose addition h…",
+      "summary": "include/net/switchdev.h 的 struct switchdev_obj_port_mdb 新增 u64 cookie 字段，标识该对象代表的端口组或 host join 成员，跨桥唯一、替换时保留；switchdev_obj_eq() 比较 cookie，使延迟队列中的 add 只隐藏自身而不影响同 MAC/VID 的其他组，完成回调时同样比较以免结果投递给已替换的端口组。net/bridge/br_mdb.c 中 __br_mdb_del() 的 host leave 分支改为 br_multicast_host_leave(mp, true) 并去掉重复的 br_mdb_notify()；继承 host_joined 的 (S,G) 条目 cookie 保持 0，switchdev 侧跳过无 cookie 的 host 条目。",
       "tags": [
-        "TCP/IP",
-        "网桥"
+        "网桥",
+        "驱动"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15128710,
@@ -992,14 +992,15 @@
       "state": "new",
       "submitter": "Koral Ilgun",
       "date": "2026-12-27T03:47:17",
-      "summary": "From: Koral Ilgun <koral.ilgun@adtran.com> ocelot_port_vlan_filtering() returns -EBUSY while a VCAP IS1 filter of the port replaces the VID, because a \"tc ... action vlan modify\" rule works only on a VLAN-aware port. Since the commit in the Fixes tag, ocelot_update_vlan_reclassify_rule() adds such a filter itself for each VLAN-aware port with a PVID, and deletes it when the port becomes VLAN-unawa…",
+      "summary": "在 drivers/net/ethernet/mscc/ocelot.c 的 ocelot_port_vlan_filtering() 中，遍历 IS1 规则时新增 filter->id.tc_offload 条件，仅把由 tc/offload 下发的 VID replace 规则视为阻塞 VLAN 状态变更的依据，避免驱动自身为 PVID 端口维护的 VLAN reclassify/untagging 规则误触发 -EBUSY。由此允许带 PVID 的 VLAN-aware 端口在不存在实际 tc VLAN modify 规则时关闭 VLAN filtering 或加入桥接，修复端口状态与交换机配置不一致及操作失败问题。补丁正文未提供具体测试数据或 benchmark 数值。",
       "tags": [
-        "TCP/IP",
-        "网桥"
+        "网桥",
+        "包处理",
+        "驱动"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15128025,
@@ -1259,13 +1260,13 @@
       "state": "new",
       "submitter": "Haishuang Yan",
       "date": "2026-12-27T02:28:50",
-      "summary": "Suspend resets the device, which puts its MAC address back to the default. virtnet_restore() doesn't send the user's address again, so the device drops unicast packets for the interface. Since commit 123470748205 (\"virtio_net: atomically disable rx mode work\") this shows up right after resume; before, QEMU's device stayed promiscuous until the next rx mode update and hid it. Send the address again…",
+      "summary": "drivers/net/virtio_net.c 将 MAC 配置逻辑拆分为 virtnet_send_mac_address() helper，并在 virtnet_restore() 恢复流程中、队列重新启用前重新下发用户 MAC 地址，覆盖支持 VIRTIO_NET_F_CTRL_MAC_ADDR 的控制队列路径及旧式直接设置路径。设备 suspend 会把 MAC 重置为默认值，导致 resume 后接口丢弃单播包、ARP 请求无响应；该修改恢复用户地址并修复 S3、s2idle、休眠及新旧 virtio 设备场景的通信正确性，selftest 通过。",
       "tags": [
         "虚拟化"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15128003,
@@ -1626,11 +1627,15 @@
       "state": "new",
       "submitter": "Austin Schuh",
       "date": "2026-12-26T23:14:34",
-      "summary": "sctp_report_fwdtsn() aborts partial delivery unconditionally, even when the message being handed over is live and the FORWARD TSN is about an earlier one, as a retransmitted FORWARD TSN often is.  The application loses a reliable message, the rest of its fragments are stranded in the reassembly queue, and the stream stalls until the association dies. Track which message partial delivery is on and…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在struct sctp_ulpq中新增pd_first_tsn、pd_sid、pd_ssn和pd_unordered，记录部分交付消息及首片TSN；sctp_report_fwdtsn()仅在FORWARD TSN确实跳过该消息时调用sctp_ulpq_abort_pd()，并调整sctp_ulpq_skip()与sctp_ulpq_tail_event()处理完整重组消息，避免重传FORWARD TSN误终止交付、丢失可靠消息及阻塞分片重组。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15127920,

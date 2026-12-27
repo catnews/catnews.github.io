@@ -1,12 +1,12 @@
 {
   "date": "2026-12-26",
-  "fetchedAt": "2026-12-28T01:47:18+0800",
+  "fetchedAt": "2026-12-28T05:53:25+0800",
   "totals": {
-    "inReview": 64,
+    "inReview": 66,
     "merged": 45,
     "rfc": 2,
-    "aiSummaries": 97,
-    "excerpts": 12
+    "aiSummaries": 100,
+    "excerpts": 11
   },
   "inReview": [
     {
@@ -851,13 +851,15 @@
       "state": "new",
       "submitter": "Fan Gong",
       "date": "2026-12-26T10:15:18",
-      "summary": "hinic3_open() allocates the NIC I/O resources through hinic3_init_nicio_res() and hinic3_setup_num_qps(): the CI table, the SQ/RQ doorbell addresses and the per-queue MSI-X entry array. hinic3_close() only releases the channel resources, so every open/close cycle leaks these allocations.  The next open overwrites the pointers without freeing the previous ones, and hinic3_nic_remove() does not rele…",
+      "summary": "hinic3_close()新增释放hinic3_init_nicio_res()与hinic3_setup_num_qps()分配的CI表、SQ/RQ doorbell地址及每队列MSI-X entry数组，避免每次打开/关闭网卡时覆盖指针并泄漏资源。hinic3_free_db_addr()增加NULL、地址下溢及区域越界检查，防止错误清除doorbell位图中的越界位。测试中连续四次网络命名空间迁移后曾因MSI-X向量耗尽而无法打开网卡，修复后避免该失败并提升驱动生命周期管理的正确性。",
       "tags": [
-        "驱动"
+        "驱动",
+        "容器网络",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15127021,
@@ -1551,6 +1553,56 @@
         "网桥",
         "驱动",
         "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15126293,
+      "title": "[v2] vringh: bound indirect descriptors walked per request",
+      "url": "https://lore.kernel.org/r/20261225170137.6331-1-bugs@stellman-greene.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261225170137.6331-1-bugs@stellman-greene.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261225170137.6331-1-bugs@stellman-greene.com/mbox/",
+      "hash": "b6365ccd1c64b02af054b95d2ac920aeb600f976",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Andrew Stellman",
+      "date": "2026-12-25T17:01:37",
+      "summary": "drivers/vhost/vringh.c 在 move_to_indirect() 与 __vringh_iov() 中限制间接描述符表长度及累计项数，超过 65536 项或长度越界即返回 -E2BIG，避免 iovec 数组越过 KMALLOC_MAX_SIZE。该机制可阻止 vdpa_sim_net 中自循环的 300000 项表触发超大 kmalloc 告警，提升 vhost/vDPA 处理的健壮性。",
+      "tags": [
+        "虚拟化",
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15126292,
+      "title": "[v2] vhost: reject NEXT on indirect descriptors",
+      "url": "https://lore.kernel.org/r/20261225170133.6282-1-bugs@stellman-greene.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261225170133.6282-1-bugs@stellman-greene.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261225170133.6282-1-bugs@stellman-greene.com/mbox/",
+      "hash": "d14e20df985746d1ffbdbbb17e8429e367e7d010",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Andrew Stellman",
+      "date": "2026-12-25T17:01:33",
+      "summary": "在 vhost_get_vq_desc_n() 处理 vring 描述符时，新增 VRING_DESC_F_INDIRECT 与 VRING_DESC_F_NEXT 同时置位的校验，遇到组合立即返回 -EINVAL，禁止间接描述符继续串联 NEXT，避免来宾构造超长间接表链并使 get_indirect() 重复映射整表，降低资源耗尽和拒绝服务风险。arm64 QEMU/KASAN 测试中，32768 描述符链由修复前成功完成变为修复后失败。",
+      "tags": [
+        "虚拟化",
+        "驱动",
+        "包处理"
       ],
       "relevance": "high",
       "readingTime": 2,
