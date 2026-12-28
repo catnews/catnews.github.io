@@ -1,12 +1,12 @@
 {
   "date": "2026-12-26",
-  "fetchedAt": "2026-12-28T09:56:26+0800",
+  "fetchedAt": "2026-12-28T20:48:04+0800",
   "totals": {
     "inReview": 66,
     "merged": 45,
     "rfc": 2,
-    "aiSummaries": 102,
-    "excerpts": 9
+    "aiSummaries": 105,
+    "excerpts": 6
   },
   "inReview": [
     {
@@ -463,14 +463,14 @@
       "state": "new",
       "submitter": "Sebastian Drazsky",
       "date": "2026-12-26T13:21:14",
-      "summary": "__sk_buff->data and data_end are __u32 in the uapi header, so clang knows that the upper halves are zero. With -mcpu=v3 it can compare the values as they come from the context with a 32-bit jump: void *p = (void *)(long)skb->data; if (p >= (void *)(long)skb->data_end)\t\tif w1 >= w2 goto ... The registers have 64-bit pointers. The verifier takes nothing from this jump, so the access behind it is ref…",
+      "summary": "eBPF 验证器在 widen_pkt_jmp32() 中识别两侧均为 sk_buff 包指针的 32 位跳转，并改用 64 位比较，避免数据包跨越 4GB 边界时仅比较低 32 位而错误放行后续访问。bpf_insn_aux_data 新增 pkt_jmp、number_jmp32、jmp_proven 状态，bpf_verifier_env 记录已成功验证的遍历；多路径、共享函数等无法确认指针类型的场景则保守处理，提升包边界校验正确性。",
       "tags": [
         "eBPF",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15127320,
@@ -997,15 +997,15 @@
       "state": "new",
       "submitter": "Sanghyun Park",
       "date": "2026-12-26T05:50:11",
-      "summary": "ovs_ct_execute() pulls skb_network_offset() bytes, lets ovs_ct_handle_fragments() reassemble the datagram and pushes the saved offset back. Reassembly turns the skb into the head of the queue, so it comes back with the head, headroom, link-layer header and mac_len of the first fragment. act_ct uses the same defrag user as OVS (IP_DEFRAG_CONNTRACK_IN + zone, IP6_DEFRAG_CONNTRACK_IN + zone for IPv6)…",
+      "summary": "ovs_ct_execute() 在 ovs_ct_handle_fragments() 完成 IP 分片重组后，校验首分片的 skb MAC 头是否有效，并确保 skb->data 与 skb_mac_header() 间距等于保存的 nh_ofs，同时重设 skb->mac_len。校验失败时以 OVS_DROP_FRAG_INVALID_MAC_HEADER 丢包并返回 -EINVAL，避免缺失或长度不符的链路层头使后续 push_mpls 等动作错位或触发 DEBUG_NET 警告。",
       "tags": [
-        "TCP/IP",
         "Netfilter",
-        "路由"
+        "包处理",
+        "TCP/IP"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15126820,
@@ -1532,13 +1532,15 @@
       "state": "new",
       "submitter": "Gleb Pesin",
       "date": "2026-12-25T17:39:19",
-      "summary": "From: Gleb Pesin <dormancygrace@gmail.com> mtk_flow_offload_replace(), mtk_flow_offload_destroy() and mtk_flow_offload_stats() call rhashtable_lookup() without holding the RCU read lock. With PROVE_RCU the first offloaded flow reports: WARNING: suspicious RCU usage include/linux/rhashtable.h:638 suspicious rcu_dereference_check() usage! lockdep_rcu_suspicious mtk_flow_offload_replace mtk_flow_offl…",
+      "summary": "drivers/net/ethernet/mediatek/mtk_ppe_offload.c 中，mtk_flow_offload_replace()、mtk_flow_offload_destroy() 和 mtk_flow_offload_stats() 将 rhashtable_lookup() 替换为 rhashtable_lookup_fast()，在查询 eth->flow_table 时使用 RCU 读侧临界区，避免并发扩容或替换哈希桶时访问已释放的旧表。现有互斥锁仅串行化驱动操作，不能保护哈希表扩容。修复了 PROVE_RCU 下的可疑 RCU 使用警告及潜在的 use-after-free；WE826-T2 上每个启动周期的警告由 4 次降为 0，测试中完成 82 次成功的 FLOW_CLS_REPLACE。",
       "tags": [
-        "驱动"
+        "性能",
+        "路由",
+        "Linux内核网络"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15126324,

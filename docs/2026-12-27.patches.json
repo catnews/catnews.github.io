@@ -1,12 +1,12 @@
 {
   "date": "2026-12-27",
-  "fetchedAt": "2026-12-28T09:56:26+0800",
+  "fetchedAt": "2026-12-28T20:48:04+0800",
   "totals": {
     "inReview": 83,
     "merged": 30,
     "rfc": 3,
-    "aiSummaries": 97,
-    "excerpts": 16
+    "aiSummaries": 100,
+    "excerpts": 13
   },
   "inReview": [
     {
@@ -24,13 +24,15 @@
       "state": "new",
       "submitter": "Cong Nguyen",
       "date": "2026-12-27T15:32:05",
-      "summary": "nfc_hci_create_pipe() casts the ADM_CREATE_PIPE response skb->data to struct hci_create_pipe_resp and reads resp->pipe without checking skb->len or validating the returned pipe identifier: - If the response payload is shorter than sizeof(*resp) (5 bytes), reading resp->pipe reads out of bounds. - If resp->pipe >= NFC_HCI_MAX_PIPES (128), a value above NFC_HCI_INVALID_PIPE (0x80) bypasses the calle…",
+      "summary": "在 net/nfc/hci/command.c 的 nfc_hci_create_pipe() 中，为 struct hci_create_pipe_resp 响应增加 skb->len 小于 sizeof(*resp) 的长度校验，并检查 resp->pipe 是否小于 NFC_HCI_MAX_PIPES；异常响应释放 skb、设置 *result=-EPROTO 并返回 NFC_HCI_INVALID_PIPE，避免越界读取及 hdev->pipes[] 越界写，同时防止无效管道被误报为创建成功。",
       "tags": [
-        "包处理"
+        "驱动",
+        "包处理",
+        "Linux内核网络"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15128895,
@@ -331,7 +333,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Junzhe Yu",
       "date": "2026-12-27T11:38:58",
       "summary": "在 net/core/filter.c 的 bpf_bind() 中新增 sk->sk_family != AF_INET6 校验，AF_INET socket 绑定 AF_INET6 地址时返回 -EAFNOSUPPORT，避免分派至 __inet6_bind()。原路径会解引用仅在 IPv6 socket 中初始化的 NULL 指针 inet6_sk(sk)->pinet6，并执行 16 字节 saddr 写入而触发内核 oops；校验修复了跨协议族绑定崩溃问题。",
@@ -356,7 +358,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Bin Luo",
       "date": "2026-12-27T11:01:12",
       "summary": "net/unix/unix_bpf.c 修正 sockmap 阻塞接收路径：unix_sk_has_data() 不再把 psock->ingress_skb 计入可读数据（改用 skb_queue_empty_lockless 检查 sk_receive_queue，与 tcp_bpf、vsock_bpf 一致），新增 unix_rx_done() 判定 sk_err、RCV_SHUTDOWN、SOCK_DEAD 及非 TCP_ESTABLISHED 状态；unix_msg_wait_data() 由单次 sleep 改为循环等待，直到可读、接收结束、信号到达或剩余 timeo 耗尽，timeo 为 0 时返回 -EAGAIN，使对端关闭返回 0、信号返回 -EINTR/-ERESTARTSYS，修复阻塞 recv() 误报 -EAGAIN，修复提交 9825d866ce0d。",
@@ -1075,14 +1077,15 @@
       "state": "new",
       "submitter": "Koral Ilgun",
       "date": "2026-12-27T03:45:51",
-      "summary": "From: Koral Ilgun <koral.ilgun@adtran.com> ocelot_switchdev_unsync() returns before it clears the bridge port flags and sets the STP state when ocelot_port_vlan_filtering() fails, and ocelot_netdevice_bridge_leave() then returns before ocelot_port_bridge_leave() and ocelot_bridge_num_put(). No caller can act on the error: __netdev_upper_dev_unlink() ignores the result of the notifiers, and the unl…",
+      "summary": "修改 drivers/net/ethernet/mscc/ocelot_net.c：ocelot_switchdev_unsync() 即使 VLAN 过滤更新失败，也继续清除网桥端口标志并将 STP 状态设为 forwarding；ocelot_netdevice_bridge_leave() 记录错误后仍执行 ocelot_port_bridge_leave() 和 ocelot_bridge_num_put()，清除桥指针并释放桥号，避免因 -EBUSY、-ENOMEM 或 -ETIMEDOUT 导致离桥中断后访问已释放桥内存。",
       "tags": [
-        "路由",
-        "网桥"
+        "驱动",
+        "网桥",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15128022,
@@ -1216,7 +1219,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Haishuang Yan",
       "date": "2026-12-27T02:28:52",
       "summary": "virtio_net 在 suspend/resume 期间不再随 virtqueue 数组释放 XDP 程序与 AF_XDP pool，改为在 RTNL 设备脱离阶段仅删除 virtqueues，并在 virtnet_ndo_xdp_xmit() 检查 netif_device_present()，避免恢复前使用已释放资源。由此修复恢复后 XDP_DROP 失效、ethtool -K eth0 rx-gro-hw off 返回 -EBUSY、关闭 AF_XDP socket 时 xp_dma_unmap() oops，以及 XDP_REDIRECT 访问悬空数组的问题；QEMU KASAN 可复现，修复后程序和 AF_XDP 零拷贝套接字在恢复后仍可用。",
@@ -1241,7 +1244,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Haishuang Yan",
       "date": "2026-12-27T02:28:51",
       "summary": "drivers/net/virtio_net.c 的 virtnet_info 新增 active_vlans 位图，由 virtnet_vlan_rx_add_vid() 置位、virtnet_vlan_rx_kill_vid() 清位，并在设备打开前重新下发有效 VLAN ID。设备挂起复位会清空过滤表，此举可避免关闭混杂模式后丢弃带标签报文；QEMU 中 s2idle 后 VLAN 100 的 ARP 无响应问题得到修复，S3 与休眠场景亦可正常应答。",
@@ -1266,7 +1269,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Haishuang Yan",
       "date": "2026-12-27T02:28:50",
       "summary": "drivers/net/virtio_net.c 将 MAC 配置逻辑拆分为 virtnet_send_mac_address() helper，并在 virtnet_restore() 恢复流程中、队列重新启用前重新下发用户 MAC 地址，覆盖支持 VIRTIO_NET_F_CTRL_MAC_ADDR 的控制队列路径及旧式直接设置路径。设备 suspend 会把 MAC 重置为默认值，导致 resume 后接口丢弃单播包、ARP 请求无响应；该修改恢复用户地址并修复 S3、s2idle、休眠及新旧 virtio 设备场景的通信正确性，selftest 通过。",
@@ -1662,11 +1665,15 @@
       "state": "new",
       "submitter": "Austin Schuh",
       "date": "2026-12-26T23:14:33",
-      "summary": "If the peer restarts the association while a message is in partial delivery, the kernel stops delivering data to the application, unless I-DATA is in use.  The association stays up and the kernel keeps acknowledging new data, but recvmsg() never returns it. In partial delivery, the kernel gives the application the first part of a message before the rest has arrived.  Without I-DATA, it holds back…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 net/sctp/associola.c 的 sctp_assoc_update() 中，将 asoc->stream.si->abort_pd() 调整到 sctp_stream_clear() 之前执行，在关联重启清空 ULP 重组及有序队列时终止部分投递，并发送 SCTP_PARTIAL_DELIVERY_ABORTED；I-DATA 场景可在流状态重置前标识消息，避免 recvmsg() 永久阻塞、分片残留和接收窗口耗尽。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15127919,

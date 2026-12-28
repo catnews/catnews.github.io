@@ -1,12 +1,12 @@
 {
   "date": "2026-12-25",
-  "fetchedAt": "2026-12-28T09:56:26+0800",
+  "fetchedAt": "2026-12-28T20:48:04+0800",
   "totals": {
     "inReview": 93,
     "merged": 54,
     "rfc": 19,
-    "aiSummaries": 138,
-    "excerpts": 9
+    "aiSummaries": 139,
+    "excerpts": 8
   },
   "inReview": [
     {
@@ -727,7 +727,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Qipeng Ding",
+      "submitter": "qipeng ding",
       "date": "2026-12-25T09:39:24",
       "summary": "修正 tools/testing/selftests/net/udpgro_bench.sh 中 run_all() 的 IPv6 分支，把误传的 ipv4_args 改为 ipv6_args，使 run_tcp() 真正执行 IPv6 TCP 基准，而非重复 IPv4 TCP 运行并缺失 IPv6 TCP 基线。补丁正文指出六次调用中仅第四次由 IPv4 变为 IPv6，其余五次不变；验证用打桩的命名空间驱动记录参数，只检查分派逻辑而非真实性能，未实际运行网络基准。",
       "tags": [
@@ -825,7 +825,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "changes-requested",
-      "submitter": "Qipeng Ding",
+      "submitter": "qipeng ding",
       "date": "2026-12-25T07:31:56",
       "summary": "网络自测脚本 tools/testing/selftests/net/fib_tests.sh 的 check_rt_num() 不再在路由数匹配时把 RET 重置为 0，而仅在数量不符时置 1；各独立检查组开始前显式初始化 RET，使同组后续成功检查不会覆盖早先失败，保证 log_test 和脚本最终退出状态准确反映组内任一错误。离线合成测试覆盖八组共38种匹配/不匹配组合，修正11个误判组；逐项失败与全通过序列的判定由9/15提升至15/15，但未运行完整网络自测。",
       "tags": [
@@ -1018,7 +1018,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Yuqi Xu",
       "date": "2026-12-25T05:35:59",
       "summary": "From: Yuqi Xu <xuyq21@lenovo.com> A NULL pointer dereference in __dev_queue_xmit() was reported on a shared NCSI port in the field. ncsi_xmit_cmd() arms the response timer before passing nr->cmd to dev_queue_xmit(). If the timer expires first, the timeout handler can clear nr->cmd. A stale or duplicate response delivered during the transmit could clear it through the same path. Taking a local skb…",
@@ -1805,11 +1805,15 @@
       "state": "superseded",
       "submitter": "Yang Luohan",
       "date": "2026-12-25T01:53:55",
-      "summary": "The NCSI generic netlink handlers obtain a struct ncsi_dev_priv pointer from ndp_from_ifindex(), which drops the net_device reference and returns the pointer without taking a reference of its own: dev = dev_get_by_index(net, ifindex); ... nd = ncsi_find_dev(dev); ndp = nd ? TO_NCSI_DEV_PRIV(nd) : NULL; dev_put(dev); return ndp; The handlers then use ndp (and the packages/channels behind it) while…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 net/ncsi 中为 struct ncsi_dev_priv 增加 kref 与 rcu_head：ndp_from_ifindex() 在 RCU 读侧区通过 kref_get_unless_zero() 获取引用，所有 generic netlink 处理函数退出时调用 ncsi_dev_priv_put() 释放；注销流程先设置 NCSI_DEV_UNREGISTERED 并执行 list_del_rcu()，最后一个引用消失后用 kfree_rcu() 回收，避免并发注销导致 ncsi_write_package_info() 访问已释放对象，修复 KASAN 报告的 UAF 和内核 panic。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15125335,
