@@ -1,11 +1,11 @@
 {
   "date": "2026-12-25",
-  "fetchedAt": "2026-12-28T20:48:04+0800",
+  "fetchedAt": "2026-12-29T07:38:52+0800",
   "totals": {
-    "inReview": 93,
-    "merged": 54,
+    "inReview": 94,
+    "merged": 65,
     "rfc": 19,
-    "aiSummaries": 139,
+    "aiSummaries": 151,
     "excerpts": 8
   },
   "inReview": [
@@ -976,11 +976,14 @@
       "state": "new",
       "submitter": "Pavan Chebbi",
       "date": "2026-12-25T05:46:45",
-      "summary": "bnxt_queue_start() has two bugs in its error handling. If a VNIC update fails at the end of bnxt_queue_start(), the function returns with the new RX ring allocated, NAPI enabled and the doorbell armed. The core then calls ndo_queue_start() again with the old queue memory, without a ndo_queue_stop() in between. The ring is allocated a second time, and napi_enable_locked() hits its BUG_ON() because…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "bnxt_queue_start() 的错误路径改为调用 bnxt_queue_stop() 回滚 RX 队列，不再使用需 RTNL 的 netif_close()，避免 devmem 或 io_uring ZCRX 绑定时触发断言，并防止 RX ring 重复分配和 napi_enable_locked() 触发 BUG_ON。新增 bnxt_clear_one_rx_ring() 释放 sk_buff 并重置生产索引；旧队列恢复失败时调整 ring 内存所有权，确保 bnxt_queue_mem_free() 仅释放一次。补丁正文未提供测试数据或性能数值。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15125668,
@@ -2137,6 +2140,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15125002,
+      "title": "[net] rxrpc: Release client connection IDs once and under a lock",
+      "url": "https://lore.kernel.org/r/20261224190110.1835982-1-omermetekaya0@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261224190110.1835982-1-omermetekaya0@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261224190110.1835982-1-omermetekaya0@gmail.com/mbox/",
+      "hash": "aed3f9e390ee9324d327a6fd4cc30b1e4e455632",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Ömer Mete Kaya",
+      "date": "2026-12-24T19:00:59",
+      "summary": "在 rxrpc_local 中新增 conn_ids_lock 和 RXRPC_CONN_HAS_CLIENT_ID 标志，并在客户端连接清理路径中由 I/O 线程持锁调用 idr_remove()，统一释放被丢弃连接的 ID，避免工作线程与 I/O 线程并发操作导致重复删除或误删已复用 ID，修复连接生命周期竞态。",
+      "tags": [
+        "Socket",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
       "id": 15124906,
       "title": "[net] net/handshake: keep a copy of the peer name in the request",
       "url": "https://lore.kernel.org/r/20261224182148.3562938-2-security@opensec.in",
@@ -2533,6 +2561,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15121618,
+      "title": "[net,v3] bng_en: add the 800G CR8, SR8 and DR8 PHY types",
+      "url": "https://lore.kernel.org/r/179800892337.3074526.7902873349824461875@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179800892337.3074526.7902873349824461875@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179800892337.3074526.7902873349824461875@gmail.com/mbox/",
+      "hash": "c6e05d35ce406a51df23d03739f6393d6d1b512c",
+      "commitRef": "a6f642db853ca5dc1f946fdf04eabc674767dd65",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Alex Guo",
+      "date": "2026-12-23T06:55:23",
+      "summary": "在 Broadcom bnge 驱动（drivers/net/ethernet/broadcom/bnge/bnge_link.c）中扩展 enum bnge_media_type 新增 BNGE_MEDIA_DR，在 bnge_phy_types[] 映射表中加入 800G_BASECR8→BNGE_MEDIA_CR、800G_BASESR8→BNGE_MEDIA_SR、800G_BASEDR8→BNGE_MEDIA_DR，并在 bnge_link_modes[] 中为 DR 媒体补齐各 PAM4 速率（50G/100G/200G 等）的 link mode（如 50000baseDR）。此前 bnge_phy_types 仅到 400G_BASEER4(0x37)，导致 bnge_get_media() 对 800G SR8/DR8 返回 BNGE_MEDIA_UNKNOWN、bnge_get_link_mode() 返回 BNGE_LINK_MODE_UNKNOWN，ethtool 的 supported/advertised/lp 模式列表退化为全部媒体类型，bnge_set_ethtool_speeds() 对已插介质的偏好永不匹配，且 800000baseDR8 无表项、无法上报或通告。修复后 800G 端口可正确识别介质并报告对应链路模式；LR8/ER8/FR8 因 ethtool 无对应 link mode 暂不映射。",
+      "tags": [
+        "驱动",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
       "id": 15120640,
       "title": "[net,v2] net/sched: act_nat: release goto_ch chain reference on kzalloc failure",
       "url": "https://lore.kernel.org/r/0e693070-16fc-4dd6-ae2d-c8a2cc9f40b9@slotpi10m24",
@@ -2656,6 +2709,105 @@
       "summarySource": "ai"
     },
     {
+      "id": 15119734,
+      "title": "[net,4/4] rtnetlink: check netif_device_present() for bridge SELF ops",
+      "url": "https://lore.kernel.org/r/20261222163753.84577-5-kuba@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222163753.84577-5-kuba@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222163753.84577-5-kuba@kernel.org/mbox/",
+      "hash": "9ad31051b5116d4dd300d0cffb1f86bb6ad2c262",
+      "commitRef": "0db03d0c24ad890a61e6122a3ca656559e165a0c",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jakub Kicinski",
+      "date": "2026-12-22T16:37:53",
+      "summary": "在 rtnl_bridge_getlink()、rtnl_bridge_setlink() 和 rtnl_bridge_dellink() 中检查 netif_device_present(dev)：bridge getlink dump 跳过已分离 netdev，setlink 与 dellink 返回 -ENODEV，避免 mlx5 eswitch 重建 uplink 时访问 priv->mdev 为 NULL，以及 be2net 错误恢复释放 MCC 队列引发竞态。CX7 实机验证 bridge link show 会跳过该设备。",
+      "tags": [
+        "网桥",
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15119733,
+      "title": "[net,3/4] dcbnl: check netif_device_present()",
+      "url": "https://lore.kernel.org/r/20261222163753.84577-4-kuba@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222163753.84577-4-kuba@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222163753.84577-4-kuba@kernel.org/mbox/",
+      "hash": "0fc6301423ef8c86242cc25e775d6654c304fea3",
+      "commitRef": "e943bdf0dad56d233139589dee598dfdaa28c583",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jakub Kicinski",
+      "date": "2026-12-22T16:37:52",
+      "summary": "net/dcb/dcbnl.c 的 dcb_doit() 在调用 netdev->dcbnl_ops 前新增 netif_device_present() 检查，设备已分离时立即返回 -ENODEV。该机制可避免 mlx5e 切换 eswitch 模式时访问尚为空的 priv->mdev，以及 qede 错误恢复后 edev->cdev 为空、ixgbe PCI 恢复期间重开已分离设备导致的崩溃。CX7 实测模式切换时 dcb ets show 现返回 -ENODEV，不再进入驱动半初始化状态。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15119732,
+      "title": "[net,2/4] net-sysfs: check netif_device_present() in tx_maxrate_store()",
+      "url": "https://lore.kernel.org/r/20261222163753.84577-3-kuba@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222163753.84577-3-kuba@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222163753.84577-3-kuba@kernel.org/mbox/",
+      "hash": "dbcaaa384f40a0bea9b368debcefcef4602aef92",
+      "commitRef": "e69010107e68b8dc309f5699858c701fdf62e854",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jakub Kicinski",
+      "date": "2026-12-22T16:37:51",
+      "summary": "net/core/net-sysfs.c 的 tx_maxrate_store() 在调用 ndo_set_tx_maxrate 前新增 netif_device_present(dev) 检查，设备已脱离时返回 -ENODEV。mlx5 切换 eswitch 模式会重建 uplink 并释放 priv->txq2sq[]、priv->tx_rates[]，sysfs 写入可能进入半初始化设备；该检查可避免 mlx5e_set_tx_maxrate() 访问已释放或清零状态，修复 KASAN slab-use-after-free、空指针及非法地址崩溃。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15119731,
+      "title": "[net,1/4] netdev: qstats: check netif_device_present()",
+      "url": "https://lore.kernel.org/r/20261222163753.84577-2-kuba@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222163753.84577-2-kuba@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222163753.84577-2-kuba@kernel.org/mbox/",
+      "hash": "bc3e41799b20fbbf9898b7fe8232de02c2a1ebfe",
+      "commitRef": "262a4ae7a98b2fc474c7dcdeb2df229ed9ae14b7",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jakub Kicinski",
+      "date": "2026-12-22T16:37:50",
+      "summary": "net/core/netdev-genl.c 新增 netdev_nl_qstats_check()，读取 net_device 队列统计前调用 netif_device_present() 并校验 stat_ops；按 ifindex 查询已分离或半初始化设备时返回 -ENODEV，全量转储则跳过。由此避免 mlx5 切换 eswitch 模式、重初始化 uplink netdev 时并发轮询 qstats 触发 mlx5e_is_uplink_rep() 空指针崩溃，已在 CX7 硬件验证。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15118505,
       "title": "[net] net: ipa: Fix programming of QSB_MAX_READS",
       "url": "https://lore.kernel.org/r/20261222085857.14297-1-d0b34y@gmail.com",
@@ -2678,6 +2830,31 @@
       ],
       "relevance": "high",
       "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15117625,
+      "title": "[net,v2] mptcp: use refcount_inc_not_zero_acquire() in token lookups",
+      "url": "https://lore.kernel.org/r/179790806013.1290947.14951420235894334852@otcaix.iscas.ac.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179790806013.1290947.14951420235894334852@otcaix.iscas.ac.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179790806013.1290947.14951420235894334852@otcaix.iscas.ac.cn/mbox/",
+      "hash": "bc8e5a091db8d03b2a1eeb6a0c405bb797b4f1c1",
+      "commitRef": "363daf2fa56997a67dd37718824d3e47da7b1031",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Yang Wang",
+      "date": "2026-12-22T02:54:20",
+      "summary": "net/mptcp/token.c 的 mptcp_token_get_sock() 与 mptcp_token_iter_next() 将 sk->sk_refcnt 的 refcount_inc_not_zero() 替换为 refcount_inc_not_zero_acquire()，在成功取得 mptcp_sock/socket 引用后建立 acquire 内存序，再读取 msk->token、sock_net(sk) 等字段，避免弱内存序平台上引用计数成功后对象状态观察顺序缺乏保证的问题。正文未提供运行时测试结果，亦未在弱序硬件上验证。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
       "summarySource": "ai"
     },
     {
@@ -2729,6 +2906,55 @@
       "summarySource": "ai"
     },
     {
+      "id": 15117566,
+      "title": "[net,v2] net: natsemi: remove broken dspcfg_workaround sysfs attribute",
+      "url": "https://lore.kernel.org/r/20261222023117.22587-1-26031212453@stu.xidian.edu.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222023117.22587-1-26031212453@stu.xidian.edu.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222023117.22587-1-26031212453@stu.xidian.edu.cn/mbox/",
+      "hash": "635685cc23ea1ba23cf6655aee013c2e6d6dc1ec",
+      "commitRef": "435776c534e635f2fa7810a73cb0d501f11bd896",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Xincheng Wang",
+      "date": "2026-12-22T02:31:17",
+      "summary": "移除 natsemi 驱动完全失效的 dspcfg_workaround sysfs 属性及 show/store 回调和 NATSEMI_* 宏；该属性绑定的是 pci_dev->dev，误用 netdev_priv(to_net_dev(dev)) 会把 pci_dev 当作 net_device，触发 KASAN slab-out-of-bounds。模块参数及 netdev_timer() 中的 DspCfg 复位规避逻辑继续保留。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15117333,
+      "title": "[net] vxlan: cap the headroom inherited from the lower device",
+      "url": "https://lore.kernel.org/r/20261222001522.2075833-1-xmei5@asu.edu",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222001522.2075833-1-xmei5@asu.edu/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222001522.2075833-1-xmei5@asu.edu/mbox/",
+      "hash": "750c94300825bda990af4cfd4ce360e4a88eafc0",
+      "commitRef": "d41c79e10ccbac01c4803b2fd859038f798b9a4d",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Xiang Mei",
+      "date": "2026-12-22T00:15:22",
+      "summary": "vxlan_config_apply() 将 vxlan_dev 的 needed_headroom 累加类型由 unsigned short 改为 unsigned int，并通过 ip_tunnel_limit_headroom() 对继承自下层设备的 headroom 设置上限，避免 bridge、veth 组合循环叠加至接近 65535。该上限可防止 16 位 sk_buff 头部偏移截断、异常扩展未初始化 headroom，以及 neigh_resolve_output() 中负偏移导致 __skb_pull() 推进数据指针约 4 GiB 后触发页故障。",
+      "tags": [
+        "Linux内核网络",
+        "包处理",
+        "驱动"
+      ],
+      "relevance": "low",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
       "id": 15117320,
       "title": "[net] selftests: ovpn: fix socket leak in nl_ctx_alloc_flags()",
       "url": "https://lore.kernel.org/r/20261221235701.1021323-1-bailuyao1997@gmail.com",
@@ -2749,6 +2975,31 @@
         "Linux内核网络"
       ],
       "relevance": "medium",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15117319,
+      "title": "[net] net/mlx5e: Fix unbalanced fmsg binary nest on dump create error",
+      "url": "https://lore.kernel.org/r/20261221235657.1021300-1-bailuyao1997@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221235657.1021300-1-bailuyao1997@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221235657.1021300-1-bailuyao1997@gmail.com/mbox/",
+      "hash": "788c941c1ce9c9a06f703068d6926db2d65175cd",
+      "commitRef": "48e16472a3edcfda42a79706c27f5715414ee51d",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Luyao Bai",
+      "date": "2026-12-21T23:56:57",
+      "summary": "drivers/net/ethernet/mellanox/mlx5/core/en/health.c 中的 mlx5e_health_rsc_fmsg_dump() 将 devlink_fmsg_binary_pair_nest_start() 移到 mlx5_rsc_dump_cmd_create() 成功之后，避免创建固件资源 dump 命令失败时 fmsg->putting_binary 未复位。原先失败路径跳过 nest_end 会令后续写入记录 -EINVAL，导致 tx/rx reporter 的 devlink health dump 整体失败且不保存错误信息；调整后所有启动 binary pair nest 的路径都能正确结束，改善错误处理正确性和 dump 完整性。",
+      "tags": [
+        "Linux内核网络",
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 2,
       "summarySource": "ai"
     },
@@ -3212,6 +3463,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15114970,
+      "title": "[net-next,v2] net/smc: validate smc_diag_req length before reading diag_ext",
+      "url": "https://lore.kernel.org/r/20261221072034.55411-2-mjambigi@linux.ibm.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221072034.55411-2-mjambigi@linux.ibm.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221072034.55411-2-mjambigi@linux.ibm.com/mbox/",
+      "hash": "4026861da02d05ff6193b1b34f5e212dd581f8a4",
+      "commitRef": "d3e81d3d23ae41c9bd46a8f2ca836ddf81c0c609",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Mahanta Jambigi",
+      "date": "2026-12-21T07:20:35",
+      "summary": "net/smc/smc_diag.c 在 smc_diag_dump() 中改用 nlmsg_payload() 按 sizeof(struct smc_diag_req) 校验并取得请求，过短时返回 -EINVAL；再将已校验指针传给 smc_diag_dump_proto() 和 __smc_diag_dump()，替换 nlmsg_data() 的重复解析。这样可避免读取缺失 diag_ext 时落入 skb 未初始化尾部内存，消除无效读取及潜在信息泄露风险，并确保 SMC Netlink 转储正确处理短消息。",
+      "tags": [
+        "Socket",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
       "id": 15114773,
       "title": "[net] net/mlx5e: kTLS, Count decrypted packets merged by HW GRO",
       "url": "https://lore.kernel.org/r/20261221063812.2993330-1-tariqt@nvidia.com",
@@ -3502,6 +3778,29 @@
       "relevance": "high",
       "readingTime": 4,
       "summarySource": "ai"
+    },
+    {
+      "id": 15112099,
+      "title": "[net,v2] net: usb: cdc_ncm: ensure low-mem NTB size forces a short packet",
+      "url": "https://lore.kernel.org/r/20261219232005.94467-1-william@wkennington.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219232005.94467-1-william@wkennington.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261219232005.94467-1-william@wkennington.com/mbox/",
+      "hash": "fe82aa15b1623cc20c342fdbbba7c8be84fd4ca1",
+      "commitRef": "9cf9e56a1ec6242d4e2aa4d2f66cd054f4261f73",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "William A. Kennington III",
+      "date": "2026-12-19T23:20:05",
+      "summary": "cdc_ncm_update_rxtx_max() increments ctx->tx_max by one byte whenever it is smaller than dwNtbOutMaxSize and divisible by the bulk OUT maxpacket size, so cdc_ncm_fill_tx_frame() always has room to append a trailing zero byte and end shorter NTBs with a short USB packet. The low-memory fallback in cdc_ncm_fill_tx_frame() skips that adjustment and sets ctx->tx_curr_size directly to USB_CDC_NCM_NTB_M…",
+      "tags": [
+        "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
     },
     {
       "id": 15112000,
