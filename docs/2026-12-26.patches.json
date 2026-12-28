@@ -1,12 +1,12 @@
 {
   "date": "2026-12-26",
-  "fetchedAt": "2026-12-28T05:53:25+0800",
+  "fetchedAt": "2026-12-28T09:56:26+0800",
   "totals": {
     "inReview": 66,
     "merged": 45,
     "rfc": 2,
-    "aiSummaries": 100,
-    "excerpts": 11
+    "aiSummaries": 102,
+    "excerpts": 9
   },
   "inReview": [
     {
@@ -925,11 +925,14 @@
       "state": "changes-requested",
       "submitter": "Qijun Xie",
       "date": "2026-12-26T06:53:42",
-      "summary": "mediatek_dwmac_clks_config() enables the bulk clocks before enabling the optional internal RMII clock. If the latter fails, probe returns the error directly and the runtime resume path only unwinds stmmac_clk and pclk. The bulk clocks remain prepared and enabled in either case. Disable and unprepare the bulk clocks before returning the RMII clock error. An AI coding assistant found this during cod…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "mediatek_dwmac_clks_config() 在启用 plat->rmii_internal_clk 失败时，新增 clk_bulk_disable_unprepare(variant->num_clks, plat->clks)，回滚已批量使能的 stmmac 平台时钟，避免探测或运行时恢复失败后遗留时钟引用。QEMU 对4或5个 bulk clock 注入 -EIO，重试并禁用后的 enable_count 从1降为0。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15126834,
@@ -1358,11 +1361,15 @@
       "state": "superseded",
       "submitter": "Benjamin Aregger (HESS AG)",
       "date": "2026-12-25T21:25:30",
-      "summary": "can-gw does not send a frame back to its incoming interface (can_iif) and limits the number of hops (can_gw_hops). vxcan_xmit() handles both values wrongly: - can_iif is kept when the frame enters another network namespace, where this ifindex has no meaning. If it matches the ifindex of the destination device by chance, can-gw silently drops the frame. And frames can be routed back to the vxcan in…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "drivers/net/can/vxcan.c 的 vxcan_xmit() 调整 vxcan 跨网络命名空间时的 CAN 网关元数据处理：仅在 dev 与 peer 不属于同一网络命名空间时，才将 csx->can_gw_hops 归零，并把 csx->can_iif 设置为 peer->ifindex；同命名空间转发不再无条件重置跳数，从而避免 can-gw 帧被错误回送、接口索引误匹配导致丢帧，以及 max_hops 失效形成无限循环。该修复还保留跨命名空间边界时更新 can_skb_uid 的行为，并通过 net/can selftests（含 test_vxcan_gw.sh）验证相关问题。",
+      "tags": [
+        "Linux内核网络",
+        "容器网络",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15126427,

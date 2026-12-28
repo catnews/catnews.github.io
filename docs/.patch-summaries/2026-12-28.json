@@ -442,5 +442,183 @@
     "r": "high",
     "m": 2,
     "d": "2026-12-28"
+  },
+  "15128695": {
+    "s": "mlx5e_tc_tun_parse_geneve_options() 在构造 GENEVE TLV 选项前，新增 option_key->length 与 option_mask->length 的栈边界校验，乘4后不得超过4字节的 opt_data_key/opt_data_mask，并保留固件 max_tlv_option_data_len 最多31 dword（124字节）的限制，避免 memcpy 越界破坏内核栈，同时拒绝畸形 TC flower 卸载规则。QEMU 下使用 KASAN 直接调用函数验证，未在真实硬件测试。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-28"
+  },
+  "15128684": {
+    "s": "net/atm/resources.c 的 __alloc_atm_dev() 改为用 kstrdup(type, GFP_KERNEL) 复制设备类型名并处理分配失败；net/atm/atm_sysfs.c 的 atm_release() 及 atm_dev_register() 的 inuse/注册失败路径新增 kfree(dev->type)，使 dev->type 生命周期与 struct atm_dev 绑定。修复 usbatm_atm_init() 启动失败后 atm_dev_deregister() 仅释放注册引用、usbatm_usb_probe() 释放 instance 造成的 KASAN slab-use-after-free（ATM_GETTYPE ioctl 中 strlen 读取已释放缓冲区）。",
+    "t": [
+      "Linux内核网络",
+      "驱动"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15128681": {
+    "s": "drivers/net/netkit.c 新增 NETKIT_HEADROOM_MAX/NETKIT_TAILROOM_MAX（均为 1024），netkit_policy 中 IFLA_NETKIT_HEADROOM 与 IFLA_NETKIT_TAILROOM 由 NLA_U16 改为 NLA_POLICY_MAX(NLA_U16, 1024)，限制用户态写入的 dev->needed_headroom/needed_tailroom。避免超大 headroom 使 LL_RESERVED_SPACE 超过 U16_MAX、skb_reset_network_header() 截断 16 位 network_header 使 skb_network_offset 变负，经 neigh_resolve_output() 的 __skb_pull() 放大为 0xffff0000，最终在 eth_header() 中越界写触发 Oops。",
+    "t": [
+      "驱动",
+      "虚拟化",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15128677": {
+    "s": "net/core/sock_reuseport.c 的 run_bpf_filter() 新增 hdr_len<0 与 len>skb->len 校验，并在 skb 未共享但 len>skb_headlen(skb) 时也执行 skb_clone() 后再 pskb_pull()，避免 pskb_pull() 触发 pskb_expand_head()/skb_might_realloc() 释放 skb->head 而使 reuseport_select_sock() 期间缓存的 ip_hdr(skb) 指针悬空；非克隆路径改用 __skb_pull/__skb_push 临时推进数据指针。修复 xt_socket 匹配 SO_REUSEPORT cBPF 监听者在非线性 skb 上拒绝通配匹配时 ipt_do_table() 的 KASAN use-after-free。",
+    "t": [
+      "eBPF",
+      "Socket",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15128625": {
+    "s": "net/nfc/nci/rsp.c 在 nci_core_reset_rsp_packet() 与 nci_core_conn_create_rsp_packet() 解析响应结构前增加 skb_headlen(skb) < sizeof(*rsp) 检查：nci_valid_size() 原本仅保证至少 1 字节负载，导致 skb->len==2 时读取 3 字节 struct nci_core_reset_rsp 越界、conn_create 响应在 status==NCI_STATUS_OK 时读取 4 字节结构体的未初始化内存。截断响应时改以 NCI_STATUS_SYNTAX_ERROR 完成挂起请求（返回 -EPROTO），修复 KMSAN uninit-value 报告。",
+    "t": [
+      "Linux内核网络",
+      "包处理"
+    ],
+    "r": "medium",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15128471": {
+    "s": "net/sched/sch_cbs.c 移除 cbs_list_lock，cbs_dev_notifier() 改为持有 RTNL 时遍历整条 cbs_list，一次性为该 net_device 上所有 CBS 实例刷新速率；新增 cbs_get_port_rate() 通过 netif_get_link_ksettings() 惰性查询链路速率，cbs_set_port_rate() 仍负责写入单个实例的 atomic64 port_rate。设备匹配改用 q->watchdog.qdisc，覆盖 cbs_graft() 失败时 child 为 noop_qdisc 的实例。修复老实例在 NETDEV_UP/NETDEV_CHANGE 后仍用旧速率计算 credits 的问题（10→100 Mbit/s、50 Mbit/s idleslope 下老实例整形约 8.6 Mbit/s）。",
+    "t": [
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15128027": {
+    "s": "修复 UDP GSO_PARTIAL skb 经 VXLAN 等隧道时校验和错误被丢包的问题：UDP GSO 路径改为按 skb->len 而非单段长度的 uh->len 计算，使校验和重新覆盖整个 skb，仅 GSO_PARTIAL 保留 uh->len 为单段长度，同时修正嵌套隧道场景。drivers/net/ethernet/meta/mpnic/mpnic_txrx.c 的 mpnic_tx_lso() 同步改用 skb->len - skb_checksum_start_offset(skb) 计算 payload_len，并用 csum_replace_by_diff() 修正 TCP/UDP 校验和。问题在 ixgbe X520 网卡上以 QUIC 流量复现。",
+    "t": [
+      "TCP/IP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15128021": {
+    "s": "ocelot_net.c 修正 LAG 上下级遍历：ocelot_netdevice_lag_changeupper()、prechangeupper() 及 lag_join_undo() 通过 ocelot_netdevice_offloads_lag() 跳过非本 bond 的 Ocelot lower，并纠正桥端口参数传递，避免误触发 WARN_ON、遗留 bridge 指针及桥释放后被发送路径访问。",
+    "t": [
+      "驱动",
+      "网桥"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15128006": {
+    "s": "virtio_net 在 suspend/resume 期间不再随 virtqueue 数组释放 XDP 程序与 AF_XDP pool，改为在 RTNL 设备脱离阶段仅删除 virtqueues，并在 virtnet_ndo_xdp_xmit() 检查 netif_device_present()，避免恢复前使用已释放资源。由此修复恢复后 XDP_DROP 失效、ethtool -K eth0 rx-gro-hw off 返回 -EBUSY、关闭 AF_XDP socket 时 xp_dma_unmap() oops，以及 XDP_REDIRECT 访问悬空数组的问题；QEMU KASAN 可复现，修复后程序和 AF_XDP 零拷贝套接字在恢复后仍可用。",
+    "t": [
+      "XDP",
+      "虚拟化",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15127976": {
+    "s": "改动位于 mm/vma 与 fs/proc/task_mmu.c，为 BPF task_vma 迭代器提供无需获取 mmap_lock 的 VMA 遍历接口，并调整 lock_next_vma() 的错误码及输出参数传递方式。核心是内存管理中的 VMA 并发访问与锁机制，不涉及网络协议栈、网络设备或联网路径。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15127919": {
+    "s": "net/sctp/ulpqueue.c 新增 sctp_ulpq_pd_can_start()，从 sk_buff 转换出的 sctp_ulpevent 读取 TSN、SSN 和标志，结合累计 TSN 与 sctp_ssn_peek() 判断能否启动部分交付，并在重组取消息路径调用。仅当前序 TSN 无缺口且消息为流中下一条有序消息时交付，避免绕过 sctp_ulpq_order() 造成乱序，也避免缺片使交付停滞；I-DATA 不受影响。",
+    "t": [
+      "TCP/IP",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15126837": {
+    "s": "mediatek_dwmac_clks_config() 在启用 plat->rmii_internal_clk 失败时，新增 clk_bulk_disable_unprepare(variant->num_clks, plat->clks)，回滚已批量使能的 stmmac 平台时钟，避免探测或运行时恢复失败后遗留时钟引用。QEMU 对4或5个 bulk clock 注入 -EIO，重试并禁用后的 enable_count 从1降为0。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-28"
+  },
+  "15126470": {
+    "s": "drivers/net/can/vxcan.c 的 vxcan_xmit() 调整 vxcan 跨网络命名空间时的 CAN 网关元数据处理：仅在 dev 与 peer 不属于同一网络命名空间时，才将 csx->can_gw_hops 归零，并把 csx->can_iif 设置为 peer->ifindex；同命名空间转发不再无条件重置跳数，从而避免 can-gw 帧被错误回送、接口索引误匹配导致丢帧，以及 max_hops 失效形成无限循环。该修复还保留跨命名空间边界时更新 can_skb_uid 的行为，并通过 net/can selftests（含 test_vxcan_gw.sh）验证相关问题。",
+    "t": [
+      "Linux内核网络",
+      "容器网络",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15125387": {
+    "s": "修改 drivers/net/phy/aquantia/aquantia_main.c 中 aqr113c_get_features()：移除 aqr111_get_features() 固定构造链路模式及显式追加 10000baseT_Full 的逻辑，改为在 phydev->c45_ids.mmds_present 中补充 MDIO_DEVS_PMAPMD 与 MDIO_DEVS_AN，使 Clause 22 发现路径也能调用 genphy_c45_pma_read_abilities()，并保留 TP 位。该改动纠正 AQR113C 速率与双工能力误报，读取 10M 至 10G PMA 能力及 EEE，同时避免错误通告 1000baseT_Half，影响链路模式配置、自动协商和 PHY 探测正确性。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-28"
+  },
+  "15124001": {
+    "s": "PPPoE 发送路径在 GRO 完成及 channel transmit 时为 sk_buff 设置 SKB_GSO_PPPOE，去封装和 flowtable 中清除该位，并要求驱动声明 NETIF_F_GSO_PPPOE。GSO 检查跳过 PPPoE/PPP 头以正确处理 IPv4 DF；部分分段按单段负载更新 PPPoE 长度，缺少该位的注入包则完整分段，避免普通 TSO 错算长度导致桥接转发异常。KUnit/QEMU 与真实硬件 igc_tso() 注入测试验证了修复。",
+    "t": [
+      "包处理",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-28"
+  },
+  "15129308": {
+    "s": "在 drivers/net/ieee802154/mac802154_hwsim.h 中，将 MAC802154_HWSIM_CMD_MAX 的计算基准从未声明的 __MAC802154_HWSIM_MAX 改为枚举终止项 __MAC802154_HWSIM_CMD_MAX 并减 1。该宏当前未使用，因此修复的是未来使用者可能触发的潜在编译错误；命令取值及用户态 ABI 均不改变，现有行为和性能不受影响。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-28"
+  },
+  "15129237": {
+    "s": "改动位于 Documentation/devicetree/bindings/leds/common.yaml，在 trigger 枚举中新增 pse，并将 trigger-sources 指向的 PSE PI 状态定义为 LED 所示内容；仅补充设备树模式校验文档，不修改 PoE 驱动或 TCP/IP、路由、Netfilter 等网络栈逻辑。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-28"
   }
 }

@@ -1,12 +1,12 @@
 {
   "date": "2026-12-24",
-  "fetchedAt": "2026-12-28T05:53:25+0800",
+  "fetchedAt": "2026-12-28T09:56:26+0800",
   "totals": {
     "inReview": 105,
     "merged": 89,
     "rfc": 2,
-    "aiSummaries": 182,
-    "excerpts": 12
+    "aiSummaries": 183,
+    "excerpts": 11
   },
   "inReview": [
     {
@@ -1002,15 +1002,15 @@
       "state": "rfc",
       "submitter": "Qingfang Deng",
       "date": "2026-12-24T07:58:52",
-      "summary": "A bridge can forward a PPPoE GRO packet to a device that supports TSO and hardware checksumming. The inner GSO type alone lets the packet reach the driver, even though the network header points to PPPoE and ordinary TSO cannot update the PPPoE payload length. Mark PPPoE packets with SKB_GSO_PPPOE on GRO completion and channel transmit. Clear the bit on decapsulation in PPPoE and the flowtable. Req…",
+      "summary": "PPPoE 发送路径在 GRO 完成及 channel transmit 时为 sk_buff 设置 SKB_GSO_PPPOE，去封装和 flowtable 中清除该位，并要求驱动声明 NETIF_F_GSO_PPPOE。GSO 检查跳过 PPPoE/PPP 头以正确处理 IPv4 DF；部分分段按单段负载更新 PPPoE 长度，缺少该位的注入包则完整分段，避免普通 TSO 错算长度导致桥接转发异常。KUnit/QEMU 与真实硬件 igc_tso() 注入测试验证了修复。",
       "tags": [
-        "网桥",
+        "包处理",
         "驱动",
-        "包处理"
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15123972,
@@ -1804,7 +1804,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Hamza Mahfooz",
       "date": "2026-12-23T19:32:28",
       "summary": "drivers/net/hyperv/netvsc_drv.c 去掉 netvsc_register_vf() 中用 dev_change_net_namespace() 把 VF 迁到 netvsc 设备所在 netns 的逻辑：该调用发生在 VF 自身 NETDEV_REGISTER notifier 内、已持有 VF 实例锁，ops-locked 的 mlx5/mana VF 会二次取锁并与 RTNL 死锁（kworker 阻塞超 10 秒，网络无法配置直至重启）。改为 VF 先 join 注册时的 netns，迁移交给 vfns_work 执行，并避免重置 vf_add 状态以免 host 未重发关联时卡在等待。",

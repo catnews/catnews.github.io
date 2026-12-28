@@ -1,12 +1,12 @@
 {
   "date": "2026-12-25",
-  "fetchedAt": "2026-12-28T05:53:25+0800",
+  "fetchedAt": "2026-12-28T09:56:26+0800",
   "totals": {
     "inReview": 93,
     "merged": 54,
     "rfc": 19,
-    "aiSummaries": 137,
-    "excerpts": 10
+    "aiSummaries": 138,
+    "excerpts": 9
   },
   "inReview": [
     {
@@ -775,7 +775,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Hyunwoo Kim",
       "date": "2026-12-25T08:23:29",
       "summary": "修复 IPv6 重定向异常与父 FIB 路由共享 metrics 时，MTU 更新触发 copy-on-write 丢弃旧 metrics 引用导致的 UAF：新增 dst_cow_metrics_put()，在 dst_cow_metrics_generic() 生成拷贝时把 dst 对旧 metrics 的引用转移给拷贝，拷贝释放时一并释放；ip_dst_metrics_put() 按 DST_METRICS_REFCOUNTED 标志分派释放路径。KASAN 报告 ip6_dst_mtu_maybe_forward() 读取已释放内存，栈为 tcp_current_mss→tcp_send_mss→tcp_sendmsg_locked，分配者 fib6_metric_set()，释放者 ip6_dst_destroy()。",
@@ -1780,11 +1780,15 @@
       "state": "new",
       "submitter": "Shawn Guo",
       "date": "2026-12-25T02:32:30",
-      "summary": "Commit 184ee52965c3 (\"net: phy: aquantia: add get_features() for AQR113C\") gave AQR113C a fixed list of link modes, saying that the PHY misreports its speeds in the PMA extended abilities registers. It doesn't. The PHY in question was described in DT without \"ethernet-phy-ieee802.3-c45\", so it was created as a Clause 22 PHY and phy_probe() read its abilities from BMSR/ESTATUS, which only show 100M…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "修改 drivers/net/phy/aquantia/aquantia_main.c 中 aqr113c_get_features()：移除 aqr111_get_features() 固定构造链路模式及显式追加 10000baseT_Full 的逻辑，改为在 phydev->c45_ids.mmds_present 中补充 MDIO_DEVS_PMAPMD 与 MDIO_DEVS_AN，使 Clause 22 发现路径也能调用 genphy_c45_pma_read_abilities()，并保留 TP 位。该改动纠正 AQR113C 速率与双工能力误报，读取 10M 至 10G PMA 能力及 EEE，同时避免错误通告 1000baseT_Half，影响链路模式配置、自动协商和 PHY 探测正确性。",
+      "tags": [
+        "Linux内核网络",
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15125370,

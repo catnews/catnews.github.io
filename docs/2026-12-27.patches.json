@@ -1,12 +1,12 @@
 {
   "date": "2026-12-27",
-  "fetchedAt": "2026-12-28T05:53:25+0800",
+  "fetchedAt": "2026-12-28T09:56:26+0800",
   "totals": {
     "inReview": 83,
     "merged": 30,
     "rfc": 3,
-    "aiSummaries": 86,
-    "excerpts": 27
+    "aiSummaries": 97,
+    "excerpts": 16
   },
   "inReview": [
     {
@@ -505,11 +505,15 @@
       "state": "new",
       "submitter": "Ziheng Wei",
       "date": "2026-12-27T09:53:20",
-      "summary": "In mlx5e_tc_tun_parse_geneve_options(), opt_data_key and opt_data_mask are 4-byte __be32 stack variables. The function only checks option_key->length against max_tlv_option_data_len (a 5-bit firmware capability allowing up to 31 dwords, or 124 bytes) and does not check option_mask->length at all. When firmware advertises max_geneve_tlv_option_data_len > 1, a tc flower offload rule with a multi-dwo…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "mlx5e_tc_tun_parse_geneve_options() 在构造 GENEVE TLV 选项前，新增 option_key->length 与 option_mask->length 的栈边界校验，乘4后不得超过4字节的 opt_data_key/opt_data_mask，并保留固件 max_tlv_option_data_len 最多31 dword（124字节）的限制，避免 memcpy 越界破坏内核栈，同时拒绝畸形 TC flower 卸载规则。QEMU 下使用 KASAN 直接调用函数验证，未在真实硬件测试。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15128684,
@@ -526,13 +530,14 @@
       "state": "new",
       "submitter": "丁泰棋",
       "date": "2026-12-27T09:35:50",
-      "summary": "__alloc_atm_dev() stores the caller-provided type pointer directly into dev->type without copying it. However, usbatm_atm_init() passes instance->driver_name, which is embedded inside the heap-allocated struct usbatm_data. When instance->driver->atm_start() fails, usbatm_atm_init() calls atm_dev_deregister() and returns an error. If a concurrent atm_dev_ioctl() caller already obtained a reference…",
+      "summary": "net/atm/resources.c 的 __alloc_atm_dev() 改为用 kstrdup(type, GFP_KERNEL) 复制设备类型名并处理分配失败；net/atm/atm_sysfs.c 的 atm_release() 及 atm_dev_register() 的 inuse/注册失败路径新增 kfree(dev->type)，使 dev->type 生命周期与 struct atm_dev 绑定。修复 usbatm_atm_init() 启动失败后 atm_dev_deregister() 仅释放注册引用、usbatm_usb_probe() 释放 instance 造成的 KASAN slab-use-after-free（ATM_GETTYPE ioctl 中 strlen 读取已释放缓冲区）。",
       "tags": [
+        "Linux内核网络",
         "驱动"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15128681,
@@ -549,13 +554,15 @@
       "state": "new",
       "submitter": "Weiming Shi",
       "date": "2026-12-27T09:28:28",
-      "summary": "IFLA_NETKIT_HEADROOM and IFLA_NETKIT_TAILROOM accept any u16 value up to U16_MAX and store it directly in dev->needed_headroom and dev->needed_tailroom. An unbounded tailroom forces up to 64 KiB of tailroom reservation on every locally generated skb, and when LL_RESERVED_SPACE(dev) exceeds U16_MAX (for example with IFLA_NETKIT_HEADROOM = 65535 under userns CAP_NET_ADMIN), skb_reset_network_header(…",
+      "summary": "drivers/net/netkit.c 新增 NETKIT_HEADROOM_MAX/NETKIT_TAILROOM_MAX（均为 1024），netkit_policy 中 IFLA_NETKIT_HEADROOM 与 IFLA_NETKIT_TAILROOM 由 NLA_U16 改为 NLA_POLICY_MAX(NLA_U16, 1024)，限制用户态写入的 dev->needed_headroom/needed_tailroom。避免超大 headroom 使 LL_RESERVED_SPACE 超过 U16_MAX、skb_reset_network_header() 截断 16 位 network_header 使 skb_network_offset 变负，经 neigh_resolve_output() 的 __skb_pull() 放大为 0xffff0000，最终在 eth_header() 中越界写触发 Oops。",
       "tags": [
-        "包处理"
+        "驱动",
+        "虚拟化",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15128677,
@@ -572,15 +579,15 @@
       "state": "new",
       "submitter": "Weiming Shi",
       "date": "2026-12-27T08:55:47",
-      "summary": "run_bpf_filter() only clones skb when skb_shared(skb) is true before calling pskb_pull(skb, hdr_len). On an unshared, uncloned skb, pskb_pull() can still call pskb_expand_head() and free skb->head when hdr_len > skb_headlen(skb) with insufficient tailroom (or via skb_might_realloc()), invalidating header pointers held across reuseport_select_sock(). For example, ipt_do_table() caches ip_hdr(skb) a…",
+      "summary": "net/core/sock_reuseport.c 的 run_bpf_filter() 新增 hdr_len<0 与 len>skb->len 校验，并在 skb 未共享但 len>skb_headlen(skb) 时也执行 skb_clone() 后再 pskb_pull()，避免 pskb_pull() 触发 pskb_expand_head()/skb_might_realloc() 释放 skb->head 而使 reuseport_select_sock() 期间缓存的 ip_hdr(skb) 指针悬空；非克隆路径改用 __skb_pull/__skb_push 临时推进数据指针。修复 xt_socket 匹配 SO_REUSEPORT cBPF 监听者在非线性 skb 上拒绝通配匹配时 ipt_do_table() 的 KASAN use-after-free。",
       "tags": [
         "eBPF",
-        "TCP/IP",
-        "Socket"
+        "Socket",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15128626,
@@ -622,13 +629,14 @@
       "state": "new",
       "submitter": "Cong Nguyen",
       "date": "2026-12-27T08:22:28",
-      "summary": "nci_valid_size() only checks that an NCI response packet has at least 1 byte of payload, not that the payload covers the per-opcode response structure: - nci_core_reset_rsp_packet() reads the 3-byte struct nci_core_reset_rsp whenever skb->len != 1 (e.g. skb->len == 2), reading uninitialized memory past the payload. - nci_core_conn_create_rsp_packet() casts skb->data to the 4-byte struct nci_core_c…",
+      "summary": "net/nfc/nci/rsp.c 在 nci_core_reset_rsp_packet() 与 nci_core_conn_create_rsp_packet() 解析响应结构前增加 skb_headlen(skb) < sizeof(*rsp) 检查：nci_valid_size() 原本仅保证至少 1 字节负载，导致 skb->len==2 时读取 3 字节 struct nci_core_reset_rsp 越界、conn_create 响应在 status==NCI_STATUS_OK 时读取 4 字节结构体的未初始化内存。截断响应时改以 NCI_STATUS_SYNTAX_ERROR 完成挂起请求（返回 -EPROTO），修复 KMSAN uninit-value 报告。",
       "tags": [
+        "Linux内核网络",
         "包处理"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15128607,
@@ -944,13 +952,14 @@
       "state": "new",
       "submitter": "Zhiqi Zhang",
       "date": "2026-12-27T04:41:15",
-      "summary": "cbs_dev_notifier() stops at the first CBS instance attached to the notified device. Since new instances are added at the head of cbs_list, only the most recently created instance refreshes its port_rate on NETDEV_UP or NETDEV_CHANGE. Older instances continue to calculate credits and packet transmission times using the previous link speed. Found by manual source inspection. Reproduce with two softw…",
+      "summary": "net/sched/sch_cbs.c 移除 cbs_list_lock，cbs_dev_notifier() 改为持有 RTNL 时遍历整条 cbs_list，一次性为该 net_device 上所有 CBS 实例刷新速率；新增 cbs_get_port_rate() 通过 netif_get_link_ksettings() 惰性查询链路速率，cbs_set_port_rate() 仍负责写入单个实例的 atomic64 port_rate。设备匹配改用 q->watchdog.qdisc，覆盖 cbs_graft() 失败时 child 为 noop_qdisc 的实例。修复老实例在 NETDEV_UP/NETDEV_CHANGE 后仍用旧速率计算 credits 的问题（10→100 Mbit/s、50 Mbit/s idleslope 下老实例整形约 8.6 Mbit/s）。",
       "tags": [
-        "包处理"
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15128027,
@@ -967,15 +976,15 @@
       "state": "new",
       "submitter": "Danish Khateeb",
       "date": "2026-12-27T03:52:19",
-      "summary": "UDP GSO packets sent through a tunnel such as VXLAN can arrive with a wrong checksum and get dropped. The reporter sees this with QUIC from a VM on a host with an ixgbe NIC. The tunnel code and the drivers expect the checksum of a GSO_PARTIAL skb to cover the whole skb, like for TCP. Since the commits below it only covers one segment. Intel NICs and fbnic then send a wrong inner checksum. For NICs…",
+      "summary": "修复 UDP GSO_PARTIAL skb 经 VXLAN 等隧道时校验和错误被丢包的问题：UDP GSO 路径改为按 skb->len 而非单段长度的 uh->len 计算，使校验和重新覆盖整个 skb，仅 GSO_PARTIAL 保留 uh->len 为单段长度，同时修正嵌套隧道场景。drivers/net/ethernet/meta/mpnic/mpnic_txrx.c 的 mpnic_tx_lso() 同步改用 skb->len - skb_checksum_start_offset(skb) 计算 payload_len，并用 csum_replace_by_diff() 修正 TCP/UDP 校验和。问题在 ixgbe X520 网卡上以 QUIC 流量复现。",
       "tags": [
         "TCP/IP",
         "驱动",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15128026,
@@ -1115,14 +1124,14 @@
       "state": "new",
       "submitter": "Koral Ilgun",
       "date": "2026-12-27T03:45:49",
-      "summary": "From: Koral Ilgun <koral.ilgun@adtran.com> ocelot_netdevice_lag_changeupper() and ocelot_netdevice_lag_prechangeupper() return at the first lower of a LAG that is not an ocelot port whose bond is this LAG. That lower can be a port of another driver, and the ocelot ports after it then miss the event: - When the LAG joins a bridge, such a port does not run ocelot_netdevice_bridge_join(). When it lat…",
+      "summary": "ocelot_net.c 修正 LAG 上下级遍历：ocelot_netdevice_lag_changeupper()、prechangeupper() 及 lag_join_undo() 通过 ocelot_netdevice_offloads_lag() 跳过非本 bond 的 Ocelot lower，并纠正桥端口参数传递，避免误触发 WARN_ON、遗留 bridge 指针及桥释放后被发送路径访问。",
       "tags": [
-        "网桥",
-        "驱动"
+        "驱动",
+        "网桥"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15128020,
@@ -1210,15 +1219,15 @@
       "state": "new",
       "submitter": "Haishuang Yan",
       "date": "2026-12-27T02:28:52",
-      "summary": "virtnet_freeze() frees the queue arrays, dropping the XDP program with them, and virtnet_restore() allocates new ones without it. After resume packets bypass the program (e.g. XDP_DROP stops dropping), and once it is detached, \"ethtool -K eth0 rx-gro-hw off\" fails with -EBUSY. AF_XDP pools are lost the same way, and closing the socket oopses in xp_dma_unmap(). XDP_REDIRECT to the device during sus…",
+      "summary": "virtio_net 在 suspend/resume 期间不再随 virtqueue 数组释放 XDP 程序与 AF_XDP pool，改为在 RTNL 设备脱离阶段仅删除 virtqueues，并在 virtnet_ndo_xdp_xmit() 检查 netif_device_present()，避免恢复前使用已释放资源。由此修复恢复后 XDP_DROP 失效、ethtool -K eth0 rx-gro-hw off 返回 -EBUSY、关闭 AF_XDP socket 时 xp_dma_unmap() oops，以及 XDP_REDIRECT 访问悬空数组的问题；QEMU KASAN 可复现，修复后程序和 AF_XDP 零拷贝套接字在恢复后仍可用。",
       "tags": [
         "XDP",
-        "Socket",
-        "虚拟化"
+        "虚拟化",
+        "驱动"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15128007,
@@ -1352,13 +1361,14 @@
       "state": "new",
       "submitter": "Suren Baghdasaryan",
       "date": "2026-12-27T01:45:31",
-      "summary": "The BPF task_vma iterator cannot use lock_next_vma() because it can be called from contexts which must not sleep and which might have interrupted a holder of the mmap lock, so it cannot fall back to that lock. bpf_iter_task_vma_find_next() therefore reimplements the lookup without the fallback, by walking the VMA tree under RCU, remembering the bounds of the VMA it found and then looking it up aga…",
+      "summary": "改动位于 mm/vma 与 fs/proc/task_mmu.c，为 BPF task_vma 迭代器提供无需获取 mmap_lock 的 VMA 遍历接口，并调整 lock_next_vma() 的错误码及输出参数传递方式。核心是内存管理中的 VMA 并发访问与锁机制，不涉及网络协议栈、网络设备或联网路径。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15127975,
@@ -1673,11 +1683,14 @@
       "state": "new",
       "submitter": "Austin Schuh",
       "date": "2026-12-26T23:14:32",
-      "summary": "With SCTP_PARTIAL_DELIVERY_POINT set, the reassembly code starts partial delivery of the message at the head of the reassembly queue as soon as enough of it is contiguous, whatever is missing before it.  Two things go wrong when there is a gap below it. Partial chunks skip sctp_ulpq_order(), so an ordered message is handed over ahead of a lower SSN on its stream, which RFC 9260, Section 6.6 forbid…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "net/sctp/ulpqueue.c 新增 sctp_ulpq_pd_can_start()，从 sk_buff 转换出的 sctp_ulpevent 读取 TSN、SSN 和标志，结合累计 TSN 与 sctp_ssn_peek() 判断能否启动部分交付，并在重组取消息路径调用。仅当前序 TSN 无缺口且消息为流中下一条有序消息时交付，避免绕过 sctp_ulpq_order() 造成乱序，也避免缺片使交付停滞；I-DATA 不受影响。",
+      "tags": [
+        "TCP/IP",
+        "包处理"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15127917,
