@@ -1,11 +1,11 @@
 {
   "date": "2026-12-26",
-  "fetchedAt": "2026-12-29T07:38:52+0800",
+  "fetchedAt": "2026-12-29T19:59:31+0800",
   "totals": {
     "inReview": 66,
-    "merged": 55,
+    "merged": 64,
     "rfc": 2,
-    "aiSummaries": 115,
+    "aiSummaries": 124,
     "excerpts": 6
   },
   "inReview": [
@@ -2138,6 +2138,56 @@
       "summarySource": "ai"
     },
     {
+      "id": 15117644,
+      "title": "[net-next,v2] net: net_test: fix skb_shared_info alignment in gso_test_func()",
+      "url": "https://lore.kernel.org/r/20261222030440.2331389-1-wangxiaolei01@kaihong.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222030440.2331389-1-wangxiaolei01@kaihong.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222030440.2331389-1-wangxiaolei01@kaihong.com/mbox/",
+      "hash": "8af48b06a25c00106a8db9c253a24d3a98ba1715",
+      "commitRef": "dcf01c1acc95f3f9bdb8b6f951cc35aaa28b94db",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Xiaolei Wang",
+      "date": "2026-12-22T03:04:40",
+      "summary": "gso_test_func() 在构造 sk_buff 时将 build_skb() 的长度参数统一改为 PAGE_SIZE，移除手工计算的 shinfo_size，使 skb_shared_info 位于页尾并保持自然对齐，同时令 truesize 反映完整页分配。该修正避免 SG 场景下 skb_segment() 调用 __skb_clone() 对未对齐 dataref 执行 atomic_inc()，防止 arm64 LSE 原子操作触发 alignment fault；arm64 与 qemu x86_64 上全部 GSO 用例通过。",
+      "tags": [
+        "TCP/IP",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15117636,
+      "title": "[net,v2] net: fix KASAN out-of-bounds read of alloc_skb_for_msg() headers",
+      "url": "https://lore.kernel.org/r/20261222030252.588102-1-piyus@presceralabs.ai",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222030252.588102-1-piyus@presceralabs.ai/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222030252.588102-1-piyus@presceralabs.ai/mbox/",
+      "hash": "0de5454e4c2912753cf5f4cf7ea8ff518f87f794",
+      "commitRef": "be197119dba74cff3fdd39c6325e0faaaf16c5bd",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Piyus Kedia",
+      "date": "2026-12-22T03:02:52",
+      "summary": "alloc_skb_for_msg() 为含 frag_list 的首 skb 分配并保留同等 headroom，复制首 skb 头部后设置 mac_len，且将 truesize 累加，使 __copy_skb_header() 复制的偏移仍指向真实 IPv4及传输头。修复 strparser、espintcp 到 xfrm4_rcv_encap() 路径的 KASAN 越界及 memmove(-65476) 内存破坏，阻止用户命名空间经回环触发崩溃。",
+      "tags": [
+        "TCP/IP",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
       "id": 15117625,
       "title": "[net,v2] mptcp: use refcount_inc_not_zero_acquire() in token lookups",
       "url": "https://lore.kernel.org/r/179790806013.1290947.14951420235894334852@otcaix.iscas.ac.cn",
@@ -2150,7 +2200,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Yang Wang",
+      "submitter": "Wang Yang",
       "date": "2026-12-22T02:54:20",
       "summary": "net/mptcp/token.c 的 mptcp_token_get_sock() 与 mptcp_token_iter_next() 将 sk->sk_refcnt 的 refcount_inc_not_zero() 替换为 refcount_inc_not_zero_acquire()，在成功取得 mptcp_sock/socket 引用后建立 acquire 内存序，再读取 msk->token、sock_net(sk) 等字段，避免弱内存序平台上引用计数成功后对象状态观察顺序缺乏保证的问题。正文未提供运行时测试结果，亦未在弱序硬件上验证。",
       "tags": [
@@ -2208,6 +2258,30 @@
       ],
       "relevance": "high",
       "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15117574,
+      "title": "ptp: idt82p33: avoid deadlock cancelling extts_work under lock",
+      "url": "https://lore.kernel.org/r/179790680528.243262.10256152203091994006@whu.edu.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179790680528.243262.10256152203091994006@whu.edu.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179790680528.243262.10256152203091994006@whu.edu.cn/mbox/",
+      "hash": "7b5289e91898b74fcf82c22359e456854ab4be88",
+      "commitRef": "0b625e570aad246e9d2398b1c8121318aa1ab587",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Keqin Zhang",
+      "date": "2026-12-22T02:33:25",
+      "summary": "idt82p33_extts_enable_mask() 将 cancel_delayed_work_sync() 改为异步 cancel_delayed_work()，避免调用者持 idt82p33->lock 时与同样获取该锁的 idt82p33_extts_check() 互相等待而死锁；最终同步取消仍由设备注销路径在锁外完成，保留 EXTTS 轮询与 idt82p33->lock 的串行语义。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
+      "readingTime": 3,
       "summarySource": "ai"
     },
     {
@@ -2499,6 +2573,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15117108,
+      "title": "[net,v2] udp: avoid creating duplicate reuseport groups",
+      "url": "https://lore.kernel.org/r/20261221200907.33753-1-ahacigu.linux@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221200907.33753-1-ahacigu.linux@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221200907.33753-1-ahacigu.linux@gmail.com/mbox/",
+      "hash": "38872659a1cb399537e67486d509726fb070d7d7",
+      "commitRef": "a786e9f71866ac875e994e166e555e1da57042c4",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Altan Hacigumus",
+      "date": "2026-12-21T20:09:07",
+      "summary": "udp_reuseport_add_sock() 在 bind 哈希链中优先选择带 sk_reuseport_cb、已属于 SO_REUSEPORT 组的匹配 socket，再调用 reuseport_add_sock()，避免 connect 后脱离组但仍留在端口链的 socket 导致重复建组。IPv6 共用路径同步修复，防止重启或新增 UDP worker 攫取全部新连接而其他 worker 无流量。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15117053,
       "title": "[net,v3,2/2] net: stmmac: Align BUF_SIZE_8KiB to 16 bytes within 13-bit descriptor field",
       "url": "https://lore.kernel.org/r/20261221184837.3003136-3-wens@kernel.org",
@@ -2540,6 +2639,56 @@
       "summary": "stmmac普通接收描述符新增NDESC_RX_BUF_MAX，以FIELD_MAX和ALIGN_DOWN将11位RBS1限制为16字节对齐，并调整ndesc_init_rx_desc()、ndesc_rx_set_on_ring()，避免描述符溢出及无效RDES3。该修复防止H616在MTU 2030时丢弃2045～2047字节帧，也避免RK3328将2047截为2040并向用户态返回陈旧数据；增强描述符、GMAC4和XGMAC路径不变。",
       "tags": [
         "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15116995,
+      "title": "[net,v5,2/2] udpv6: restore the network header before the encap error handlers",
+      "url": "https://lore.kernel.org/r/e22431e388a1de06e11b0d44b96db54546ea04cc.1797877463.git.malhyuk97@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/e22431e388a1de06e11b0d44b96db54546ea04cc.1797877463.git.malhyuk97@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/e22431e388a1de06e11b0d44b96db54546ea04cc.1797877463.git.malhyuk97@gmail.com/mbox/",
+      "hash": "b9da1f43dafed6ff6b695d03ab20a78379c1ba94",
+      "commitRef": "19502d669ad504a25d88bc8280def2922269863f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "JongHyuk Kim(MalHyuk)",
+      "date": "2026-12-21T18:26:19",
+      "summary": "`__udp6_lib_err_encap()` 在 `encap_err_lookup()` 完成后、调用 `__udp6_lib_err_encap_no_sk()` 前用 `skb_set_network_header()` 恢复原始 ICMPv6 报文头，避免 GUE、ICMPv6 和 ping 错误处理读取被引用包的 IPv6 头。原先会把引用 UDP 源端口 0x8000 当作 ICMPv6 类型，造成错误队列 offender、cmsg 和 ping 匹配错误；传输头仍在分发后恢复。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15116994,
+      "title": "[net,v5,1/2] udp: restore the network header before the encap error handlers",
+      "url": "https://lore.kernel.org/r/3b40365b9f78501308ece360385a7ba3c225b40d.1797877463.git.malhyuk97@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/3b40365b9f78501308ece360385a7ba3c225b40d.1797877463.git.malhyuk97@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/3b40365b9f78501308ece360385a7ba3c225b40d.1797877463.git.malhyuk97@gmail.com/mbox/",
+      "hash": "ab0fef8a08d60eeef8b786c943200aaa999cc7a4",
+      "commitRef": "ed1bbbcba2121140b4ce8494d2cb83659d8d895b",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "JongHyuk Kim(MalHyuk)",
+      "date": "2026-12-21T18:26:18",
+      "summary": "`__udp4_lib_err_encap()` 在内层 FOU/GUE 错误处理前恢复 `skb` 网络头，使 `ip_hdr()` 与 `IPCB(skb)->opt` 再次指向收到的 ICMP 报文，而非 ICMP 载荷引用的内层 IPv4 包。否则 `__ip_options_echo()` 会把发送方可控、最长 255 字节的选项长度写入 40 字节栈上 `optbuf`，触发 KASAN 栈越界；传输头随后再恢复。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
         "包处理"
       ],
       "relevance": "high",
@@ -2842,6 +2991,30 @@
       "summarySource": "ai"
     },
     {
+      "id": 15114506,
+      "title": "[net] Revert \"r8152: Use BMSR to detect the link state\"",
+      "url": "https://lore.kernel.org/r/20261221024059.3427569-1-lilinmao@kylinos.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221024059.3427569-1-lilinmao@kylinos.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221024059.3427569-1-lilinmao@kylinos.cn/mbox/",
+      "hash": "4cca28c807dd722402f15d578c7b350bf9dd81de",
+      "commitRef": "0c82fd8135186d1ee9f6dbe4b413c0ee5885d96b",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Linmao Li",
+      "date": "2026-12-21T02:40:59",
+      "summary": "修改USB以太网驱动drivers/net/usb/r8152.c中的set_carrier()：移除以MII_BMSR的BMSR_LSTATUS作为载波判定，改为调用rtl8152_get_speed()并依据speed的LINK_STATUS同步netif_carrier_ok、队列启停及链路状态，同时删除RTL8152_LINK_CHG延迟重检逻辑。原因是RTL8156B对端已建立链路但BMSR持续报告下线，导致接口始终NO-CARRIER；恢复判定可修复链路无法上线。代价是链路建立后的首次查询可能返回未知速率，较丢链路影响小。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
       "id": 15114497,
       "title": "[net,v2] net: marvell: prestera: Fix double destruction of FIB hash tables",
       "url": "https://lore.kernel.org/r/179781948576.20564.667073585469090929@stu.xidian.edu.cn",
@@ -2913,6 +3086,56 @@
       ],
       "relevance": "high",
       "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15113773,
+      "title": "[net,2/2] net/sched: sch_htb: reject quantum above INT_MAX",
+      "url": "https://lore.kernel.org/r/20261220183654.419829-3-jbt24@mails.tsinghua.edu.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220183654.419829-3-jbt24@mails.tsinghua.edu.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220183654.419829-3-jbt24@mails.tsinghua.edu.cn/mbox/",
+      "hash": "22c3690ec95eaf7a176f546142a5e1f61dfbd1ed",
+      "commitRef": "101c268d249578fb3e8e3a3eae50b95396f93efa",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Baiting Jiang",
+      "date": "2026-12-20T18:36:54",
+      "summary": "sch_htb的htb_change_class()新增hopt->quantum>INT_MAX检查，通过extack返回-EINVAL，并在分配或修改类状态前终止，避免u32 quantum截入有符号int后变负。复现值Q=4294967295；否则cl->quantum会变为负数，使htb_dequeue_tree()反向减少deficit、每包轮换类别，且tc类转储显示负quantum。",
+      "tags": [
+        "包处理",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15113772,
+      "title": "[net,1/2] net/sched: sch_htb: avoid signed deficit underflow in htb_dequeue_tree()",
+      "url": "https://lore.kernel.org/r/20261220183654.419829-2-jbt24@mails.tsinghua.edu.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220183654.419829-2-jbt24@mails.tsinghua.edu.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261220183654.419829-2-jbt24@mails.tsinghua.edu.cn/mbox/",
+      "hash": "6624c6e6e45bd3885c6deabd6602a45808967b27",
+      "commitRef": "5c30b18f54e0ec3f9cf7f97f12f6e44d429381e9",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Baiting Jiang",
+      "date": "2026-12-20T18:36:53",
+      "summary": "htb_dequeue_tree()改用s64 deficit执行cl->leaf.deficit[level]减qdisc_pkt_len(skb)，负值补cl->quantum后以max_t(...,INT_MIN)封底，再写回32位槽。默认最小quantum 1000小于1500字节MTU时可持续下溢；该修复阻止INT_MIN回绕为接近INT_MAX，避免约2GiB流量内停止轮换并饿死同级类。",
+      "tags": [
+        "包处理",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
       "summarySource": "ai"
     },
     {

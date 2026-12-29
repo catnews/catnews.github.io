@@ -1,12 +1,12 @@
 {
   "date": "2026-12-28",
-  "fetchedAt": "2026-12-29T07:38:52+0800",
+  "fetchedAt": "2026-12-29T19:59:31+0800",
   "totals": {
     "inReview": 97,
     "merged": 20,
     "rfc": 11,
-    "aiSummaries": 70,
-    "excerpts": 47
+    "aiSummaries": 79,
+    "excerpts": 38
   },
   "inReview": [
     {
@@ -48,13 +48,14 @@
       "state": "new",
       "submitter": "Christopher Griffin",
       "date": "2026-12-28T15:46:58",
-      "summary": "From: Christopher Griffin <christophergriffin05@gmail.com> An INDICATION_REGISTER request takes up to 20 bytes since two more optional fields were added to its description, up from 12. The maximum size of a message the QMI server receives was left at 8. qmi_handle_init() makes its receive buffer at least as large as a QRTR control packet, which is 20 bytes, and the 7 byte QMI header has to fit as…",
+      "summary": "drivers/net/ipa/ipa_qmi_msg.h 将 IPA_QMI_SERVER_MAX_RCV_SZ 从8扩至20字节，使 qmi_handle_init() 分配的QRTR/QMI接收缓冲可容纳7字节QMI头及最长20字节的INDICATION_REGISTER请求。该调整避免可选字段较多时消息被截断，并修复 qmi_decode() 读取不完整字段头造成的数字节越界，提升IPA驱动通信正确性；但未增强畸形报文校验。",
       "tags": [
+        "驱动",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15130641,
@@ -138,7 +139,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Alexandre Cassen",
       "date": "2026-12-28T14:34:20",
       "summary": "TX data-path casts the handle of the SA in the secpath to an mlx5 SA entry and calls its set_iv_op. xfrm sets XFRM_XMIT on a packet at the bonding device of an offloaded SA. validate_xmit_xfrm() returns a packet with this flag as it is, on any device. A TC egress filter of the active slave can then redirect the packet to an mlx5 netdev. A bonding failover also frees the mlx5 SA entry while the old…",
@@ -161,7 +162,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Alexandre Cassen",
       "date": "2026-12-28T14:34:19",
       "summary": "found while running non-regression tests for TC offload with IPsec packet offload. A TC ingress filter that redirects an IPsec decrypted packet in software passes it to xmit with the secpath of its RX SA. The TX data-path takes any secpath for a crypto offload request. It calls sa_entry->set_iv_op, which only a TX crypto offload SA has. validate_xmit_xfrm() returns a packet that carries an RX SA o…",
@@ -311,14 +312,15 @@
       "state": "new",
       "submitter": "Minjun Choi",
       "date": "2026-12-28T13:59:36",
-      "summary": "An unprivileged user can raise needed_headroom of a veth device to about 64 KiB in a user and network namespace: - The needed_headroom of a VXLAN device is that of its lower device plus its own encapsulation. - A bridge passes the largest needed_headroom of its ports to netdev_set_rx_headroom() for all ports. - veth copies this value to needed_headroom of the peer. If the VXLAN device is on top of…",
+      "summary": "netdev_set_rx_headroom() 将 net_device 的 needed_headroom 限制为 NETDEV_MAX_RX_HEADROOM=512，阻断 veth、对端传播及 VXLAN/bridge 叠加导致的无限增长。叠加780轮后 headroom 达65520，使 sk_buff 的16位网络及传输头偏移回绕，触发负 skb_network_offset() 和近4GiB越界读写；上限可避免该内存破坏问题。",
       "tags": [
-        "网桥",
-        "容器网络"
+        "Linux内核网络",
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15130360,
@@ -483,14 +485,15 @@
       "state": "new",
       "submitter": "Tariq Toukan",
       "date": "2026-12-28T12:47:30",
-      "summary": "The regular, XSK and PTP RQs register their xdp_rxq_info before they call mlx5e_open_rq(). When mlx5e_alloc_rq() fails, nothing unregisters it: only mlx5e_free_rq() does, and this path does not reach it. An XSK pool can be enabled on an open channel. If the RQ allocation fails there, the channel stays open with a registered xdp_rxq_info on its XSK RQ, and the next enable on the same queue triggers…",
+      "summary": "mlx5e_alloc_rq()错误路径新增xdp_rxq_info_unreg(&rq->xdp_rxq)，在释放XDP程序后注销已登记的RXQ信息，避免RQ分配失败时AF_XDP通道残留注册并在下次bind触发“Missing unregister”警告。ConnectX-7注入fail-nth复现：修复前16次失败绑定均在下一次绑定报警，修复后12次均无警告。",
       "tags": [
         "XDP",
-        "驱动"
+        "驱动",
+        "Socket"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15130190,
@@ -796,13 +799,14 @@
       "state": "new",
       "submitter": "Josef Schlehofer",
       "date": "2026-12-28T12:01:09",
-      "summary": "When the address of a BPF_PROBE_MEM load is not a kernel address, the JIT skips the load and sets the register to 0. But when the verifier inserts zero extensions, it clears only the lower half. The verifier never inserts anything for a 64-bit load, so the upper half keeps an old value. Always clear both halves. Fixes: e919c0b2323b (\"bpf ppc32: Access only if addr is kernel address\") Cc: stable@vg…",
+      "summary": "在 arch/powerpc/net/bpf_jit_comp32.c 的 bpf_jit_build_body() 中，BPF_PROBE_MEM 访问非内核地址时，JIT 会跳过加载并清零结果；原逻辑可能仅清除64位值的低半部，使高半部残留旧数据。修改为对 BPF_DW 无条件生成 PPC_RAW_LI(dst_reg_h, 0)，确保高、低32位均被清零，避免探针内存读取返回错误值。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15130129,
@@ -1065,13 +1069,14 @@
       "state": "new",
       "submitter": "Yangyang Lian",
       "date": "2026-12-28T10:26:09",
-      "summary": "libbpf's USDT support has arch-specific calc_pt_regs_off() and parse_usdt_arg() implementations for x86, s390x, arm64, riscv and arm, but none for LoongArch. parse_usdt_arg() therefore falls through to the `#else` stub returning -EOPNOTSUPP, causing USDT auto-attach to fail while BPF program loading succeeds. The selftest side already defines USDT_ARG_CONSTRAINT \"nmr\" for __loongarch__, so .note.s…",
+      "summary": "在 tools/lib/bpf/usdt.c 的 LoongArch 分支新增 calc_pt_regs_off()，按 struct user_pt_regs.regs[] 偏移映射 ABI 与数字寄存器名，并扩展 parse_usdt_arg() 解析常量、普通寄存器及“$reg, offset”内存操作数，后者按 USDT_ARG_REG_DEREF 解引用，修复自动挂载返回 -EOPNOTSUPP。LoongArch64 自测由 0/4 通过提升至 1/4 通过，4 个子测试全部成功。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15129893,
@@ -1112,11 +1117,15 @@
       "state": "new",
       "submitter": "Eva Kurchatova",
       "date": "2026-12-28T09:51:47",
-      "summary": "The namespaces reach each other through v4-via-v6 routes, so a neighbour solicitation for them goes out from the link-local address, and ndisc_send_ns() sends nothing while that is missing or tentative. ns1 resolves 2001:db8:1::2 for the ping this way, and ns2 resolves 2001:db8:1::1 for the ICMP error the same way: the solicitation of ns1 gives it only the link-local address of ns1. The neighbour…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 icmp.sh 创建 veth 前，对两个网络命名空间分别设置 net.ipv6.conf.all.accept_dad=0 与 default.accept_dad=0，关闭 IPv6 重复地址检测。v4-via-v6 路由依赖链路本地地址发起邻居请求，而 DAD 会使地址处于 tentative 状态，导致 ndisc_send_ns() 不发送请求、邻居项超时及预期的 192.0.0.8 ICMP 不可达报文缺失。同时设置 all 和 default 可规避 devconf_inherit_init_net 继承主机配置，提升测试稳定性。",
+      "tags": [
+        "TCP/IP",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15129829,
@@ -1203,7 +1212,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Jiayuan Chen",
       "date": "2026-12-28T08:45:42",
       "summary": "bpf_bind() picks __inet_bind() or __inet6_bind() only by the family of the address passed by the prog, and never checks it against the socket. bind() from userspace can't do that, since it goes through the ops of the socket. An AF_INET socket with an AF_INET6 address crashes, since inet6_sk(sk) is NULL and __inet6_bind() writes to np->saddr: KASAN: null-ptr-deref in range [0x0000000000000000-0x000…",
@@ -1616,13 +1625,14 @@
       "state": "new",
       "submitter": "Yuansheng Yang",
       "date": "2026-12-28T07:06:34",
-      "summary": "wanxl_rx_intr() validates the port index from an RX descriptor with \"(desc->stat & PACKET_PORT_MASK) > card->n_ports\", even though valid port indices are 0 through card->n_ports - 1. When the port index equals card->n_ports, the check passes and indexes card->ports[card->n_ports]. On 1-port and 2-port cards this reads past the end of card->ports[]. During probe error unwind after a failed register…",
+      "summary": "drivers/net/wan/wanxl.c 的 wanxl_rx_intr() 将 RX 描述符端口校验条件由“> card->n_ports”改为“>= card->n_ports”，拒绝超出 0..n_ports-1 范围的端口索引，避免访问 card->ports[card->n_ports] 越界及错误解引用已释放的 port->dev。该修复可防止 WAN XL 网卡接收中断触发越界和潜在崩溃；以 W=1 编译无警告，越界路径仅经代码检查验证，未在实体硬件测试。",
       "tags": [
+        "驱动",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15129664,
@@ -1856,15 +1866,15 @@
       "state": "rfc",
       "submitter": "lvjunyu",
       "date": "2026-12-28T02:47:48",
-      "summary": "nft_payload_l4csum_update() open-codes the CHECKSUM_PARTIAL branch of inet_proto_csum_replace_by_diff(): it applies the seed formula to the layer 4 checksum field unconditionally, assuming the field holds the uncomplemented pseudo-header seed at the offload target. That does not hold for a locally generated encapsulated packet (LCO): csum_start points at the inner transport header while the outer…",
+      "summary": "在 net/netfilter/nft_payload.c 中，nft_payload_l4csum_update() 不再对 CHECKSUM_PARTIAL 无条件套用伪首部 seed 公式，而是先调用 skb_ensure_writable()，再将 skb 校验和字段交给 inet_proto_csum_replace_by_diff()，区分 LCO 完整校验和与卸载 seed，修复封装报文改写外层地址后校验和符号错误。完整校验和折叠为零时写入 CSUM_MANGLED_0，避免 IPv6 UDP/UDP-Lite 非法零校验和及 IPv4 UDP 静默变为无校验和。",
       "tags": [
-        "TCP/IP",
         "Netfilter",
-        "包处理"
+        "包处理",
+        "TCP/IP"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15129345,
@@ -2199,11 +2209,11 @@
       "state": "rfc",
       "submitter": "Mathieu Desnoyers",
       "date": "2026-12-27T20:32:25",
-      "summary": "rcu_assign_pointer() publishes an object with a store-release. This orders the initialization of the object before this store, but not before the stores which come later. A later store of the same CPU can publish the object again through another pointer. An example with an RCU list: list_add_rcu(N, E);    /* rcu_assign_pointer() of E->next = N */ list_del_rcu(E);       /* WRITE_ONCE() of prev->nex…",
+      "summary": "改动位于 Linux 内核通用 RCU 内存序机制：在 rcu_assign_pointer() 后插入 smp_wmb__before_release()，保证同一 CPU 后续写入不会越过对象首次发布，并补充 RCU 列表与 rbtree 的 litmus 测试。正文仅称部分网络代码存在该模式，未修改任何具体网络对象、函数或路径，也未给出网络测试数据。",
       "tags": [],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15129158,

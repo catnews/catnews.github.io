@@ -1,12 +1,12 @@
 {
   "date": "2026-12-27",
-  "fetchedAt": "2026-12-29T07:38:52+0800",
+  "fetchedAt": "2026-12-29T19:59:31+0800",
   "totals": {
     "inReview": 76,
-    "merged": 39,
+    "merged": 45,
     "rfc": 3,
-    "aiSummaries": 100,
-    "excerpts": 15
+    "aiSummaries": 107,
+    "excerpts": 14
   },
   "inReview": [
     {
@@ -70,11 +70,15 @@
       "state": "new",
       "submitter": "Eren Chou",
       "date": "2026-12-27T14:58:10",
-      "summary": "syzbot/KCSAN reported a data-race between __dev_open() and is_eth_port_of_netdev_filter(): BUG: KCSAN: data-race in __dev_open / is_eth_port_of_netdev_filter read-write to 0xffff8881178020b0 of 4 bytes by task 3644 on cpu 0: __dev_open+0x354/0x550 __dev_change_flags+0x1c8/0x490 rtnl_configure_link+0x171/0x2a0 rtnl_newlink_create+0x219/0x4a0 rtnl_newlink+0x1255/0x1510 ... read to 0xffff8881178020b0…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "net/core 改用 WRITE_ONCE/READ_ONCE 访问 net_device->flags：netif_set_up()、__dev_change_flags() 写入时防止编译器重排，netif_is_bond_master()、netif_is_bond_slave() 读取 RoCE GID 枚举所检查的标志时保证访问一致性，修复 KCSAN 报告的 __dev_open() 与 is_eth_port_of_netdev_filter() 并发读写问题。改动仅覆盖 net/core，直接更新标志的驱动未处理。",
+      "tags": [
+        "Linux内核网络",
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15128816,
@@ -307,7 +311,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "丁泰棋",
+      "submitter": "Taiqi Ding",
       "date": "2026-12-27T09:35:50",
       "summary": "net/atm/resources.c 的 __alloc_atm_dev() 改为用 kstrdup(type, GFP_KERNEL) 复制设备类型名并处理分配失败；net/atm/atm_sysfs.c 的 atm_release() 及 atm_dev_register() 的 inuse/注册失败路径新增 kfree(dev->type)，使 dev->type 生命周期与 struct atm_dev 绑定。修复 usbatm_atm_init() 启动失败后 atm_dev_deregister() 仅释放注册引用、usbatm_usb_probe() 释放 instance 造成的 KASAN slab-use-after-free（ATM_GETTYPE ioctl 中 strlen 读取已释放缓冲区）。",
       "tags": [
@@ -1617,7 +1621,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Kordian Chmielewski",
       "date": "2026-12-26T20:17:28",
       "summary": "在 drivers/net/dsa/b53/b53_common.c 中新增 dsa_switch 标志 assisted_learning_on_cpu_port：由 b53_switch_alloc() 置为 true，b53_setup() 在 tag_protocol 为 DSA_TAG_PROTO_NONE（无 Broadcom tag）时清零。由于 b53_setup_port() 关闭了 CPU 端口学习，交换机不会从 CPU 发出的帧中学习 MAC，站点在 LAN 口与 CPU 口（如路由器 Wi-Fi）间漫游时旧 FDB 项需默认 5 分钟老化才失效，桥虽已更新位置但 LAN 帧仍发不到客户端，且交换机因不认识 Wi-Fi 客户端地址而向所有 LAN 口泛洪。开启后 DSA 将桥学习到的地址以指向 CPU 端口的静态项写入地址表，站点重新出现在 LAN 口时移除该项，从而消除泛洪并加快转发表收敛。",
@@ -2348,6 +2352,56 @@
       "summarySource": "ai"
     },
     {
+      "id": 15117644,
+      "title": "[net-next,v2] net: net_test: fix skb_shared_info alignment in gso_test_func()",
+      "url": "https://lore.kernel.org/r/20261222030440.2331389-1-wangxiaolei01@kaihong.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222030440.2331389-1-wangxiaolei01@kaihong.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222030440.2331389-1-wangxiaolei01@kaihong.com/mbox/",
+      "hash": "8af48b06a25c00106a8db9c253a24d3a98ba1715",
+      "commitRef": "dcf01c1acc95f3f9bdb8b6f951cc35aaa28b94db",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Xiaolei Wang",
+      "date": "2026-12-22T03:04:40",
+      "summary": "gso_test_func() 在构造 sk_buff 时将 build_skb() 的长度参数统一改为 PAGE_SIZE，移除手工计算的 shinfo_size，使 skb_shared_info 位于页尾并保持自然对齐，同时令 truesize 反映完整页分配。该修正避免 SG 场景下 skb_segment() 调用 __skb_clone() 对未对齐 dataref 执行 atomic_inc()，防止 arm64 LSE 原子操作触发 alignment fault；arm64 与 qemu x86_64 上全部 GSO 用例通过。",
+      "tags": [
+        "TCP/IP",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15117636,
+      "title": "[net,v2] net: fix KASAN out-of-bounds read of alloc_skb_for_msg() headers",
+      "url": "https://lore.kernel.org/r/20261222030252.588102-1-piyus@presceralabs.ai",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222030252.588102-1-piyus@presceralabs.ai/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261222030252.588102-1-piyus@presceralabs.ai/mbox/",
+      "hash": "0de5454e4c2912753cf5f4cf7ea8ff518f87f794",
+      "commitRef": "be197119dba74cff3fdd39c6325e0faaaf16c5bd",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Piyus Kedia",
+      "date": "2026-12-22T03:02:52",
+      "summary": "alloc_skb_for_msg() 为含 frag_list 的首 skb 分配并保留同等 headroom，复制首 skb 头部后设置 mac_len，且将 truesize 累加，使 __copy_skb_header() 复制的偏移仍指向真实 IPv4及传输头。修复 strparser、espintcp 到 xfrm4_rcv_encap() 路径的 KASAN 越界及 memmove(-65476) 内存破坏，阻止用户命名空间经回环触发崩溃。",
+      "tags": [
+        "TCP/IP",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
       "id": 15117625,
       "title": "[net,v2] mptcp: use refcount_inc_not_zero_acquire() in token lookups",
       "url": "https://lore.kernel.org/r/179790806013.1290947.14951420235894334852@otcaix.iscas.ac.cn",
@@ -2360,7 +2414,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Yang Wang",
+      "submitter": "Wang Yang",
       "date": "2026-12-22T02:54:20",
       "summary": "net/mptcp/token.c 的 mptcp_token_get_sock() 与 mptcp_token_iter_next() 将 sk->sk_refcnt 的 refcount_inc_not_zero() 替换为 refcount_inc_not_zero_acquire()，在成功取得 mptcp_sock/socket 引用后建立 acquire 内存序，再读取 msk->token、sock_net(sk) 等字段，避免弱内存序平台上引用计数成功后对象状态观察顺序缺乏保证的问题。正文未提供运行时测试结果，亦未在弱序硬件上验证。",
       "tags": [
@@ -2418,6 +2472,30 @@
       ],
       "relevance": "high",
       "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15117574,
+      "title": "ptp: idt82p33: avoid deadlock cancelling extts_work under lock",
+      "url": "https://lore.kernel.org/r/179790680528.243262.10256152203091994006@whu.edu.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179790680528.243262.10256152203091994006@whu.edu.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179790680528.243262.10256152203091994006@whu.edu.cn/mbox/",
+      "hash": "7b5289e91898b74fcf82c22359e456854ab4be88",
+      "commitRef": "0b625e570aad246e9d2398b1c8121318aa1ab587",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Keqin Zhang",
+      "date": "2026-12-22T02:33:25",
+      "summary": "idt82p33_extts_enable_mask() 将 cancel_delayed_work_sync() 改为异步 cancel_delayed_work()，避免调用者持 idt82p33->lock 时与同样获取该锁的 idt82p33_extts_check() 互相等待而死锁；最终同步取消仍由设备注销路径在锁外完成，保留 EXTTS 轮询与 idt82p33->lock 的串行语义。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
+      "readingTime": 3,
       "summarySource": "ai"
     },
     {
@@ -2709,6 +2787,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15117108,
+      "title": "[net,v2] udp: avoid creating duplicate reuseport groups",
+      "url": "https://lore.kernel.org/r/20261221200907.33753-1-ahacigu.linux@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221200907.33753-1-ahacigu.linux@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221200907.33753-1-ahacigu.linux@gmail.com/mbox/",
+      "hash": "38872659a1cb399537e67486d509726fb070d7d7",
+      "commitRef": "a786e9f71866ac875e994e166e555e1da57042c4",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Altan Hacigumus",
+      "date": "2026-12-21T20:09:07",
+      "summary": "udp_reuseport_add_sock() 在 bind 哈希链中优先选择带 sk_reuseport_cb、已属于 SO_REUSEPORT 组的匹配 socket，再调用 reuseport_add_sock()，避免 connect 后脱离组但仍留在端口链的 socket 导致重复建组。IPv6 共用路径同步修复，防止重启或新增 UDP worker 攫取全部新连接而其他 worker 无流量。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15117053,
       "title": "[net,v3,2/2] net: stmmac: Align BUF_SIZE_8KiB to 16 bytes within 13-bit descriptor field",
       "url": "https://lore.kernel.org/r/20261221184837.3003136-3-wens@kernel.org",
@@ -2750,6 +2853,56 @@
       "summary": "stmmac普通接收描述符新增NDESC_RX_BUF_MAX，以FIELD_MAX和ALIGN_DOWN将11位RBS1限制为16字节对齐，并调整ndesc_init_rx_desc()、ndesc_rx_set_on_ring()，避免描述符溢出及无效RDES3。该修复防止H616在MTU 2030时丢弃2045～2047字节帧，也避免RK3328将2047截为2040并向用户态返回陈旧数据；增强描述符、GMAC4和XGMAC路径不变。",
       "tags": [
         "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15116995,
+      "title": "[net,v5,2/2] udpv6: restore the network header before the encap error handlers",
+      "url": "https://lore.kernel.org/r/e22431e388a1de06e11b0d44b96db54546ea04cc.1797877463.git.malhyuk97@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/e22431e388a1de06e11b0d44b96db54546ea04cc.1797877463.git.malhyuk97@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/e22431e388a1de06e11b0d44b96db54546ea04cc.1797877463.git.malhyuk97@gmail.com/mbox/",
+      "hash": "b9da1f43dafed6ff6b695d03ab20a78379c1ba94",
+      "commitRef": "19502d669ad504a25d88bc8280def2922269863f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "JongHyuk Kim(MalHyuk)",
+      "date": "2026-12-21T18:26:19",
+      "summary": "`__udp6_lib_err_encap()` 在 `encap_err_lookup()` 完成后、调用 `__udp6_lib_err_encap_no_sk()` 前用 `skb_set_network_header()` 恢复原始 ICMPv6 报文头，避免 GUE、ICMPv6 和 ping 错误处理读取被引用包的 IPv6 头。原先会把引用 UDP 源端口 0x8000 当作 ICMPv6 类型，造成错误队列 offender、cmsg 和 ping 匹配错误；传输头仍在分发后恢复。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15116994,
+      "title": "[net,v5,1/2] udp: restore the network header before the encap error handlers",
+      "url": "https://lore.kernel.org/r/3b40365b9f78501308ece360385a7ba3c225b40d.1797877463.git.malhyuk97@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/3b40365b9f78501308ece360385a7ba3c225b40d.1797877463.git.malhyuk97@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/3b40365b9f78501308ece360385a7ba3c225b40d.1797877463.git.malhyuk97@gmail.com/mbox/",
+      "hash": "ab0fef8a08d60eeef8b786c943200aaa999cc7a4",
+      "commitRef": "ed1bbbcba2121140b4ce8494d2cb83659d8d895b",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "JongHyuk Kim(MalHyuk)",
+      "date": "2026-12-21T18:26:18",
+      "summary": "`__udp4_lib_err_encap()` 在内层 FOU/GUE 错误处理前恢复 `skb` 网络头，使 `ip_hdr()` 与 `IPCB(skb)->opt` 再次指向收到的 ICMP 报文，而非 ICMP 载荷引用的内层 IPv4 包。否则 `__ip_options_echo()` 会把发送方可控、最长 255 字节的选项长度写入 40 字节栈上 `optbuf`，触发 KASAN 栈越界；传输头随后再恢复。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
         "包处理"
       ],
       "relevance": "high",
