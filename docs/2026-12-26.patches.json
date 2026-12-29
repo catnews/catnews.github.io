@@ -1,12 +1,12 @@
 {
   "date": "2026-12-26",
-  "fetchedAt": "2026-12-29T19:59:31+0800",
+  "fetchedAt": "2026-12-30T03:51:38+0800",
   "totals": {
     "inReview": 66,
     "merged": 64,
     "rfc": 2,
-    "aiSummaries": 124,
-    "excerpts": 6
+    "aiSummaries": 125,
+    "excerpts": 5
   },
   "inReview": [
     {
@@ -1313,13 +1313,15 @@
       "state": "superseded",
       "submitter": "Benjamin Aregger (HESS AG)",
       "date": "2026-12-25T21:25:32",
-      "summary": "can-gw does not route a CAN frame back to its incoming interface unless the job has CGW_FLAGS_CAN_IIF_TX_OK. The flag is not documented, and the incoming interface is only valid within one network namespace: a frame that enters another namespace over a vxcan pair starts there with a new incoming interface and hop counter, so routing loops across namespaces are not detected. Describe the flag in th…",
+      "summary": "改动集中于 CAN 网关与 vxcan 的接口约定：在 include/uapi/linux/can/gw.h 补充 CGW_FLAGS_CAN_IIF_TX_OK 说明，明确 struct can_skb_ext.can_iif 仅记录帧进入当前网络命名空间后首次出现的接口，CGW_LIM_HOPS 私有限跳仅对首条路由规则生效；同时修正 vxcan_xmit() 注释，列出复制 skb 扩展时变更的 can_skb_uid、can_gw_hops 和 can_iif。仅调整文档与注释，不改变运行时逻辑，用于澄清跨命名空间路由回环检测语义。",
       "tags": [
-        "路由"
+        "路由",
+        "驱动",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "medium",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15126471,
@@ -2200,7 +2202,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "Wang Yang",
+      "submitter": "Yang Wang",
       "date": "2026-12-22T02:54:20",
       "summary": "net/mptcp/token.c 的 mptcp_token_get_sock() 与 mptcp_token_iter_next() 将 sk->sk_refcnt 的 refcount_inc_not_zero() 替换为 refcount_inc_not_zero_acquire()，在成功取得 mptcp_sock/socket 引用后建立 acquire 内存序，再读取 msk->token、sock_net(sk) 等字段，避免弱内存序平台上引用计数成功后对象状态观察顺序缺乏保证的问题。正文未提供运行时测试结果，亦未在弱序硬件上验证。",
       "tags": [

@@ -1,12 +1,12 @@
 {
   "date": "2026-12-28",
-  "fetchedAt": "2026-12-29T19:59:31+0800",
+  "fetchedAt": "2026-12-30T03:51:38+0800",
   "totals": {
-    "inReview": 97,
+    "inReview": 98,
     "merged": 20,
     "rfc": 11,
-    "aiSummaries": 79,
-    "excerpts": 38
+    "aiSummaries": 88,
+    "excerpts": 30
   },
   "inReview": [
     {
@@ -97,11 +97,15 @@
       "state": "new",
       "submitter": "Christopher Griffin",
       "date": "2026-12-28T15:46:56",
-      "summary": "From: Christopher Griffin <christophergriffin05@gmail.com> A filter table starts with a bitmap of the endpoints that support filtering, followed by one slot for each bit set in it, in the order of the endpoint IDs. ipa_filter_reset_table() passes the endpoint ID to ipa_table_reset_add() where the index of the slot is needed. The two differ unless the filtering endpoints are numbered from 0 without…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "drivers/net/ipa/ipa_table.c 的 ipa_filter_reset_table() 原先把 endpoint ID 直接作为过滤表槽位传给 ipa_table_reset_add()，但槽位应按端点位图从 0 连续计数。修改新增 u16 slot，在遍历过滤端点位图时递增，并将其作为槽位参数；遇到非当前 EE 的端点时跳过。该修复避免错误写入未使用表项及其越界覆盖，纠正 modem 崩溃后过滤表重置行为，保障表项和路由数据完整性。",
+      "tags": [
+        "Linux内核网络",
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15130465,
@@ -212,7 +216,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Hao Chen",
       "date": "2026-12-28T14:28:08",
       "summary": "Add tdc regression tests to qfq.json for synchronous qfq_qlen_notify() reentrancy during qfq_dequeue(): - 7e31: drop-on-peek in qfq_peek_skb() with one remaining aggregate. - 7e32: drop-on-peek in qfq_peek_skb() with multiple remaining aggregates. - 7e33: nested qfq where inner agg_dequeue()'s qdisc_peek_len() drops a trailing oversized packet. Signed-off-by: Hao Chen <pikaball@foxmail.com> --- Ch…",
@@ -236,7 +240,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Hao Chen",
       "date": "2026-12-28T14:28:03",
       "summary": "qfq_dequeue() caches q->in_serv_agg before calling qfq_peek_skb(). If the active child qdisc drops its last packet during ->peek() (e.g. sch_netem feeding a zero-limit child) and calls qdisc_tree_reduce_backlog(), qfq_qlen_notify() synchronously deactivates the class and aggregate and already selects a new q->in_serv_agg via qfq_choose_next_agg(). When qfq_peek_skb() returns NULL, qfq_dequeue() co…",
@@ -373,6 +377,31 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15130386,
+      "title": "[net] vhost_net: do not busy poll a virtqueue without a backend",
+      "url": "https://lore.kernel.org/r/20261228140258.290752-1-omermetekaya0@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261228140258.290752-1-omermetekaya0@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261228140258.290752-1-omermetekaya0@gmail.com/mbox/",
+      "hash": "1bb15a045958dee9bee092b109f1fb51f8d42e27",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Ömer Mete Kaya",
+      "date": "2026-12-28T13:51:19",
+      "summary": "vhost_net_busy_poll()在关闭通知前新增vhost_vq_get_backend(vq)检查，配对virtqueue无后端时解锁互斥量并跳过轮询，避免访问未设置或未校验的环形地址。QEMU复现中仅为TX队列配置后端，空闲RX队列的used->flags不再被覆盖，修复忙轮询导致的内存破坏风险。",
+      "tags": [
+        "虚拟化",
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
       "id": 15130358,
       "title": "[net] net/mlx5e: Tie esw & accel blocking refs to a tc flow's lifetime",
       "url": "https://lore.kernel.org/r/20261228134858.1161490-1-tariqt@nvidia.com",
@@ -410,15 +439,15 @@
       "state": "new",
       "submitter": "Jiayuan Chen",
       "date": "2026-12-28T12:56:49",
-      "summary": "Two devmap entries can point to the same netdev with different progs, e.g. traffic of two tenants leaves through the same uplink and each entry has a prog that pushes its own VLAN tag: map[0] = {eth1, progA}\t\t<= push VLAN 100 map[1] = {eth1, progB}\t\t<= push VLAN 200 Frames redirected to map[0] should run progA and frames redirected to map[1] should run progB. But frames redirected to map[0] can ru…",
+      "summary": "在 kernel/bpf/devmap.c 的 bq_enqueue() 中检测同一 netdev 的 bq->xdp_prog 与当前帧 xdp_prog 不一致时，先调用 bq_xmit_all(bq, XDP_XMIT_FLUSH) 排空队列，再切换程序，确保各 devmap 条目执行各自的 XDP 程序并正确添加 VLAN 标签。交错流量无法再合并为一次 bulk 发送，以少量传输效率换取程序串用问题的修复。",
       "tags": [
         "eBPF",
         "XDP",
-        "网桥"
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15130271,
@@ -510,11 +539,15 @@
       "state": "new",
       "submitter": "Tariq Toukan",
       "date": "2026-12-28T12:42:17",
-      "summary": "The encap entries of a flow are kept per destination index. A multi table action starts a new attr, which counts its destinations from zero again. An encap destination of one attr then takes the place of the entry that another attr has on the same index. The first entry is never released, and the list of its flows keeps an item that was added to another list. A neigh update then crashes when it ta…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "mlx5e 的 tc_act_can_offload_mirred() 新增 is_encap_in_another_attr() 检查，遍历 mlx5e_tc_flow->attrs 中各 mlx5_flow_attr 的 parse_attr->tun_info；若另一属性已有封装目的端，则拒绝该流卸载，避免多表动作重置目的索引造成 encap 条目错挂、mlx5e_flow_get 访问无效对象及邻居或路由更新时崩溃。",
+      "tags": [
+        "驱动",
+        "路由",
+        "包处理"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15130189,
@@ -650,7 +683,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Minjun Choi",
       "date": "2026-12-28T12:19:24",
       "summary": "xsk_skb_metadata() stores the kernel address of the completion timestamp field in skb_shinfo(skb)->xsk_meta, which is in a union with hwtstamps. That is fine while the skb belongs to the sender. But a packet sent over a virtual device such as veth is received with the same shared info, and clones for packet sockets share it as well. A socket with SOF_TIMESTAMPING_RAW_HARDWARE then gets the address…",
@@ -868,7 +901,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Minjun Choi",
       "date": "2026-12-28T11:57:54",
       "summary": "drivers/net/bonding/bond_alb.c 在 bond_tlb_xmit() 与 bond_alb_xmit() 发送前通过 pskb_may_pull(skb, ETH_HLEN) 校验并线性化以太网首部，长度不足即调用 bond_tx_drop() 丢包，防止 ALB/TLB 改写地址时越界访问 skb_shared_info；bond_main.c 的 bond_handle_frame() 对接收路径仅在 skb 已有以太网首部时改写目的地址，缺少首部则保持原包。这样可避免无 link-layer header 的 act_mirred 重定向包触发 skb_release_data()，消除 frags[] 未初始化导致的内核崩溃及潜在提权风险。",
@@ -945,14 +978,15 @@
       "state": "new",
       "submitter": "Tariq Toukan",
       "date": "2026-12-28T11:39:17",
-      "summary": "mlx5e_ktls_del_tx() releases the TIS and DEK right away. It relies on the socket being destructed only after all its skbs completed, and with them the WQEs posted ahead of them. An skb dropped after kTLS WQEs were posted for it breaks this: freeing it can let the socket go while those WQEs are pending, so the TIS can be reused, or the DEK destroyed, before they execute. Hold such an skb on a NOP p…",
+      "summary": "mlx5e_ktls_tx_hold_skb() 在 kTLS 发送映射失败时，将被丢弃的 skb 记录到 sq->db.wqe_info，并在已发布的参数/DUMP WQE 之后追加 NOP WQE；完成回调释放该 skb，避免其提前销毁 socket 生命周期依赖的 TIS/DEK，同时触发后续门铃。ConnectX-6 Dx 上故意令 SEND DMA 映射失败时，原有 60 秒内有 32 个 TX context 在 WQE 未完成时被释放，修复后为 0。",
       "tags": [
-        "Socket",
-        "包处理"
+        "驱动",
+        "TCP/IP",
+        "Socket"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15130097,
@@ -1262,7 +1296,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Minjun Choi",
       "date": "2026-12-28T08:35:36",
       "summary": "iptunnel_xmit() and ip6tunnel_xmit() drop packets that are nested too deep, based on dev_recursion_level(). That level only grows for devices without a qdisc and for the tunnels themselves. A device with a qdisc that can be bypassed calls its driver from __dev_xmit_skb() on the same stack, but is not counted. Up to MAX_NEST_DEV such devices can be stacked between two tunnels. With three VLANs with…",
@@ -1792,14 +1826,15 @@
       "state": "new",
       "submitter": "Harshit Mogalapalli",
       "date": "2026-12-28T05:38:28",
-      "summary": "When VIRTIO_NET_F_MAC is filtered out, virtio_net generates a random MAC address. The filtered check in f_mac_test() treats any nonzero exit status from grep as success, so a failure to read addr_assign_type passes the check. Require a whole-line match for NET_ADDR_RANDOM (1) or NET_ADDR_SET (3) and use check_err() to fail on a mismatch or read error. Userspace can replace the random MAC between r…",
+      "summary": "修改 virtio_net 自测脚本 basic_features.sh 中的 f_mac_test()：过滤 VIRTIO_NET_F_MAC 后，以 grep -Eqx '1|3' 整行校验两个接口 sysfs 的 addr_assign_type，并用 check_err() 捕获值不匹配或读取失败，替换原先宽松的 grep/check_fail 判断。校验允许驱动随机 MAC（1）及用户态设置 MAC（3），避免 udev 持久化策略造成误判；二接口 QEMU 场景已覆盖随机 MAC、用户态改写和 sysfs 路径缺失。",
       "tags": [
+        "虚拟化",
         "驱动",
-        "虚拟化"
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15129393,
@@ -1816,15 +1851,15 @@
       "state": "changes-requested",
       "submitter": "Bin Luo",
       "date": "2026-12-28T04:21:04",
-      "summary": "From: Bin Luo <luob87709@gmail.com> unix_msg_wait_data() has several issues when waiting for data on an AF_UNIX socket in a sockmap: 1. unix_sk_has_data() counts psock->ingress_skb, which sk_msg_recvmsg() cannot consume. Worse, because unix_msg_wait_data() leaves ret = 0 when unix_sk_has_data() is already true on entry, a stalled egress redirect in ingress_skb (or data racing in after sk_msg_recvm…",
+      "summary": "在 net/unix/unix_bpf.c 中，unix_sk_has_data() 不再把 sockmap 的 psock->ingress_skb 计入可读数据，改查 sk_receive_queue 与 ingress_msg；unix_msg_wait_data() 改为循环等待可读、接收结束、错误、信号或超时，并正确返回 EOF、EINTR/ERESTARTSYS、EAGAIN 等结果。unix_rx_done() 新增关闭及流状态检查，unix_bpf_recvmsg() 在 u->iolock 下用 sock_error() 读取 sk_err，避免并发竞态和阻塞接收立即失败。",
       "tags": [
         "eBPF",
         "Socket",
-        "包处理"
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15129342,
@@ -1941,14 +1976,15 @@
       "state": "rfc",
       "submitter": "lvjunyu",
       "date": "2026-12-28T02:47:45",
-      "summary": "inet_proto_csum_replace4(), inet_proto_csum_replace16() and inet_proto_csum_replace_by_diff() update a transport checksum field after a header rewrite.  Under CHECKSUM_PARTIAL they assume the field passed in *sum holds the uncomplemented pseudo-header seed that the device folds into the final checksum: with pseudohdr they apply the seed formula to it, without pseudohdr they do nothing. That assump…",
+      "summary": "新增 skb_csum_is_seed()，依据 sk_buff 的 csum_start、csum_offset 和 SKB_GSO_UDP_TUNNEL_CSUM 区分伪首部校验和种子与完整校验和；调整 inet_proto_csum_replace4/16/by_diff() 在 CHECKSUM_PARTIAL 下的更新逻辑，使完整校验和按差值改写。修复 LCO、ICMP 错误及 fraglist GRO 内层传输头重写时校验和损坏或遗漏，避免对端因坏校验和丢包。",
       "tags": [
         "TCP/IP",
-        "包处理"
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15129316,
@@ -2161,14 +2197,15 @@
       "state": "new",
       "submitter": "Juan Agustin Niccolini",
       "date": "2026-12-27T21:04:57",
-      "summary": "tcp_mem[2] sets the memory limit that all TCP connections on the machine are not supposed to exceed. Once above it, tcp_data_queue() still accepts an skb if the receive queue is empty, no matter how much memory the skb holds. The peer controls whether the receive queue for their connection is empty and they can send tiny IP fragments that each make the kernel use about 1 KB of memory to store 8 by…",
+      "summary": "针对 tcp_data_queue() 在 tcp_mem[2] 上限之上仍接收大 sk_buff 的内存放大问题，新增 tcp_condense_frag_list()：对带 frag_list 的 sk_buff 使用 alloc_skb_with_frags() 分配新页并复制各分片数据，以更少内存替换原 skb；分配或复制失败则丢弃。该逻辑也覆盖 GRO 生成的 frag_list。攻击者可用每个 8 字节 IP 分片消耗约 1 KB，单个 skb 可膨胀至约 4 MB，修复后避免其长期占满 TCP 内存并导致接收停滞。",
       "tags": [
         "TCP/IP",
-        "包处理"
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15129170,
