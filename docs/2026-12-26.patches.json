@@ -1,11 +1,11 @@
 {
   "date": "2026-12-26",
-  "fetchedAt": "2026-12-30T03:51:38+0800",
+  "fetchedAt": "2026-12-30T09:11:50+0800",
   "totals": {
     "inReview": 66,
-    "merged": 64,
+    "merged": 68,
     "rfc": 2,
-    "aiSummaries": 125,
+    "aiSummaries": 129,
     "excerpts": 5
   },
   "inReview": [
@@ -1622,6 +1622,55 @@
   ],
   "merged": [
     {
+      "id": 15132054,
+      "title": "[net-next] selftests: openvswitch: flush the upcall listener's first line",
+      "url": "https://lore.kernel.org/r/20261229042851.4185779-1-eva.kurchatova@virtuozzo.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229042851.4185779-1-eva.kurchatova@virtuozzo.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229042851.4185779-1-eva.kurchatova@virtuozzo.com/mbox/",
+      "hash": "a27590d4e5d7462e69e06489f0d21a928951f61d",
+      "commitRef": "c169d902877563dcee22f5edac96ede935c3175f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Eva Kurchatova",
+      "date": "2026-12-29T04:28:44",
+      "summary": "openvswitch 自测脚本 ovs-dpctl.py 的 upcall_handler() 在打印监听提示后立即设置 flush=True，主动刷新 Python stdout 缓冲区。此前该首行会滞留缓冲区，直到带 flush=True 的 MISS upcall 才被刷新，导致 test_tunnel_metadata 的 5 秒等待超时；改动仅涉及用户态测试脚本，不改变内核数据路径。",
+      "tags": [
+        "Linux内核网络",
+        "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15128681,
+      "title": "[net,v2] netkit: limit IFLA_NETKIT_{HEAD,TAIL}ROOM in netlink policy",
+      "url": "https://lore.kernel.org/r/20261227092827.19088-2-bestswngs@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261227092827.19088-2-bestswngs@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261227092827.19088-2-bestswngs@gmail.com/mbox/",
+      "hash": "7506297811bb11ea233447a1f6f1af901bd7cb2a",
+      "commitRef": "a9187d012cab9e1db009bfa97d16e804f25b9266",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Weiming Shi",
+      "date": "2026-12-27T09:28:28",
+      "summary": "drivers/net/netkit.c 新增 NETKIT_HEADROOM_MAX/NETKIT_TAILROOM_MAX（均为 1024），netkit_policy 中 IFLA_NETKIT_HEADROOM 与 IFLA_NETKIT_TAILROOM 由 NLA_U16 改为 NLA_POLICY_MAX(NLA_U16, 1024)，限制用户态写入的 dev->needed_headroom/needed_tailroom。避免超大 headroom 使 LL_RESERVED_SPACE 超过 U16_MAX、skb_reset_network_header() 截断 16 位 network_header 使 skb_network_offset 变负，经 neigh_resolve_output() 的 __skb_pull() 放大为 0xffff0000，最终在 eth_header() 中越界写触发 Oops。",
+      "tags": [
+        "驱动",
+        "虚拟化",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
       "id": 15125100,
       "title": "[net,v7] ipv6: bound routing header recursion",
       "url": "https://lore.kernel.org/r/20261224-ipv6-rthdr-bound-v7-v7-1-c79b075e5a85@certik.com",
@@ -1691,6 +1740,31 @@
       ],
       "relevance": "high",
       "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15124036,
+      "title": "[net,v2] RDS: IB: fix missed wakeup in rds_ib_flush_mr_pool()",
+      "url": "https://lore.kernel.org/r/179810094455.2581819.15978526428757422545@otcaix.iscas.ac.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179810094455.2581819.15978526428757422545@otcaix.iscas.ac.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179810094455.2581819.15978526428757422545@otcaix.iscas.ac.cn/mbox/",
+      "hash": "c4229a08cb0f26011cb026e2ced099708cfa4a6a",
+      "commitRef": "60622e426885a8381e204eeb8cdec0797f5dcbcd",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Yang Wang",
+      "date": "2026-12-24T08:29:04",
+      "summary": "在 net/rds/ib_rdma.c 的 rds_ib_flush_mr_pool() 中，prepare_to_wait() 入队后重新 mutex_trylock(&pool->flush_lock)，避免持锁任务直接退出且未填充 clean_list 时漏掉唤醒；解锁后的 waitqueue_active() 改为 wq_has_sleeper(&pool->flush_wait)，与等待者检查配对并防止弱序架构上的竞态，修复任务永久阻塞在 schedule() 的问题。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
       "summarySource": "ai"
     },
     {
@@ -2987,6 +3061,31 @@
       "tags": [
         "驱动",
         "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15114568,
+      "title": "[net] vmxnet3: wake TX queues on link-up to reschedule the qdisc",
+      "url": "https://lore.kernel.org/r/20261221033740.61793-1-sankararaman.jayaraman@broadcom.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221033740.61793-1-sankararaman.jayaraman@broadcom.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261221033740.61793-1-sankararaman.jayaraman@broadcom.com/mbox/",
+      "hash": "9c02bb6eff8a25ddd33b79283243e7134ae85fcb",
+      "commitRef": "b1cf50935751fe432cbcc2e275180403b9848242",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Sankararaman Jayaraman",
+      "date": "2026-12-21T03:37:40",
+      "summary": "在 vmxnet3_check_link() 的链路恢复路径中，改用 vmxnet3_tq_wake() 重启各 vmxnet3_tx_queue，替代 vmxnet3_tq_start() 与 netif_start_subqueue()，并删除已无用途的启动辅助函数。该机制会在恢复队列时重新调度 qdisc，使先前因停队列而滞留的 skb 得以继续发送，无需等待同一队列的新包入队。由此修复链路恢复后 TCP 流可能长期停顿的问题；正文称可通过 iperf3 期间变更 MTU 复现，未给出具体性能数值。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "TCP/IP"
       ],
       "relevance": "high",
       "readingTime": 2,

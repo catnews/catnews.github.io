@@ -1,12 +1,12 @@
 {
   "date": "2026-12-29",
-  "fetchedAt": "2026-12-30T03:51:38+0800",
+  "fetchedAt": "2026-12-30T09:11:50+0800",
   "totals": {
-    "inReview": 138,
-    "merged": 8,
+    "inReview": 124,
+    "merged": 11,
     "rfc": 5,
-    "aiSummaries": 82,
-    "excerpts": 64
+    "aiSummaries": 96,
+    "excerpts": 39
   },
   "inReview": [
     {
@@ -56,29 +56,6 @@
       "relevance": "high",
       "readingTime": 2,
       "summarySource": "ai"
-    },
-    {
-      "id": 15133371,
-      "title": "[bpf] riscv, bpf: Mask the shift count for ALU64 shifts by register in RV32 JIT",
-      "url": "https://lore.kernel.org/r/20261229154748.1022517-1-utkuerol71@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229154748.1022517-1-utkuerol71@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229154748.1022517-1-utkuerol71@gmail.com/mbox/",
-      "hash": "4266a319a623fe43f85722bf5740b0f87061d957",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Utku Erol",
-      "date": "2026-12-29T15:47:48",
-      "summary": "The RV32 JIT emits a 64-bit shift by register (BPF_ALU64 | BPF_{LSH,RSH, ARSH} | BPF_X) by branching on whether the shift amount is below or at least 32 and synthesising the result from 32-bit shifts.  The amount is taken straight from the source register and is never masked, while the interpreter masks a 64-bit shift amount with 63. A shift amount of 64 or more therefore diverges.  For example, a…",
-      "tags": [
-        "eBPF"
-      ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
     },
     {
       "id": 15133111,
@@ -169,13 +146,15 @@
       "state": "new",
       "submitter": "James Sawyer",
       "date": "2026-12-29T14:43:55",
-      "summary": "From: James Sawyer <james@jamessawyer.co.uk> The checksum comes before the key in the GRE header. gre_gro_receive() always compares the first word after the base header, so if a packet has both, it compares the checksum words and ignores the keys. GRO can then merge packets of two tunnels that differ only in their key, if the inner packets look like one flow and the checksums happen to be equal. I…",
+      "summary": "修改 net/ipv4/gre_offload.c 的 gre_gro_receive()：GRE_CSUM 置位时 key 位于校验和之后，原逻辑却固定比较首个32位字，导致不同 key 的隧道被误判为同一流。改动按 GRE_CSUM 动态选择比较偏移，key 不同时将 NAPI_GRO_CB(p)->same_flow 置零。测试中键 0x00010002 与 0x00020001 的80个包原先全入首个隧道，修复后各40个，且短尾段可正常合并，避免跨隧道串流并恢复 GRO 合并能力。",
       "tags": [
-        "包处理"
+        "包处理",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15133102,
@@ -192,14 +171,15 @@
       "state": "new",
       "submitter": "James Sawyer",
       "date": "2026-12-29T14:43:54",
-      "summary": "From: James Sawyer <james@jamessawyer.co.uk> GRO merges GRE packets that carry a checksum, but gre_gro_complete() marks the result as SKB_GSO_GRE even then. If the packet is forwarded and segmented again, gre_gso_segment() takes need_csum from SKB_GSO_GRE_CSUM and leaves the GRE checksum of the first packet on every segment. That value stays correct for segments of the same length. The inner IP an…",
+      "summary": "gre_gro_complete()根据GRE头的GRE_CSUM标志，将合并后sk_buff的gso_type设为SKB_GSO_GRE_CSUM或SKB_GSO_GRE，使gre_gso_segment()仅在需要时重算分段GRE校验和，避免末段因长度变化遗留错误校验和。VM测试中，GRO合并后40个短包原有38～40个校验错误，修复后每轮640包全部正确；TCP传输重传由22～47次降为0。",
       "tags": [
         "TCP/IP",
-        "包处理"
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15133101,
@@ -287,7 +267,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Hyeonwoo So",
       "date": "2026-12-29T14:42:44",
       "summary": "net/atm 的 vcc_destroy_socket() 在 vcc_remove_socket() 后调用 sock_orphan()，清除 sk_wq 并设置 SOCK_DEAD；atm_pop_raw() 按 acct_truesize 原子扣减 sk_wmem_alloc，死 socket 释放全部额度，非死 socket 在 sk_write_space() 前保留一个额度，返回后再扣减并在归零时调用 __sk_free()。此改动避免驱动延迟回收 TX skb 导致 slab use-after-free，并修复 struct sock 泄漏；v7.4.0+ 上经 KASAN 验证。",
@@ -386,7 +366,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Minjun Choi",
       "date": "2026-12-29T14:01:22",
       "summary": "xsk_skb_metadata() stores the kernel address of the completion timestamp field in skb_shinfo(skb)->xsk_meta, which is in a union with hwtstamps. That is fine while the skb belongs to the sender. But a packet sent over a virtual device such as veth is received with the same shared info, and clones for packet sockets share it as well. A socket with SOF_TIMESTAMPING_RAW_HARDWARE then gets the address…",
@@ -423,30 +403,6 @@
       "summarySource": "excerpt"
     },
     {
-      "id": 15132995,
-      "title": "[net,v2] net/sched: act_mirred: add an Ethernet header for Ethernet devices",
-      "url": "https://lore.kernel.org/r/20261229140106.657-1-sbfmt06@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229140106.657-1-sbfmt06@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229140106.657-1-sbfmt06@gmail.com/mbox/",
-      "hash": "2faf19b18ca05d6ffc2e4afb0897fad9c9b7d2bf",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Minjun Choi",
-      "date": "2026-12-29T14:01:06",
-      "summary": "act_mirred can redirect packets from a device without link layer header, for example an ip6gre tunnel, to the ingress of an Ethernet device. The MAC header offset is then the start of the payload. The receive handlers of the Ethernet device take the payload for the Ethernet header, and don't check that it is long enough. Two of them write to it: - The ebtables targets snat, dnat and redirect, if t…",
-      "tags": [
-        "网桥",
-        "包处理"
-      ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
-    },
-    {
       "id": 15132986,
       "title": "[net] net: qrtr: Don't let remote nodes change local services",
       "url": "https://lore.kernel.org/r/20261229135304.454244-1-kernel@phwe.de",
@@ -461,81 +417,15 @@
       "state": "new",
       "submitter": "Philipp Weber",
       "date": "2026-12-29T13:53:01",
-      "summary": "A remote node can act as the local node in two ways. It can use the ID of the local node as the source of a packet, or it can send NEW_SERVER and DEL_SERVER with this ID in the payload. The name service then adds a service to the local node, or removes the service of a local process, and announces this to all other nodes. qrtr_endpoint_post() has never checked the source. For the payload, the name…",
+      "summary": "qrtr_endpoint_post()新增源节点校验，远端包的cb->src_node等于qrtr_local_nid时直接丢弃；名称服务ctrl_cmd_new_server()与ctrl_cmd_del_server()对远端增删本地节点服务的请求返回-EINVAL。该机制阻止远端冒用本地节点ID及破坏本地服务状态，并保留自身与转发服务流程。问题可在QEMU配合/dev/qrtr-tun复现；修复后远端无法改动本地服务，未做硬件测试，内核自测也未覆盖QRTR。",
       "tags": [
-        "包处理"
-      ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
-    },
-    {
-      "id": 15132911,
-      "title": "[net-next] net: dsa: realtek: rtl8365mb: decode jam table magic values",
-      "url": "https://lore.kernel.org/r/20261229-realtek_jamtable-v1-1-e99fccc08780@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229-realtek_jamtable-v1-1-e99fccc08780@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229-realtek_jamtable-v1-1-e99fccc08780@gmail.com/mbox/",
-      "hash": "a3a8e5970512b7cfdda033786584bddae69b798d",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Luiz Angelo Daros de Luca",
-      "date": "2026-12-29T13:45:53",
-      "summary": "The current RTL8365MB jam table is composed mostly of raw register/value pairs lifted from the vendor driver, using magic constants with no semantic description. Replace the hardcoded values with properly named register definitions and bitfield masks to encode fields explicitly. Document potential overlap in TX delay configuration between RTL8365MB_EXT_TXC_DLY_REG (jam table) and RTL8365MB_EXT_RGM…",
-      "tags": [
-        "驱动"
-      ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
-    },
-    {
-      "id": 15132873,
-      "title": "[net-next] net: dsa: realtek: make variant structs static",
-      "url": "https://lore.kernel.org/r/20261229-realtek_cleanstatic-v1-1-acda02f97f66@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229-realtek_cleanstatic-v1-1-acda02f97f66@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229-realtek_cleanstatic-v1-1-acda02f97f66@gmail.com/mbox/",
-      "hash": "eac77e3927243bbbc1feee5c82b1853f6fdc0840",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Luiz Angelo Daros de Luca",
-      "date": "2026-12-29T13:35:08",
-      "summary": "rtl8365mb_variant and rtl8366rb_variant are only referenced within their respective source files and do not need external linkage. Mark both definitions static and remove their unused extern declarations from realtek.h. Signed-off-by: Luiz Angelo Daros de Luca <luizluca@gmail.com> ---",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
-    },
-    {
-      "id": 15132803,
-      "title": "[bpf,v2] bpf, arm32: Mask the shift count for register shifts",
-      "url": "https://lore.kernel.org/r/20261229125922.860042-1-utkuerol71@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229125922.860042-1-utkuerol71@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229125922.860042-1-utkuerol71@gmail.com/mbox/",
-      "hash": "d16f962f596419f3eb4766ae51aa5d22d7bfafce",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Utku Erol",
-      "date": "2026-12-29T12:59:22",
-      "summary": "The ARM shift instructions take the count from Rs[7:0], so a count of 32 shifts everything out and a count of 64 shifts by 64, while BPF requires the count to be masked with 31 for 32-bit and with 63 for 64-bit operations. The JIT passes the count through unmasked, so the result differs from the interpreter. For example, with the classic socket filter ldi #1 ldx #32 lsh x ret a the interpreter ret…",
-      "tags": [
-        "eBPF",
+        "Linux内核网络",
+        "包处理",
         "Socket"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15132738,
@@ -552,14 +442,15 @@
       "state": "new",
       "submitter": "Philipp Weber",
       "date": "2026-12-29T12:48:32",
-      "summary": "rmnet_map_send_ack() passes the received skb to ndo_start_xmit() of the lower device. If the driver has recorded the receive queue, the queue mapping of the skb is still the number of this queue plus one. Drivers rely on the core to only pass queues that exist. If the command was received on the last of 256 queues of a tun device, this is beyond the array of queues, and tun_net_xmit() uses an inva…",
+      "summary": "属于 Linux 内核网络子系统。rmnet_map_send_ack() 不再直接调用下层 net_device 的 ndo_start_xmit()，而是在清理接收路径遗留的 sk_buff 状态（ip_summed、tstamp、network header）后，通过 dev_queue_xmit() 发送 MAP 确认包，由 qdisc 选择有效队列并处理排队、停止或拥塞。该修复避免确认包被错误投递到不存在的队列，修复 tun_net_xmit() 中的 KASAN 越界访问及确认包丢失问题，提升了正确性和安全性。",
       "tags": [
+        "Linux内核网络",
         "驱动",
         "包处理"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15132737,
@@ -624,13 +515,15 @@
       "state": "new",
       "submitter": "Hazem Mohamed Abuelfotoh",
       "date": "2026-12-29T12:42:45",
-      "summary": "Commit e20dfbad8aab (\"net: fix napi_consume_skb() with alien skbs\") hands every skb whose alloc_cpu is not the current CPU to skb_attempt_defer_free(), so that the allocating CPU frees it. That removed SLUB lock contention on TX completion, measured before SLUB had percpu sheaves. Since commit e47c897a2949 (\"slab: add sheaves to most caches\"), skbuff_head_cache has percpu sheaves. slab_free() and…",
+      "summary": "修改 net/core/skbuff.c 中的 napi_consume_skb()，新增 skb_alloc_cpu_on_remote_node()，依据 sk_buff 的 alloc_cpu、cpu_to_mem() 和 numa_mem_id() 判断分配 CPU 是否位于远端 NUMA 节点。仅远端节点对象继续走 skb_attempt_defer_free()，同节点对象改为本地释放，非法 alloc_cpu 仍交由该函数告警。借助 SLUB per-CPU sheaf，避免 defer_count/llist 共享缓存行争用及跨 CPU kick IPI，降低 TX 完成路径开销，尤其涉及 TCP 软件 GSO 分段和 ENA 驱动。补丁正文未提供具体 benchmark 数值。",
       "tags": [
-        "包处理"
+        "性能",
+        "包处理",
+        "驱动"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15132711,
@@ -909,13 +802,14 @@
       "state": "new",
       "submitter": "Pavan Chebbi",
       "date": "2026-12-29T09:53:14",
-      "summary": "bnxt_set_vnic_mru_p5() discards the firmware status from VNIC_UPDATE. A failed clamp during queue stop therefore goes unnoticed and the queue is released while firmware may still steer packets to it. A failed restore during queue start brings the queue up with a stale MRU. Both were found by code inspection. Return the VNIC_UPDATE error and restore the cached MRU if an update fails. Skip VNICs tha…",
+      "summary": "bnxt_set_vnic_mru_p5()不再丢弃VNIC_UPDATE固件状态，更新MRU失败时恢复缓存值；bnxt_set_rss_ctx_vnic_mru()替换为bnxt_set_queue_vnics_mru()，覆盖驱动VNIC数组并跳过无固件VNIC。队列停止遇首个clamp失败即报错、记录并调度reset，队列启动失败则回滚；NAPI禁用后再次取消DIM工作，并通过READ_ONCE检查mru，避免固件继续分流至已释放队列或使用陈旧MRU。",
       "tags": [
-        "驱动"
+        "驱动",
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15132364,
@@ -1003,15 +897,15 @@
       "state": "new",
       "submitter": "Slawomir Stepien",
       "date": "2026-12-29T09:41:16",
-      "summary": "From: Jiayuan Chen <jiayuan.chen@linux.dev> Add a test that attaches an xdp.frags program which shrinks a whole frag away, so xdp_buff_shrink_data() frees a page_pool frag. test_tun triggers the page-type mismatch on the generic XDP path. test_veth triggers the same mismatch on the veth path. test_veth_tx bounces the cow'd buff with XDP_TX so the peer runs a frags program on the resulting frame, c…",
+      "summary": "新增 selftests/bpf 回归用例，由 xdp.frags 程序调用 xdp_buff_shrink_data() 缩减并释放 page_pool frag，覆盖 generic XDP 的 skb_cow_data_for_xdp()、veth 的 skb_pp_cow_data()，以及 XDP_TX 的 buff→frame→buff 路径。测试检查 bad_page() 报告的 page_pool 泄漏、TAINT_BAD_PAGE/TAINT_WARN，并验证确有 frag 被缩减；因测试位全局需串行执行，非 4K 页环境会跳过。",
       "tags": [
-        "eBPF",
         "XDP",
-        "容器网络"
+        "eBPF",
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15132357,
@@ -1333,31 +1227,6 @@
       "relevance": "high",
       "readingTime": 3,
       "summarySource": "ai"
-    },
-    {
-      "id": 15132278,
-      "title": "[nf] netfilter: flowtable: trim packets to declared IP length",
-      "url": "https://lore.kernel.org/r/20261229084607.887461-1-yyh94306@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229084607.887461-1-yyh94306@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229084607.887461-1-yyh94306@gmail.com/mbox/",
-      "hash": "30610620ade56f891d1fbd5019a26d732c3c5707",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Yanghan Ye",
-      "date": "2026-12-29T08:46:07",
-      "summary": "The ordinary IPv4 and IPv6 receive paths (ip_rcv_core() and ip6_rcv_core()) validate the declared IP length against skb->len and strip trailing link-layer padding via pskb_trim_rcsum(). The software flowtable ingress hooks nf_flow_offload_ip_hook() and nf_flow_offload_ipv6_hook() bypass those receive paths and forward skbs without trimming. This was discovered at runtime when forwarding wired LAN…",
-      "tags": [
-        "TCP/IP",
-        "Netfilter",
-        "路由"
-      ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
     },
     {
       "id": 15132270,
@@ -1695,55 +1564,6 @@
       "summarySource": "ai"
     },
     {
-      "id": 15132080,
-      "title": "[v4] rxrpc: Fix lost wakeups when recvmsg() contends on call->user_mutex",
-      "url": "https://lore.kernel.org/r/20261229044410.377-1-cod2643377464@163.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229044410.377-1-cod2643377464@163.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229044410.377-1-cod2643377464@163.com/mbox/",
-      "hash": "2ba6ef82d148ae4c0e4a49f64049e1adc49842d6",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Yi Lu",
-      "date": "2026-12-29T04:44:10",
-      "summary": "AF_RXRPC 的 rxrpc_recvmsg() 在将 call 从 rx->recvmsg_q 解绑后才竞争 call->user_mutex；信号中断、MSG_DONTWAIT 或 mutex_trylock() 冲突会走 error_requeue_call()，却缺少配套通知，使 rxrpc_poll()、其他 recvmsg() 及 EPOLLET/FASYNC 读取者可能在仍有数据时丢失唤醒。改动针对回队与唤醒同步并调整 rxrpc 跟踪事件；补丁正文未展示 rxrpc.c 完整差异。",
-      "tags": [
-        "Socket",
-        "性能",
-        "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 4,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15132054,
-      "title": "[net-next] selftests: openvswitch: flush the upcall listener's first line",
-      "url": "https://lore.kernel.org/r/20261229042851.4185779-1-eva.kurchatova@virtuozzo.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229042851.4185779-1-eva.kurchatova@virtuozzo.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229042851.4185779-1-eva.kurchatova@virtuozzo.com/mbox/",
-      "hash": "a27590d4e5d7462e69e06489f0d21a928951f61d",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Eva Kurchatova",
-      "date": "2026-12-29T04:28:44",
-      "summary": "openvswitch 自测脚本 ovs-dpctl.py 的 upcall_handler() 在打印监听提示后立即设置 flush=True，主动刷新 Python stdout 缓冲区。此前该首行会滞留缓冲区，直到带 flush=True 的 MISS upcall 才被刷新，导致 test_tunnel_metadata 的 5 秒等待超时；改动仅涉及用户态测试脚本，不改变内核数据路径。",
-      "tags": [
-        "Linux内核网络",
-        "包处理"
-      ],
-      "relevance": "low",
-      "readingTime": 2,
-      "summarySource": "ai"
-    },
-    {
       "id": 15132049,
       "title": "[net-next] selftests: forwarding: Flush neighbours in the locked port MAB test",
       "url": "https://lore.kernel.org/r/20261229042603.4184895-1-eva.kurchatova@virtuozzo.com",
@@ -1788,55 +1608,6 @@
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
-    },
-    {
-      "id": 15132040,
-      "title": "[v2] SUNRPC: protect svcsock socket callbacks with RCU",
-      "url": "https://lore.kernel.org/r/179851685818.406.5988451803327213506.sunrpc-svcsock-rcu-v2@b4",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179851685818.406.5988451803327213506.sunrpc-svcsock-rcu-v2@b4/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179851685818.406.5988451803327213506.sunrpc-svcsock-rcu-v2@b4/mbox/",
-      "hash": "224971ee47420ab30591014ccd6fb6616754378c",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Bin Luo",
-      "date": "2026-12-29T03:56:54",
-      "summary": "From: Bin Luo <luob87709@gmail.com> svc_sock_detach() restores the original socket callbacks and clears sk->sk_user_data under lock_sock(sk), assuming this prevents callbacks from accessing the struct svc_sock before svc_sock_free() frees it. However, three callback paths run without holding lock_sock(sk): - __udp_enqueue_schedule_skb() invokes sk->sk_data_ready() in softirq context without lock_s…",
-      "tags": [
-        "TCP/IP",
-        "Socket",
-        "包处理"
-      ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
-    },
-    {
-      "id": 15132030,
-      "title": "tipc: fix uninit-value read of destnode in tipc_skb_dump()",
-      "url": "https://lore.kernel.org/r/20261229034747.1730864-1-wangxiaolei01@kaihong.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229034747.1730864-1-wangxiaolei01@kaihong.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229034747.1730864-1-wangxiaolei01@kaihong.com/mbox/",
-      "hash": "5aedee16fc7bb233c9467454381eefe6266a8a14",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Xiaolei Wang",
-      "date": "2026-12-29T03:47:47",
-      "summary": "net/tipc/trace.c 的 tipc_skb_dump() 原先无条件调用 msg_destnode() 读取 sk_buff 中 TIPC 短消息头第 7 个字，可能读取未初始化尾区并触发 KMSAN。改动通过 msg_short(hdr) 判断消息长度，仅为长消息输出 destnode，避免 __tipc_shutdown() 构造 SHORT_H_SIZE FIN 时访问未初始化内存。在启用 KMSAN 的 7.4.0 内核上，修改前可复现，修改后不再报告，提升 tracepoint 转储的内存安全与正确性。",
-      "tags": [
-        "Linux内核网络",
-        "包处理"
-      ],
-      "relevance": "high",
-      "readingTime": 2,
-      "summarySource": "ai"
     },
     {
       "id": 15132025,
@@ -1996,11 +1767,15 @@
       "state": "new",
       "submitter": "Yang Wang",
       "date": "2026-12-29T02:40:30",
-      "summary": "sis190_start_xmit() and sis190_tx_interrupt() run concurrently without a shared lock and coordinate TX queue stop/wake through tp->cur_tx, tp->dirty_tx, and the queue XOFF bit. Three issues in this handshake can stall TX until dev_watchdog fires sis190_tx_timeout() or corrupt the TX ring on a false wakeup: 1. Stale queue_stopped snapshot in sis190_tx_interrupt() (reachable even under sequential co…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "sis190_start_xmit()与sis190_tx_interrupt()并发时，旧的queue_stopped快照可能漏掉netif_wake_queue()并停滞发送环。改动以READ_ONCE/WRITE_ONCE发布dirty_tx，回收后重新检查netif_queue_stopped()，用smp_mb()排序并增加环满入口保护，避免看门狗超时及虚假唤醒损坏TX ring。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15131962,
@@ -2017,36 +1792,14 @@
       "state": "changes-requested",
       "submitter": "nxn",
       "date": "2026-12-29T02:16:06",
-      "summary": "bpf_object__collect_externs() rescans all BTF types for every extern symbol (find_extern_btf_id()), rescans DATASEC var_secinfos for every extern (find_extern_sec_btf_id()), and rescans the externs array for every DATASEC entry (find_extern_by_name()). Opening a crafted BPF object with many __ksym externs is therefore quadratic in the number of externs, before any program is loaded. Measured with…",
+      "summary": "bpf_object__collect_externs()原先为每个extern线性重扫BTF类型、DATASEC和extern数组，复杂度为二次方。现一次构建name→BTF-ID、type-ID→DATASEC-ID及name→extern哈希索引并保留首次匹配语义；N=8000、16000、32000时打开耗时从1.15、3.80、13.13秒降至0.10、0.35、0.68秒。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
-    },
-    {
-      "id": 15131957,
-      "title": "[net] rxrpc: Fix rxkad using the first token of a key",
-      "url": "https://lore.kernel.org/r/20261229021054.1063-1-sbfmt06@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229021054.1063-1-sbfmt06@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229021054.1063-1-sbfmt06@gmail.com/mbox/",
-      "hash": "8886a3244e8fc91fc5a602a75cb33190519e7291",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Minjun Choi",
-      "date": "2026-12-29T02:10:54",
-      "summary": "A key can hold tokens for several security classes. The security class of a client connection comes from the first token that the kernel supports, but rxkad.c always takes the first token of the key and reads it as an rxkad one. With CONFIG_RXKAD=y and CONFIG_RXGK=n, that is wrong if an rxgk token comes before the rxkad one. The rxgk token is then read as struct rxkad_key, which gives the wrong se…",
-      "tags": [
-        "包处理"
-      ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15131954,
@@ -2060,16 +1813,18 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Ruiqiang Hao",
       "date": "2026-12-29T02:07:47",
-      "summary": "roccet_control() can run before roccet_init() has initialized the private area.  On active open the SYN-ACK is processed by tcp_ack() before tcp_finish_connect() runs tcp_init_transfer(), so the control path sees zeroed state and trips the curr_min_rtt == 0 warning: TCP ROCCET: Recorded curr_min_rtt is 0 Put the pre-init check in tcp_cong_control() before invoking ->cong_control(), rather than add…",
+      "summary": "tcp_cong_control()在icsk_ca_ops->init执行前可能因SYN-ACK进入ROCCET，读取零初始化的curr_min_rtt。改动先检查icsk_ca_initialized再调用cong_control，并让roccet_init()按初始cwnd、mss及1ms RTT兜底初始化sk_pacing_rate，避免ROCCET及BBR状态机误用零值或未初始化节流速率。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "性能",
+        "Socket"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15131953,
@@ -2110,13 +1865,14 @@
       "state": "new",
       "submitter": "Ichimoku Kagenou",
       "date": "2026-12-29T02:05:16",
-      "summary": "btf_hash_struct() currently hashes only the struct/union name, size, vlen, and each member's name_off and offset, ignoring member types. For Rust binaries and CONFIG_RUST=y kernels, monomorphized enum variants (e.g. Option<T>::Some emitted as STRUCT \"Some\" size=8 vlen=1 [__0@0]) and bindgen Option<extern \"C\" fn(...)> vtable fields share identical shallow metadata and collapse into a single hash bu…",
+      "summary": "btf_hash_struct()忽略成员类型，使Rust单态化枚举等结构落入同一桶，放大btf_dedup_struct_type()的O(N²)检查。新增深度上限4的一跳成员类型签名，兼容FWD与ENUM等价并处理FUNC_PROTO；vmlinux最大桶从1171降至4（890倍），Rust模块从338/324降至2/5。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15131949,
@@ -2158,13 +1914,15 @@
       "state": "new",
       "submitter": "Wei Fang (OSS)",
       "date": "2026-12-29T02:00:21",
-      "summary": "From: Vladimir Oltean <vladimir.oltean@nxp.com> The RX ring recycles half pages: when a buffer is passed up the stack or redirected, enetc_flip_rx_buff() checks whether the page refcount is 1, and if it is, takes another reference and puts the other half of the page back into the RX ring. A refcount of 1 is interpreted as: the only reference is the one now owned by the consumer of the current buff…",
+      "summary": "enetc在XDP_REDIRECT后翻转RX半页时，AF_XDP copy模式或devmap广播可能已同步释放页面，引用计数判断因而失真，可能把仍被skb使用的半页放回RX环。改动在xdp_do_redirect()前执行enetc_bulk_flip_buff()，失败分支改用xdp_return_buff()，避免数据被提前覆盖。",
       "tags": [
-        "XDP"
+        "XDP",
+        "驱动",
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15131948,
@@ -2403,15 +2161,15 @@
       "state": "new",
       "submitter": "Minjun Choi",
       "date": "2026-12-29T01:52:23",
-      "summary": "A packet from veth can still be charged to the socket that sent it, for example an AF_PACKET socket, when it reaches TIPC. TIPC keeps the reference and tipc_buf_append() then breaks the accounting of that socket. It adds the truesize of each fragment to the first one, but the fragments in the frag list stay charged to the socket as well. When the message is put in the receive queue of a TIPC socke…",
+      "summary": "tipc_l2_rcv_msg()接收来自veth等设备的分片时仍保留发送socket引用，tipc_buf_append()重组后首片孤儿化会使其他分片指向已释放socket，读出时sock_wfree()触发KASAN use-after-free。接入TIPC前调用skb_orphan(skb)解除发送端计费，修复分片重组的引用核算错误。",
       "tags": [
-        "Socket",
         "包处理",
-        "容器网络"
+        "Socket",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15131921,
@@ -2549,7 +2307,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Eva Kurchatova",
       "date": "2026-12-29T01:11:57",
       "summary": "在 net/core/dev.c 的 register_netdevice()、命名空间迁移和 failover_existing_slave_register() 路径中，用 netdev_notify_lock_push()/pop() 登记正持锁通知的设备，使 netdev_sync_lower_features() 跳过其实例锁，解除 net_failover 同步 LRO 时的自死锁；QEMU 中 netdevsim 主设备配 virtio-net standby 可复现原问题。",
@@ -2574,7 +2332,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Eva Kurchatova",
       "date": "2026-12-29T01:11:56",
       "summary": "net/core/dev.c 新增受 RTNL 保护的 netdev_notify_locks 链及 netdev_notify_locked()，记录由已持实例锁的调用方发送 NETDEV_FEAT_CHANGE 的设备；netdev_sync_lower_features() 发现下层设备在链中时不再重复加锁，避免 ethtool 启用 mlx5 LRO 后经 macvtap 等上层禁用 LRO 时形成自死锁。",
@@ -2610,54 +2368,6 @@
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "ai"
-    },
-    {
-      "id": 15131698,
-      "title": "[bpf,v3,2/2] bpf, powerpc: Mask the count of 32-bit shifts by register on PPC32",
-      "url": "https://lore.kernel.org/r/20261229001500.742424-3-utkuerol71@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229001500.742424-3-utkuerol71@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229001500.742424-3-utkuerol71@gmail.com/mbox/",
-      "hash": "1efdfd0945b2a9d0f7a659d610074e021e03f59b",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Utku Erol",
-      "date": "2026-12-29T00:15:00",
-      "summary": "bpf_jit_build_body() 在 PPC32 的 BPF_ALU LSH/RSH/ARSH 寄存器移位前，用 RLWINM 将计数掩为 5 位并暂存 r0，再发 slw/srw/sraw，使 JIT 符合 BPF ISA 的 0x1F 规则且不改写源寄存器。qemu-system-ppc mac99/G4 以 0～127 的 13 个计数、两个值测试三轮：修复前 32 位 78 例中 30 例不同，修复后 0 例；64 位前后均为 0/78。",
-      "tags": [
-        "eBPF",
-        "性能",
-        "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 3,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15131697,
-      "title": "[bpf,v3,1/2] bpf, powerpc: Do not merge MOV with the next ALU instruction on PPC32",
-      "url": "https://lore.kernel.org/r/20261229001500.742424-2-utkuerol71@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229001500.742424-2-utkuerol71@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229001500.742424-2-utkuerol71@gmail.com/mbox/",
-      "hash": "91c05519b87c622563053c1a16dd8a0c9e9d42b3",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Utku Erol",
-      "date": "2026-12-29T00:14:59",
-      "summary": "When an ALU instruction follows a register MOV to the same destination, the powerpc32 JIT drops the MOV and lets the ALU instruction read the source of the MOV directly. The check for this only looks at the opcodes and the destination registers, so it also merges when that changes the result. For the merge to be correct, all of these would have to hold: - insn[i] is not a jump target. Otherwise a…",
-      "tags": [
-        "eBPF"
-      ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
     },
     {
       "id": 15131684,
@@ -2761,7 +2471,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Joseph Telaak",
       "date": "2026-12-28T22:58:00",
       "summary": "在 drivers/net/ethernet/intel/e1000/e1000_hw.h 中，将 e1000_config_mac_to_phy() 使用的 RTL_PHY_CTRL_SPD_100 常量由无法匹配 u16 BMCR 的 0x200000 改为对应 BMCR_SPEED100（bit 13）的 0x2000。修正后 RTL8201N 的 MAC 与 PHY 协商速率保持一致，避免链路误报为 10 Mb/s 且无法通过帧。实测 CE4100 板卡以 100 Mb/s 全双工建立链路并正常传输流量。",
@@ -2788,13 +2498,15 @@
       "state": "new",
       "submitter": "Troy Benjegerdes",
       "date": "2026-12-28T22:49:27",
-      "summary": "Summary ======= Server-side AF_RXRPC service upgrade (setsockopt SOL_RXRPC / RXRPC_UPGRADEABLE_SERVICE, e.g. VL_SERVICE 52 -> YFS_VL_SERVICE 2503 or FS_SERVICE 1 -> YFS_FS_SERVICE 2500) self-aborts the first call on a newly upgraded connection with RX_PROTOCOL_ERROR (-5, rxrpc_eproto_reupgrade) whenever the server's INITIAL_PING ACK round-trip completes before userspace sends the first DATA reply…",
+      "summary": "在 net/rxrpc 的 rxrpc_incoming_call() 中，将 call->dest_srx.srx_service 的赋值由数据包头 sp->hdr.serviceId 改为连接升级后的 conn->service_id。原先首个 DATA 包仍携带旧服务号，会被误判为重复升级，并在 INITIAL_PING ACK 完成后以 RX_PROTOCOL_ERROR 自行终止；修正后调用使用新服务 ID。该问题在 7.3.8 上于回环和快速局域网可 100% 复现。",
       "tags": [
-        "包处理"
+        "Socket",
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15131633,
@@ -2979,16 +2691,18 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Valentin D'Emmanuele",
       "date": "2026-12-28T22:12:04",
-      "summary": "If an association shuts down during partial delivery, the rest of the message never comes, but sp->pd_mode stays set. At the default SCTP_FRAGMENT_INTERLEAVE level, a one-to-many socket then delivers nothing more, for any association, until it is closed. Any peer that can set up an association can cause this, a Linux sender even by accident: it leaves a message unfinished when its lifetime expires…",
+      "summary": "在 sctp_cmd_delete_tcb() 删除 SCTP 关联前，新增对 asoc->ulpq 的 sctp_ulpq_flush() 清理，并调用 asoc->stream.si->abort_pd(..., GFP_ATOMIC) 终止部分投递状态。此前关联关闭时未完成消息会遗留 sp->pd_mode，使默认 SCTP_FRAGMENT_INTERLEAVE 下一个对多套接字停止交付后续数据；现在释放队列剩余数据、结束部分投递，并可向订阅者报告 SCTP_PARTIAL_DELIVERY_ABORTED，避免单个异常对端阻塞整个套接字。",
       "tags": [
-        "Socket"
+        "TCP/IP",
+        "Socket",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15131453,
@@ -3002,16 +2716,18 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Valentin D'Emmanuele",
       "date": "2026-12-28T22:12:03",
-      "summary": "When an association fails during partial delivery, the abort_pd() functions queue SCTP_PARTIAL_DELIVERY_ABORTED even on a closed socket. Nobody reads it. It holds a reference on the association, and that one on the socket, so neither is ever freed, and the port stays in use. Only programs that subscribed to SCTP_PARTIAL_DELIVERY_EVENT are affected, which is off by default. Do not queue it on a clo…",
+      "summary": "在 net/sctp 的 sctp_intl_stream_abort_pd() 与 sctp_ulpq_abort_pd() 中增加 sk->sk_shutdown == SHUTDOWN_MASK 检查：套接字完全关闭时不再构造或排队 SCTP_PARTIAL_DELIVERY_ABORTED 事件，避免无人读取的事件持有 association 与 socket 引用，造成对象无法释放及端口持续占用。问题仅影响启用 SCTP_PARTIAL_DELIVERY_EVENT 的程序，该选项默认关闭。",
       "tags": [
-        "Socket"
+        "TCP/IP",
+        "Socket",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15131452,
@@ -3025,7 +2741,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Valentin D'Emmanuele",
       "date": "2026-12-28T22:12:02",
       "summary": "net/sctp 把重组 sk_buff 的复制时机从 sctp_make_reassembled_event()（TSN 已标记接收后）前移到 sctp_ulpevent_make_rcvmsg()，为首片及部分交付的中间片预留副本；分配失败时不再确认并丢失该流后续消息，而是由对端重传。首片等待重组时额外持有一份数据，套接字内存占用最高可增至原来的两倍。",
@@ -3254,31 +2970,6 @@
       "summarySource": "excerpt"
     },
     {
-      "id": 15130926,
-      "title": "[bpf] bpf, powerpc: Mask the count of shifts by register",
-      "url": "https://lore.kernel.org/r/20261228182723.664809-1-utkuerol71@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261228182723.664809-1-utkuerol71@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261228182723.664809-1-utkuerol71@gmail.com/mbox/",
-      "hash": "6ec8c4b9d3f20bc41e86040b0f98337a0b63de88",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Utku Erol",
-      "date": "2026-12-28T18:27:23",
-      "summary": "arch/powerpc/net/bpf_jit_comp64.c 的 bpf_jit_build_body() 生成寄存器移位 JIT 代码时，先用 RLWINM 将源计数掩为低 5 位或低 6 位，再调用 SLW/SRW/SRAW 与 SLD/SRD/SRAD，使 PowerPC 遵循 eBPF 的 32 位掩码 31、64 位掩码 63。该修复消除哈希、分桶及 map 索引等逻辑的静默语义偏差；验证器范围仍成立，不涉及内存安全问题。",
-      "tags": [
-        "eBPF",
-        "包处理",
-        "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 4,
-      "summarySource": "ai"
-    },
-    {
       "id": 15130823,
       "title": "[net,v3] pptp: make the call id table per network namespace",
       "url": "https://lore.kernel.org/r/20261228173304.999441-1-soovwv@gmail.com",
@@ -3329,6 +3020,55 @@
     }
   ],
   "merged": [
+    {
+      "id": 15132054,
+      "title": "[net-next] selftests: openvswitch: flush the upcall listener's first line",
+      "url": "https://lore.kernel.org/r/20261229042851.4185779-1-eva.kurchatova@virtuozzo.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229042851.4185779-1-eva.kurchatova@virtuozzo.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229042851.4185779-1-eva.kurchatova@virtuozzo.com/mbox/",
+      "hash": "a27590d4e5d7462e69e06489f0d21a928951f61d",
+      "commitRef": "c169d902877563dcee22f5edac96ede935c3175f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Eva Kurchatova",
+      "date": "2026-12-29T04:28:44",
+      "summary": "openvswitch 自测脚本 ovs-dpctl.py 的 upcall_handler() 在打印监听提示后立即设置 flush=True，主动刷新 Python stdout 缓冲区。此前该首行会滞留缓冲区，直到带 flush=True 的 MISS upcall 才被刷新，导致 test_tunnel_metadata 的 5 秒等待超时；改动仅涉及用户态测试脚本，不改变内核数据路径。",
+      "tags": [
+        "Linux内核网络",
+        "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15128681,
+      "title": "[net,v2] netkit: limit IFLA_NETKIT_{HEAD,TAIL}ROOM in netlink policy",
+      "url": "https://lore.kernel.org/r/20261227092827.19088-2-bestswngs@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261227092827.19088-2-bestswngs@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261227092827.19088-2-bestswngs@gmail.com/mbox/",
+      "hash": "7506297811bb11ea233447a1f6f1af901bd7cb2a",
+      "commitRef": "a9187d012cab9e1db009bfa97d16e804f25b9266",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Weiming Shi",
+      "date": "2026-12-27T09:28:28",
+      "summary": "drivers/net/netkit.c 新增 NETKIT_HEADROOM_MAX/NETKIT_TAILROOM_MAX（均为 1024），netkit_policy 中 IFLA_NETKIT_HEADROOM 与 IFLA_NETKIT_TAILROOM 由 NLA_U16 改为 NLA_POLICY_MAX(NLA_U16, 1024)，限制用户态写入的 dev->needed_headroom/needed_tailroom。避免超大 headroom 使 LL_RESERVED_SPACE 超过 U16_MAX、skb_reset_network_header() 截断 16 位 network_header 使 skb_network_offset 变负，经 neigh_resolve_output() 的 __skb_pull() 放大为 0xffff0000，最终在 eth_header() 中越界写触发 Oops。",
+      "tags": [
+        "驱动",
+        "虚拟化",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
     {
       "id": 15125100,
       "title": "[net,v7] ipv6: bound routing header recursion",
@@ -3399,6 +3139,31 @@
       ],
       "relevance": "high",
       "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15124036,
+      "title": "[net,v2] RDS: IB: fix missed wakeup in rds_ib_flush_mr_pool()",
+      "url": "https://lore.kernel.org/r/179810094455.2581819.15978526428757422545@otcaix.iscas.ac.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179810094455.2581819.15978526428757422545@otcaix.iscas.ac.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179810094455.2581819.15978526428757422545@otcaix.iscas.ac.cn/mbox/",
+      "hash": "c4229a08cb0f26011cb026e2ced099708cfa4a6a",
+      "commitRef": "60622e426885a8381e204eeb8cdec0797f5dcbcd",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Yang Wang",
+      "date": "2026-12-24T08:29:04",
+      "summary": "在 net/rds/ib_rdma.c 的 rds_ib_flush_mr_pool() 中，prepare_to_wait() 入队后重新 mutex_trylock(&pool->flush_lock)，避免持锁任务直接退出且未填充 clean_list 时漏掉唤醒；解锁后的 waitqueue_active() 改为 wq_has_sleeper(&pool->flush_wait)，与等待者检查配对并防止弱序架构上的竞态，修复任务永久阻塞在 schedule() 的问题。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
       "summarySource": "ai"
     },
     {

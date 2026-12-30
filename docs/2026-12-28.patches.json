@@ -1,12 +1,12 @@
 {
   "date": "2026-12-28",
-  "fetchedAt": "2026-12-30T03:51:38+0800",
+  "fetchedAt": "2026-12-30T09:11:50+0800",
   "totals": {
-    "inReview": 98,
-    "merged": 20,
+    "inReview": 97,
+    "merged": 23,
     "rfc": 11,
-    "aiSummaries": 88,
-    "excerpts": 30
+    "aiSummaries": 95,
+    "excerpts": 25
   },
   "inReview": [
     {
@@ -108,30 +108,6 @@
       "summarySource": "ai"
     },
     {
-      "id": 15130465,
-      "title": "[net] dt-bindings: net: dsa: realtek: require the mdio node on MDIO switches",
-      "url": "https://lore.kernel.org/r/4f7a5e450a6191302547c1118cf10e5a645cb217.1798035621.git.julius@bairaktaris.de",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/4f7a5e450a6191302547c1118cf10e5a645cb217.1798035621.git.julius@bairaktaris.de/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/4f7a5e450a6191302547c1118cf10e5a645cb217.1798035621.git.julius@bairaktaris.de/mbox/",
-      "hash": "45a01c46b8e40dfc5692c117183891d3d29541f1",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Julius Bairaktaris",
-      "date": "2026-12-28T14:35:14",
-      "summary": "修改 realtek.yaml 的 Realtek DSA 交换机绑定模式：统一要求 mdio 节点，移除按接口区分 mdio、mdc-gpios 与 mdio-gpios 必选项的分支，并在 MDIO 示例中补齐交换机内部 PHY 的 ethernet-phy@0 及端口 phy-handle。该约束与驱动让两个接口复用同一 MII/MDIO 总线驱动的实现一致，可避免探测时报“no MDIO bus node”。修复后 Radxa E54C 的 dtbs_check 不再出现 schema 错误，dt_binding_check 也通过。",
-      "tags": [
-        "驱动",
-        "网桥"
-      ],
-      "relevance": "high",
-      "readingTime": 2,
-      "summarySource": "ai"
-    },
-    {
       "id": 15130463,
       "title": "[net,v3,2/2] net/mlx5e: IPsec, fix oops on xmit with the SA of another device",
       "url": "https://lore.kernel.org/r/20261228143421.2496980-3-acassen@corp.free.fr",
@@ -219,14 +195,14 @@
       "state": "superseded",
       "submitter": "Hao Chen",
       "date": "2026-12-28T14:28:08",
-      "summary": "Add tdc regression tests to qfq.json for synchronous qfq_qlen_notify() reentrancy during qfq_dequeue(): - 7e31: drop-on-peek in qfq_peek_skb() with one remaining aggregate. - 7e32: drop-on-peek in qfq_peek_skb() with multiple remaining aggregates. - 7e33: nested qfq where inner agg_dequeue()'s qdisc_peek_len() drops a trailing oversized packet. Signed-off-by: Hao Chen <pikaball@foxmail.com> --- Ch…",
+      "summary": "在 tc-testing 的 qfq.json 新增 tdc 用例 7e31～7e33，覆盖 qfq_dequeue() 同步调用 qfq_qlen_notify() 的重入路径：qfq_peek_skb() 在仅剩一个或多个聚合时触发丢包，以及嵌套 QFQ 的 agg_dequeue() 经 qdisc_peek_len() 丢弃尾部超大包。测试还校验 peer backlog 与丢包前置条件，防止队列长度通知重入导致丢包或状态异常；补丁正文未提供 benchmark 或实测数值。",
       "tags": [
         "包处理",
-        "性能"
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15130428,
@@ -264,7 +240,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Ömer Mete Kaya",
       "date": "2026-12-28T14:25:29",
       "summary": "When there are not enough queues for XDP, xdp_queue_pairs is 0 and XDP has to share the regular send queues. virtnet_xdp_get_sq() instead checks curr_queue_pairs > nr_cpu_ids, which can also be true in that case. It then picks sq[curr_queue_pairs + cpu], past the end of the array, and does so without the tx lock. Test xdp_queue_pairs, which says whether dedicated queues exist. Found by Sashiko. Re…",
@@ -711,15 +687,15 @@
       "state": "new",
       "submitter": "Minjun Choi",
       "date": "2026-12-28T12:15:30",
-      "summary": "With MAPv4 uplink checksum offload, rmnet inverts the transport checksum field in the packet. It looks for the field behind the IP header, with the header length from the packet, and does not check that the field is still in the linear data. A packet from a tap device with a virtio_net_hdr can have any header length, so rmnet can be made to invert two bytes in struct skb_shared_info. If that is nr…",
+      "summary": "Qualcomm rmnet 的 MAPv4 上行校验和反相逻辑改用 skb_checksum_start(skb)+skb->csum_offset 定位 TCP/UDP 校验和，替换按 iphdr->ihl 推算地址的旧实现。恶意构造的可变 IP 头长度不再导致越界写入 skb_shared_info/nr_frags，避免 skb_release_data() 触发 NULL 指针和内核 panic。x86-64 QEMU 验证复现程序不再崩溃，IPv4/IPv6 的 TCP、UDP 报文仍正常发送。",
       "tags": [
-        "TCP/IP",
+        "驱动",
         "包处理",
-        "虚拟化"
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15130134,
@@ -951,7 +927,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Tariq Toukan",
       "date": "2026-12-28T11:39:18",
       "summary": "The driver tracks the TIS state of a kTLS TX connection in software, assuming that the WQEs it posts execute. They don't when the skb is dropped after they were posted, when an SQ error flushes them, or when the SQ is closed with them pending. The next skb is then not resynced, and is encrypted with a stale record state, or with the previous user's DEK if the first static params of a pooled TIS we…",
@@ -975,7 +951,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Tariq Toukan",
       "date": "2026-12-28T11:39:17",
       "summary": "mlx5e_ktls_tx_hold_skb() 在 kTLS 发送映射失败时，将被丢弃的 skb 记录到 sq->db.wqe_info，并在已发布的参数/DUMP WQE 之后追加 NOP WQE；完成回调释放该 skb，避免其提前销毁 socket 生命周期依赖的 TIS/DEK，同时触发后续门铃。ConnectX-6 Dx 上故意令 SEND DMA 映射失败时，原有 60 秒内有 32 个 TX context 在 WQE 未完成时被释放，修复后为 0。",
@@ -1050,7 +1026,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "ehb beh",
       "date": "2026-12-28T11:00:05",
       "summary": "From: ehb beh <github@couchlock.de> With \"ethtool -K <port> hw-tc-offload off\" the tc block callback turns down every command. That is right for a new rule. But a rule that was offloaded before stays in the hardware when it is deleted, or replaced by one without skip_sw: tc forgets it, the driver never hears of it, and the switch goes on dropping, redirecting or mirroring frames until it is reset.…",
@@ -1127,14 +1103,15 @@
       "state": "new",
       "submitter": "Yizhou Zhao",
       "date": "2026-12-28T10:02:50",
-      "summary": "When a message fails the inbound policy check in icmp_rcv() or icmpv6_rcv() and arrived on an SA with the \"icmp\" flag, the kernel moves the network header past the 8-octet ICMP header and repeats the check, reversed, on the packet quoted there. RFC 4301 section 6 describes this handling for ICMP error messages only. The message type is not looked at. An Echo Request or another informational messag…",
+      "summary": "在 icmp_rcv() 与 icmpv6_rcv() 的 XFRM 入站策略例外路径中新增类型校验：IPv4 仅允许 icmp_is_err() 判定的 ICMP 错误报文，IPv6 拒绝 ICMPV6_INFOMSG_MASK 标记的信息报文，否则以 SKB_DROP_REASON_XFRM_POLICY 丢弃。该机制避免把 Echo、RA 等非错误报文的负载误当引用 IP 头进行反向策略检查，修复其可绕过 SA 选择器或入站策略并伪造内层源地址的问题。",
       "tags": [
+        "Netfilter",
         "TCP/IP",
         "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15129871,
@@ -1397,15 +1374,15 @@
       "state": "new",
       "submitter": "Li Zao",
       "date": "2026-12-28T08:09:26",
-      "summary": "From: Haocheng Yu <l1za0.sec@gmail.com> When a zero-copy buffer is redirected to a devmap, a cpumap or a map-less target, xdp_do_redirect() converts it with xdp_convert_buff_to_frame(). For MEM_TYPE_XSK_BUFF_POOL this calls xdp_convert_zc_to_xdp_frame(), which copies the packet into a new PAGE_ORDER0 frame and releases the original XSK buffer before __xdp_do_redirect_frame() runs. If the redirect…",
+      "summary": "在 xdp_do_redirect() 的 devmap、cpumap 及无 map 重定向路径中，新增带 release 参数的 __xdp_convert_zc_to_xdp_frame()，使零拷贝 XSK buffer 可转换为 xdp_frame 而不提前释放原缓冲。成功重定向后再释放 XSK buffer，失败则释放拷贝帧，避免 PAGE_ORDER0 页泄漏、二次释放及回收后重分配竞态；XDP_TX 路径保持原有释放语义。",
       "tags": [
         "XDP",
-        "驱动",
-        "包处理"
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15129723,
@@ -1779,13 +1756,14 @@
       "state": "new",
       "submitter": "Tao Zou",
       "date": "2026-12-28T05:44:14",
-      "summary": "BBR leaves PROBE_RTT only once tcp_jiffies32 is past bbr->probe_rtt_done_stamp. The connection can stay idle for an arbitrary time after the stamp is recorded, and pure ACKs do not reach the congestion control, so nothing checks the stamp while it is idle. Once the stamp is more than 2^31 jiffies old (24.8 days with HZ=1000), the after() comparison reports on every check that the exit time has not…",
+      "summary": "在 net/ipv4/tcp_bbr.c 的 bbr_check_probe_rtt_done() 中，扩展 bbr->probe_rtt_done_stamp 的失效判断：新增 before() 比较，将超过 bbr_probe_rtt_mode_ms 的未来时间戳视为过期。连接长期空闲会使 32 位 jiffies 回绕，旧戳看似未到期；修复后可退出 PROBE_RTT 并更新 min_rtt_stamp，避免 cwnd 长期被限制为 4 个包（HZ=1000 时涉及 24.8 天回绕窗口）。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15129532,
@@ -2403,6 +2381,55 @@
   ],
   "merged": [
     {
+      "id": 15132054,
+      "title": "[net-next] selftests: openvswitch: flush the upcall listener's first line",
+      "url": "https://lore.kernel.org/r/20261229042851.4185779-1-eva.kurchatova@virtuozzo.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229042851.4185779-1-eva.kurchatova@virtuozzo.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229042851.4185779-1-eva.kurchatova@virtuozzo.com/mbox/",
+      "hash": "a27590d4e5d7462e69e06489f0d21a928951f61d",
+      "commitRef": "c169d902877563dcee22f5edac96ede935c3175f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Eva Kurchatova",
+      "date": "2026-12-29T04:28:44",
+      "summary": "openvswitch 自测脚本 ovs-dpctl.py 的 upcall_handler() 在打印监听提示后立即设置 flush=True，主动刷新 Python stdout 缓冲区。此前该首行会滞留缓冲区，直到带 flush=True 的 MISS upcall 才被刷新，导致 test_tunnel_metadata 的 5 秒等待超时；改动仅涉及用户态测试脚本，不改变内核数据路径。",
+      "tags": [
+        "Linux内核网络",
+        "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15128681,
+      "title": "[net,v2] netkit: limit IFLA_NETKIT_{HEAD,TAIL}ROOM in netlink policy",
+      "url": "https://lore.kernel.org/r/20261227092827.19088-2-bestswngs@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261227092827.19088-2-bestswngs@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261227092827.19088-2-bestswngs@gmail.com/mbox/",
+      "hash": "7506297811bb11ea233447a1f6f1af901bd7cb2a",
+      "commitRef": "a9187d012cab9e1db009bfa97d16e804f25b9266",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Weiming Shi",
+      "date": "2026-12-27T09:28:28",
+      "summary": "drivers/net/netkit.c 新增 NETKIT_HEADROOM_MAX/NETKIT_TAILROOM_MAX（均为 1024），netkit_policy 中 IFLA_NETKIT_HEADROOM 与 IFLA_NETKIT_TAILROOM 由 NLA_U16 改为 NLA_POLICY_MAX(NLA_U16, 1024)，限制用户态写入的 dev->needed_headroom/needed_tailroom。避免超大 headroom 使 LL_RESERVED_SPACE 超过 U16_MAX、skb_reset_network_header() 截断 16 位 network_header 使 skb_network_offset 变负，经 neigh_resolve_output() 的 __skb_pull() 放大为 0xffff0000，最终在 eth_header() 中越界写触发 Oops。",
+      "tags": [
+        "驱动",
+        "虚拟化",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
       "id": 15125100,
       "title": "[net,v7] ipv6: bound routing header recursion",
       "url": "https://lore.kernel.org/r/20261224-ipv6-rthdr-bound-v7-v7-1-c79b075e5a85@certik.com",
@@ -2472,6 +2499,31 @@
       ],
       "relevance": "high",
       "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15124036,
+      "title": "[net,v2] RDS: IB: fix missed wakeup in rds_ib_flush_mr_pool()",
+      "url": "https://lore.kernel.org/r/179810094455.2581819.15978526428757422545@otcaix.iscas.ac.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179810094455.2581819.15978526428757422545@otcaix.iscas.ac.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179810094455.2581819.15978526428757422545@otcaix.iscas.ac.cn/mbox/",
+      "hash": "c4229a08cb0f26011cb026e2ced099708cfa4a6a",
+      "commitRef": "60622e426885a8381e204eeb8cdec0797f5dcbcd",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Yang Wang",
+      "date": "2026-12-24T08:29:04",
+      "summary": "在 net/rds/ib_rdma.c 的 rds_ib_flush_mr_pool() 中，prepare_to_wait() 入队后重新 mutex_trylock(&pool->flush_lock)，避免持锁任务直接退出且未填充 clean_list 时漏掉唤醒；解锁后的 waitqueue_active() 改为 wq_has_sleeper(&pool->flush_wait)，与等待者检查配对并防止弱序架构上的竞态，修复任务永久阻塞在 schedule() 的问题。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
       "summarySource": "ai"
     },
     {

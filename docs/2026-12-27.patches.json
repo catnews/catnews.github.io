@@ -1,12 +1,12 @@
 {
   "date": "2026-12-27",
-  "fetchedAt": "2026-12-30T03:51:38+0800",
+  "fetchedAt": "2026-12-30T09:11:50+0800",
   "totals": {
-    "inReview": 76,
-    "merged": 45,
+    "inReview": 75,
+    "merged": 48,
     "rfc": 3,
-    "aiSummaries": 107,
-    "excerpts": 14
+    "aiSummaries": 112,
+    "excerpts": 11
   },
   "inReview": [
     {
@@ -320,31 +320,6 @@
       ],
       "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "ai"
-    },
-    {
-      "id": 15128681,
-      "title": "[net,v2] netkit: limit IFLA_NETKIT_{HEAD,TAIL}ROOM in netlink policy",
-      "url": "https://lore.kernel.org/r/20261227092827.19088-2-bestswngs@gmail.com",
-      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261227092827.19088-2-bestswngs@gmail.com/",
-      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261227092827.19088-2-bestswngs@gmail.com/mbox/",
-      "hash": "7506297811bb11ea233447a1f6f1af901bd7cb2a",
-      "commitRef": null,
-      "version": "",
-      "prefixes": [],
-      "isRfc": false,
-      "isSeries": false,
-      "state": "new",
-      "submitter": "Weiming Shi",
-      "date": "2026-12-27T09:28:28",
-      "summary": "drivers/net/netkit.c 新增 NETKIT_HEADROOM_MAX/NETKIT_TAILROOM_MAX（均为 1024），netkit_policy 中 IFLA_NETKIT_HEADROOM 与 IFLA_NETKIT_TAILROOM 由 NLA_U16 改为 NLA_POLICY_MAX(NLA_U16, 1024)，限制用户态写入的 dev->needed_headroom/needed_tailroom。避免超大 headroom 使 LL_RESERVED_SPACE 超过 U16_MAX、skb_reset_network_header() 截断 16 位 network_header 使 skb_network_offset 变负，经 neigh_resolve_output() 的 __skb_pull() 放大为 0xffff0000，最终在 eth_header() 中越界写触发 Oops。",
-      "tags": [
-        "驱动",
-        "虚拟化",
-        "Linux内核网络"
-      ],
-      "relevance": "high",
-      "readingTime": 4,
       "summarySource": "ai"
     },
     {
@@ -732,7 +707,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "koral ilgun",
       "date": "2026-12-27T03:47:17",
       "summary": "在 drivers/net/ethernet/mscc/ocelot.c 的 ocelot_port_vlan_filtering() 中，遍历 IS1 规则时新增 filter->id.tc_offload 条件，仅把由 tc/offload 下发的 VID replace 规则视为阻塞 VLAN 状态变更的依据，避免驱动自身为 PVID 端口维护的 VLAN reclassify/untagging 规则误触发 -EBUSY。由此允许带 PVID 的 VLAN-aware 端口在不存在实际 tc VLAN modify 规则时关闭 VLAN filtering 或加入桥接，修复端口状态与交换机配置不一致及操作失败问题。补丁正文未提供具体测试数据或 benchmark 数值。",
@@ -883,13 +858,15 @@
       "state": "changes-requested",
       "submitter": "koral ilgun",
       "date": "2026-12-27T03:45:48",
-      "summary": "From: Koral Ilgun <koral.ilgun@adtran.com> ocelot_netdevice_lag_changeupper() tests the notifier value of ocelot_netdevice_changeupper() as an errno and converts it with notifier_from_errno() a second time. So the walk ends at the first port that handles a CHANGEUPPER event of the LAG, whose value is NOTIFY_OK, and returns NOTIFY_STOP_MASK, which hides the event from the notifiers after ocelot. Wh…",
+      "summary": "在 drivers/net/ethernet/mscc/ocelot_net.c 中修正 ocelot_netdevice_lag_changeupper() 的 notifier 返回值处理：用 notifier_to_errno() 判定加入或离开结果，不再二次转换并提前终止遍历；新增 ocelot_netdevice_lag_join_undo()，失败时回滚此前下层端口的网桥与 offload 状态。确保 LAG 加入网桥时所有端口均处理 CHANGEUPPER，错误可传递给后续 notifier，避免聚合掩码缺失、offload_count 异常及网桥指针悬空。",
       "tags": [
-        "网桥"
+        "驱动",
+        "网桥",
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15128019,
@@ -1493,11 +1470,15 @@
       "state": "new",
       "submitter": "Austin Schuh",
       "date": "2026-12-26T23:14:29",
-      "summary": "A transport times one DATA chunk at a time for RTT: rto_pending says a measurement is running and the chunk carries rtt_in_progress.  The measurement ends when that chunk is acked, or is cleared when the chunk is retransmitted.  If PR-SCTP abandons the chunk instead, neither happens: it's never acked, so rto_pending stays set and no later chunk is timed. RTT sampling from data then stops on that t…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 SCTP 输出队列 net/sctp/outqueue.c 中新增 sctp_chunk_stop_rtt()，当被计时传输的 DATA chunk 因 PR-SCTP 发送缓冲清理、超时或快速重传等路径被放弃时，清除 chunk->rtt_in_progress 并复位 transport->rto_pending。该机制避免 RTT 采样状态残留导致后续 RTO 计算停滞，使每个往返周期都能重新测量 RTT；在丢包和低 RTO 场景下可改善超时恢复与消息传输时延。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15127915,
@@ -1580,13 +1561,15 @@
       "state": "superseded",
       "submitter": "Benjamin Aregger (HESS AG)",
       "date": "2026-12-26T21:35:25",
-      "summary": "Add test_vxcan_gw.sh. It sends CAN frames over a vxcan pair, lets can-gw jobs route them and checks, with the ends of the pair in two network namespaces and with both in one: - Frames are forwarded when the peer and the job's destination device have the same interface index in their namespaces, and when they have different ones. - No frame is routed back to its sender, across namespaces and within…",
+      "summary": "新增 selftests/net/can/test_vxcan_gw.sh，并在 Makefile、config、.gitignore 中注册测试。脚本通过 vxcan 虚拟 CAN 对和 can_gw job 构造跨/同网络命名空间转发，校验相同及不同 ifindex 下可转发、帧不回送发送端，以及耗尽 hop limit 后停止循环路由；为覆盖跨命名空间回送，以 max_hops=2 重载 can_gw 并恢复模块。测试揭示旧行为中同 ifindex 丢帧、跨命名空间回送及环路未停止，提升 vxcan/can-gw 路由正确性。",
       "tags": [
-        "路由"
+        "驱动",
+        "路由",
+        "虚拟化"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15127859,
@@ -1646,7 +1629,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Harshit Mogalapalli",
       "date": "2026-12-26T20:01:21",
       "summary": "修改 virtio_net 自测脚本 basic_features.sh 的 f_mac_test()：过滤 VIRTIO_NET_F_MAC 后，使用 grep -qx 1 精确校验 sysfs 中 addr_assign_type 为 NET_ADDR_RANDOM(1)，并以 check_err() 捕获 NET_ADDR_SET(3)及读取错误。双接口 QEMU 默认配置均通过；手工更改一个接口 MAC 后，旧检查仍误通过，新检查能在赋值类型校验处正确失败。",
@@ -1834,6 +1817,55 @@
   ],
   "merged": [
     {
+      "id": 15132054,
+      "title": "[net-next] selftests: openvswitch: flush the upcall listener's first line",
+      "url": "https://lore.kernel.org/r/20261229042851.4185779-1-eva.kurchatova@virtuozzo.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229042851.4185779-1-eva.kurchatova@virtuozzo.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229042851.4185779-1-eva.kurchatova@virtuozzo.com/mbox/",
+      "hash": "a27590d4e5d7462e69e06489f0d21a928951f61d",
+      "commitRef": "c169d902877563dcee22f5edac96ede935c3175f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Eva Kurchatova",
+      "date": "2026-12-29T04:28:44",
+      "summary": "openvswitch 自测脚本 ovs-dpctl.py 的 upcall_handler() 在打印监听提示后立即设置 flush=True，主动刷新 Python stdout 缓冲区。此前该首行会滞留缓冲区，直到带 flush=True 的 MISS upcall 才被刷新，导致 test_tunnel_metadata 的 5 秒等待超时；改动仅涉及用户态测试脚本，不改变内核数据路径。",
+      "tags": [
+        "Linux内核网络",
+        "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15128681,
+      "title": "[net,v2] netkit: limit IFLA_NETKIT_{HEAD,TAIL}ROOM in netlink policy",
+      "url": "https://lore.kernel.org/r/20261227092827.19088-2-bestswngs@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261227092827.19088-2-bestswngs@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261227092827.19088-2-bestswngs@gmail.com/mbox/",
+      "hash": "7506297811bb11ea233447a1f6f1af901bd7cb2a",
+      "commitRef": "a9187d012cab9e1db009bfa97d16e804f25b9266",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Weiming Shi",
+      "date": "2026-12-27T09:28:28",
+      "summary": "drivers/net/netkit.c 新增 NETKIT_HEADROOM_MAX/NETKIT_TAILROOM_MAX（均为 1024），netkit_policy 中 IFLA_NETKIT_HEADROOM 与 IFLA_NETKIT_TAILROOM 由 NLA_U16 改为 NLA_POLICY_MAX(NLA_U16, 1024)，限制用户态写入的 dev->needed_headroom/needed_tailroom。避免超大 headroom 使 LL_RESERVED_SPACE 超过 U16_MAX、skb_reset_network_header() 截断 16 位 network_header 使 skb_network_offset 变负，经 neigh_resolve_output() 的 __skb_pull() 放大为 0xffff0000，最终在 eth_header() 中越界写触发 Oops。",
+      "tags": [
+        "驱动",
+        "虚拟化",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
       "id": 15125100,
       "title": "[net,v7] ipv6: bound routing header recursion",
       "url": "https://lore.kernel.org/r/20261224-ipv6-rthdr-bound-v7-v7-1-c79b075e5a85@certik.com",
@@ -1903,6 +1935,31 @@
       ],
       "relevance": "high",
       "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15124036,
+      "title": "[net,v2] RDS: IB: fix missed wakeup in rds_ib_flush_mr_pool()",
+      "url": "https://lore.kernel.org/r/179810094455.2581819.15978526428757422545@otcaix.iscas.ac.cn",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179810094455.2581819.15978526428757422545@otcaix.iscas.ac.cn/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179810094455.2581819.15978526428757422545@otcaix.iscas.ac.cn/mbox/",
+      "hash": "c4229a08cb0f26011cb026e2ced099708cfa4a6a",
+      "commitRef": "60622e426885a8381e204eeb8cdec0797f5dcbcd",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Yang Wang",
+      "date": "2026-12-24T08:29:04",
+      "summary": "在 net/rds/ib_rdma.c 的 rds_ib_flush_mr_pool() 中，prepare_to_wait() 入队后重新 mutex_trylock(&pool->flush_lock)，避免持锁任务直接退出且未填充 clean_list 时漏掉唤醒；解锁后的 waitqueue_active() 改为 wq_has_sleeper(&pool->flush_wait)，与等待者检查配对并防止弱序架构上的竞态，修复任务永久阻塞在 schedule() 的问题。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
       "summarySource": "ai"
     },
     {
