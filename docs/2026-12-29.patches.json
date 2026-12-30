@@ -1,12 +1,12 @@
 {
   "date": "2026-12-29",
-  "fetchedAt": "2026-12-30T09:11:50+0800",
+  "fetchedAt": "2026-12-30T19:33:22+0800",
   "totals": {
     "inReview": 124,
-    "merged": 11,
+    "merged": 15,
     "rfc": 5,
-    "aiSummaries": 96,
-    "excerpts": 39
+    "aiSummaries": 106,
+    "excerpts": 33
   },
   "inReview": [
     {
@@ -196,15 +196,15 @@
       "state": "new",
       "submitter": "James Sawyer",
       "date": "2026-12-29T14:43:53",
-      "summary": "From: James Sawyer <james@jamessawyer.co.uk> With NETIF_F_GSO_PARTIAL, gre_gso_segment() adjusts the GRE checksum seed, because the partial checksum of the inner packet is normally based on the actual size and the headers need the MSS size. Since commit 5f17ae0f595a (\"udp: gso: Fix handling checksum in __udp_gso_segment\") the inner UDP checksum is already based on the MSS size. The adjustment is t…",
+      "summary": "在 net/ipv4/gre_offload.c 的 gre_gso_segment() 中，针对 NETIF_F_GSO_PARTIAL 且启用 GRE 校验和的场景，修复 partial_adj 的计算：当 skb_shinfo(skb)->gso_type 带有 SKB_GSO_UDP_L4 时，将 GRE 校验和种子调整量置零，避免 __udp_gso_segment() 已按 MSS 计算 UDP 校验和后再次叠加长度修正。原因是部分分段 UDP 的 GRE checksum 会被算错；使用 dummy 设备验证 UDP_SEGMENT over GRE 的首段校验和由错误变为正确，TCP 行为保持正确。",
       "tags": [
         "TCP/IP",
         "驱动",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15133098,
@@ -267,7 +267,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Hyeonwoo So",
       "date": "2026-12-29T14:42:44",
       "summary": "net/atm 的 vcc_destroy_socket() 在 vcc_remove_socket() 后调用 sock_orphan()，清除 sk_wq 并设置 SOCK_DEAD；atm_pop_raw() 按 acct_truesize 原子扣减 sk_wmem_alloc，死 socket 释放全部额度，非死 socket 在 sk_write_space() 前保留一个额度，返回后再扣减并在归零时调用 __sk_free()。此改动避免驱动延迟回收 TX skb 导致 slab use-after-free，并修复 struct sock 泄漏；v7.4.0+ 上经 KASAN 验证。",
@@ -467,14 +467,15 @@
       "state": "new",
       "submitter": "Shahak Morag",
       "date": "2026-12-29T12:47:18",
-      "summary": "From: Shahak Morag <smorag@akamai.com> PPPIOCBRIDGECHAN is issued on a /dev/ppp file that is already attached to a channel, so it never reaches the CAP_NET_ADMIN check that ppp_unattached_ioctl() does for the target namespace. It still looks up the target channel in current->nsproxy->net_ns. A user with no privileges in the initial namespaces can attach a channel in its own user and network namesp…",
+      "summary": "在 drivers/net/ppp/ppp_generic.c 的 ppp_ioctl() 中，将 PPPIOCBRIDGECHAN 的目标通道查询从 current->nsproxy->net_ns 改为 pch->chan_net，并用 ppp_pernet() 定位、ppp_find_channel() 查找通道。修复调用者网络命名空间与通道所属命名空间不一致时可越权桥接并读写或注入 PPP 流量的漏洞，确保仅能连接经授权的同命名空间通道。",
       "tags": [
-        "网桥",
+        "Linux内核网络",
+        "驱动",
         "容器网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15132736,
@@ -1096,14 +1097,15 @@
       "state": "rfc",
       "submitter": "lvjunyu",
       "date": "2026-12-29T09:11:46",
-      "summary": "Several callers rewrite the UDP checksum under CHECKSUM_PARTIAL even when the checksum field is zero, and turn the zero into CSUM_MANGLED_0: if (uh->check || skb->ip_summed == CHECKSUM_PARTIAL) { inet_proto_csum_replace*(&uh->check, ...); if (!uh->check) uh->check = CSUM_MANGLED_0; } A zero UDP checksum means that the checksum is disabled (udp_set_csum() with nocheck).  When such a packet is CHECK…",
+      "summary": "修改 ila_csum_adjust_transport()、nf_flow_nat_port_udp() 等 UDP 校验和更新路径，将条件由“uh->check 或 skb 为 CHECKSUM_PARTIAL”收紧为仅判断 uh->check。禁用校验的零值字段因此不会被改写成 CSUM_MANGLED_0 或错误的 0xffff 校验种子，并避免在常见 nocheck 隧道路径访问 skb_shinfo，修复对端因校验和不匹配而丢包的问题。",
       "tags": [
         "TCP/IP",
+        "Netfilter",
         "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15132314,
@@ -1169,14 +1171,15 @@
       "state": "new",
       "submitter": "Maksim Kukuruza",
       "date": "2026-12-29T08:54:22",
-      "summary": "From: Maksim Kukuruza <cyeteam@proton.me> When an aggregate runs past the NAPI budget, rx_bottom() copies tp->rx_copybreak bytes into a fresh skb so the driver can queue it in tp->rx_queue. If a spare aggregate is available and the frame is exactly tp->rx_copybreak bytes long after stripping FCS, that copy consumes the whole frame and leaves len at zero. Commit 788d30daa8f9 (\"r8152: use napi_gro_f…",
+      "summary": "r8152 的 rx_bottom() 处理聚合接收帧时，仅在复制后剩余长度 len 非零时调用 skb_add_rx_frag() 并增加 agg->page 引用；长度为 0 时跳过操作，避免 skb 挂载空 RX fragment，并防止额外持有页面引用至 skb 释放。严格的 tp->rx_copybreak > len 判断保持不变，使 copybreak 帧仍走 napi_gro_frags() 路径。GCC/Clang 主机测试覆盖 255、256、257 字节帧、不同 NAPI budget、备用缓冲及分配失败场景，并完成 W=1 构建，但未在 USB 硬件验证。",
       "tags": [
         "驱动",
-        "包处理"
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15132303,
@@ -1265,7 +1268,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Hongmei Xu",
       "date": "2026-12-29T07:41:48",
       "summary": "stmmac 驱动重构 stmmac_safety_feat_configuration()，在硬件初始化时禁用、链路可用后启用 FuSa 检查器；dwmac5_safety_feat_config() 与 dwxgmac3_safety_feat_config() 先关闭 ECC、FSM、DPP、CSR 校验及中断并清除状态，再按配置恢复。链路断开时再次禁用，避免启动阶段陈旧状态引发安全 IRQ 风暴及 dev_close()/dev_open() 重试导致的 RCU 停顿和看门狗崩溃。",
@@ -1290,7 +1293,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Hongmei Xu",
       "date": "2026-12-29T07:41:47",
       "summary": "After a functional safety error (TXUES), stmmac_reset_subtask() performs dev_close()/dev_open(). During dev_close(), serdes_powerdown() shuts down the SerDes. When dev_open() calls stmmac_reset() shortly after serdes_powerup(), the external PHY has not yet recovered its CDR lock, so the GMAC4 RX clock domain has no clock and the DMA soft reset fails. Commit 3c466d6537b9 (\"net: stmmac: qcom-ethqos:…",
@@ -1459,11 +1462,14 @@
       "state": "new",
       "submitter": "Ziheng Wei",
       "date": "2026-12-29T06:43:02",
-      "summary": "In e1000_diag_test(), the offline self-test calls e1000e_close() directly (keeping IFF_UP and netif_running() set so routes and addresses survive a normal self-test) and later calls e1000e_open() without checking its return value. If e1000e_open() fails, rings are left freed (and on err_req_irq the PM QoS request is also removed), IRQs remain released (from the initial self-test close or IRQ setup…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "e1000_diag_test() 在离线自检后检查 e1000e_open() 返回值；失败时设置 ETH_TEST_FL_FAILED，在已持有 RTNL 锁下调用 netif_close()，清除 IFF_UP/netif_running() 状态并将 if_running 置为 false，避免日志触发 netpoll。这样可防止后续关闭流程重复拆除已释放的 IRQ、NAPI 和 PM QoS，消除 SMP 下 napi_synchronize() 卡死及非 SMP 下 e1000_clean_tx_ring()/e1000_clean_rx_ring() 的 use-after-free 或空指针解引用。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15132124,
@@ -1551,7 +1557,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Yuansheng Yang",
       "date": "2026-12-29T04:50:03",
       "summary": "Apple m68k macmace 驱动把 free_irq() 与 dma_free_coherent() 从 mac_mace_device_remove() 移入 mace_close()，释放 dev->irq、mp->dma_intr 及 tx/rx ring 后将指针置 NULL。修正未 open 就 remove 时释放未申请 IRQ/NULL DMA、mace_open() 失败后重复释放以及 close 后重开 request_irq() 返回 -EBUSY。改动在 gcc 15.2.0、mac_defconfig、W=1 下零告警编译，未在实体 Macintosh 硬件验证。",
@@ -1621,7 +1627,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Pavee Zheng",
       "date": "2026-12-29T03:37:28",
       "summary": "From: Pavee Zheng <pavee.zheng@gmail.com> Add tailcalls subtests verifying that BPF_PROG_TYPE_TRACING programs attached to kernel functions with identical prototypes cannot share a BPF_MAP_TYPE_PROG_ARRAY when their bpf_d_path() or bpf_sk_storage_*() helper permissions differ, and that valid sharing keeps working: - tailcall_tracing_d_path: reject sharing between fexit/filp_close_sync and fexit/fi…",
@@ -1645,7 +1651,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Pavee Zheng",
       "date": "2026-12-29T03:37:27",
       "summary": "From: Pavee Zheng <pavee.zheng@gmail.com> For non-iterator, non-tp_btf BPF_PROG_TYPE_TRACING programs attached to kernel functions, bpf_prog_hook_key() currently returns 0 (the zeroed saved_dst_ctx_type). As a result, two tracing programs attached to different kernel functions with the same expected_attach_type and attach_func_proto can share a BPF_MAP_TYPE_PROG_ARRAY and tail-call each other even…",
@@ -2405,11 +2411,15 @@
       "state": "superseded",
       "submitter": "Titouan Ameline de Cadeville",
       "date": "2026-12-29T00:03:09",
-      "summary": "dns_query() requests dns_resolver keys while using the private dns_resolver_cache credentials, and the actual lookup is performed by /sbin/request-key, invoked via call_usermodehelper().  That helper always runs from a kernel worker thread, so it executes with init_nsproxy: the initial network namespace, regardless of which namespace the original caller is confined to. request_key(2) and add_key(2…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "net/dns_resolver/dns_key.c 为 key_type_dns_resolver 新增 dns_resolver_vet_description() 钩子，仅当 current_cred() 与 dns_resolver_cache 相同时允许创建，否则返回 -EPERM。这可阻止无特权进程利用 request_key(2)、add_key(2) 伪造描述，使 call_usermodehelper() 在初始网络命名空间执行 DNS 解析并读回结果，修复网络命名空间隔离绕过问题。",
+      "tags": [
+        "TCP/IP",
+        "容器网络",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15131665,
@@ -3070,6 +3080,30 @@
       "summarySource": "ai"
     },
     {
+      "id": 15128607,
+      "title": "[net,v2] i40e: use 5000baseT in the 5G entry of i40e_speed_lut",
+      "url": "https://lore.kernel.org/r/179835905255.1311005.16515500901737978747@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179835905255.1311005.16515500901737978747@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179835905255.1311005.16515500901737978747@gmail.com/mbox/",
+      "hash": "0d82b88fa7fbb3ceaa154d377dec221da60d5433",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Alex Guo",
+      "date": "2026-12-27T08:10:52",
+      "summary": "i40e 驱动 i40e_speed_to_link_speed() 使用的 i40e_speed_lut 查表数组中，SPEED_5000 行原本误检查 ETHTOOL_LINK_MODE_2500baseT_Full_BIT（从 SPEED_2500 行复制粘贴所致），改为检查 5000baseT_Full 位。修复后关闭自动协商强制 5000Mb/s 时，支持 5G 但不支持 2.5G 的端口不再被判为 I40E_LINK_SPEED_UNKNOWN 而被 i40e_set_link_ksettings() 以 -EOPNOTSUPP 拒绝，同时不再误放行仅支持 2.5G 的端口。仅做 x86_64 allmodconfig 编译测试，未在真实硬件上验证。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15125100,
       "title": "[net,v7] ipv6: bound routing header recursion",
       "url": "https://lore.kernel.org/r/20261224-ipv6-rthdr-bound-v7-v7-1-c79b075e5a85@certik.com",
@@ -3217,6 +3251,31 @@
       "summarySource": "ai"
     },
     {
+      "id": 15123302,
+      "title": "[net,v4] veth: check NETIF_F_GRO in dev->features instead of wanted_features",
+      "url": "https://lore.kernel.org/r/20261224000703.2418126-1-namangulati@google.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261224000703.2418126-1-namangulati@google.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261224000703.2418126-1-namangulati@google.com/mbox/",
+      "hash": "1abfc92a9396dc597cce2ac5b0602315adefb9e9",
+      "commitRef": "a522a9955927556602df5ed2d8be68cd72531f16",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Naman Gulati",
+      "date": "2026-12-24T00:07:03",
+      "summary": "drivers/net/veth.c 将 veth_gro_requested() 重命名为 veth_gro_enabled()，判断依据由 net_device.wanted_features 中的 NETIF_F_GRO 改为实际生效的 net_device.features。ethtool 请求 GRO 后即使特性更新失败，wanted_features 仍可能置位；旧逻辑会误判 NAPI 已启用，使 veth_close() 对未初始化的 xdp_napi 执行 napi_disable() 并触发 NULL 解引用，也会令 XDP 启停及范围更新路径发布不一致的 rq->napi 状态。改后避免空指针崩溃及 XDP/GRO 状态失配。",
+      "tags": [
+        "XDP",
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
       "id": 15123301,
       "title": "[net,v3] mac802154: free the skb when MLME TX is rejected",
       "url": "https://lore.kernel.org/r/179807008285.459885.511066386899176181@proton.me",
@@ -3267,6 +3326,30 @@
       "summarySource": "ai"
     },
     {
+      "id": 15123090,
+      "title": "[net] net: davinci_emac: do not return NETDEV_TX_BUSY after a failed pad",
+      "url": "https://lore.kernel.org/r/20261223-kbug-l3935-v1-1-93078973a892@illinois.edu",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261223-kbug-l3935-v1-1-93078973a892@illinois.edu/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261223-kbug-l3935-v1-1-93078973a892@illinois.edu/mbox/",
+      "hash": "d0a3da1b935b4bfe78f536082c2baa71577ca278",
+      "commitRef": "583bc7fd5af4667f5234eb72a93191205917b1f1",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Weidong Wang",
+      "date": "2026-12-23T18:15:42",
+      "summary": "drivers/net/ethernet/ti/davinci_emac.c 的 emac_dev_xmit() 在 skb_put_padto() 失败时不再 goto fail_tx 返回 NETDEV_TX_BUSY：skb_put_padto() 已释放 skb，核心重排队该 skb 会造成 use-after-free 及后续 double free。改为递增 ndev->stats.tx_dropped 并返回 NETDEV_TX_OK，避免核心再次投递已释放的 skb。补丁在 x86_64 allmodconfig W=1 下编译 drivers/net/ethernet/ti/davinci_emac.o 无新增警告，checkpatch.pl --strict 无错误或警告。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
       "id": 15123089,
       "title": "[net] net: hns3: fix double free of skb when padding a tunnel frame fails",
       "url": "https://lore.kernel.org/r/20261223-kbug-l3936-v1-1-93254c5ca4e1@illinois.edu",
@@ -3289,6 +3372,30 @@
       ],
       "relevance": "high",
       "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15123074,
+      "title": "[net,v4] net: atlantic: drop redundant PCI state restore in atl_resume_common",
+      "url": "https://lore.kernel.org/r/20261223-atlantic-net-v4-v4-1-ede15a635648@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261223-atlantic-net-v4-v4-1-ede15a635648@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261223-atlantic-net-v4-v4-1-ede15a635648@gmail.com/mbox/",
+      "hash": "a6fcdd80bedce7a23229d9d5e41b3e1bc1334e6a",
+      "commitRef": "fc023621abd9219244f89fa9e1dd7055e0345d6f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Joshua Warren",
+      "date": "2026-12-23T17:59:19",
+      "summary": "在 Aquantia Atlantic 网卡驱动的 atl_resume_common() 中移除 pci_set_power_state(pdev, PCI_D0) 和 pci_restore_state(pdev)，改由 PCI PM 核心统一恢复电源及配置状态。这样可避免挂起中止后恢复探测前的陈旧快照，错误清除 PCI_COMMAND 的 MEMORY 与 MASTER 位；网卡仍通过 aq_nic_init() 完成恢复初始化，提升休眠恢复正确性。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
       "summarySource": "ai"
     }
   ]
