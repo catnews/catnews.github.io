@@ -1,12 +1,12 @@
 {
   "date": "2026-12-30",
-  "fetchedAt": "2026-12-31T08:53:18+0800",
+  "fetchedAt": "2026-12-31T19:55:40+0800",
   "totals": {
-    "inReview": 186,
+    "inReview": 187,
     "merged": 23,
     "rfc": 2,
-    "aiSummaries": 147,
-    "excerpts": 62
+    "aiSummaries": 163,
+    "excerpts": 47
   },
   "inReview": [
     {
@@ -168,11 +168,14 @@
       "state": "new",
       "submitter": "Masami Hiramatsu (Google)",
       "date": "2026-12-30T15:37:07",
-      "summary": "SIZE_IN_LONG(x) did not parenthesize its argument and open-coded the word-size shift. Replace SIZE_IN_LONG() with DIV_ROUND_UP(x, sizeof(long)) from <linux/math.h>. Signed-off-by: Masami Hiramatsu (Google) <mhiramat@kernel.org> ---",
-      "tags": [],
+      "summary": "kernel/trace/fprobe.c 中的 SIZE_IN_LONG(x) 宏改用 DIV_ROUND_UP(x, sizeof(long)) 计算向上取整的字长倍数，移除手写移位表达式并引入 linux/math.h。该改动属于内核追踪基础设施的宏清理，不涉及网络协议栈、eBPF、XDP、Netfilter、路由、网桥或网络驱动。",
+      "tags": [
+        "性能",
+        "Linux内核网络"
+      ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15136264,
@@ -231,13 +234,14 @@
       "state": "new",
       "submitter": "Masami Hiramatsu (Google)",
       "date": "2026-12-30T15:36:46",
-      "summary": "fp->flags and fp->nmissed are read concurrently from fprobe callbacks and BPF link info/fdinfo readers while updated from disable_fprobe(), enable_fprobe(), registration, or other CPUs' callbacks without READ_ONCE()/WRITE_ONCE() annotations, causing KCSAN data races. Use READ_ONCE()/WRITE_ONCE() for fp->flags and fp->nmissed (including kprobe_multi link readers in bpf_trace.c), and use enable_fpro…",
+      "summary": "改动位于通用 ftrace/fprobe 与 BPF 追踪基础设施：对 struct fprobe 的 flags、nmissed 并发读写加入 READ_ONCE()/WRITE_ONCE()，并让 __register_trace_fprobe() 复用 enable_fprobe()，用于消除 KCSAN 报告的数据竞争。内容未涉及 TCP/IP、XDP、Netfilter、路由、网桥或网络驱动，不属于 Linux 内核网络子系统。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15136261,
@@ -296,11 +300,11 @@
       "state": "new",
       "submitter": "Masami Hiramatsu (Google)",
       "date": "2026-12-30T15:36:26",
-      "summary": "trace_fprobe_show() prints return probes as SYM%return, but trace_fprobe_match_command_head() only compared argv[0] against SYM, causing deletion commands such as '-:GRP/EVT SYM%return' to fail with -ENOENT. Allow an optional \"%return\" suffix when matching return fprobes in trace_fprobe_match_command_head(). Fixes: 334e5519c375 (\"tracing/probes: Add fprobe events for tracing function entry and exi…",
+      "summary": "改动位于内核追踪子系统 kernel/trace/trace_fprobe.c。trace_fprobe_match_command_head() 改用 strncmp() 匹配函数符号，并仅对返回探针接受附加的“%return”后缀，使删除返回探针事件的命令能正确查找目标，避免因名称不匹配返回 -ENOENT。该修正与 TCP/IP、eBPF、XDP、Netfilter 或网络驱动无关。",
       "tags": [],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15136257,
@@ -692,15 +696,14 @@
       "state": "new",
       "submitter": "James Sawyer",
       "date": "2026-12-30T15:01:39",
-      "summary": "From: James Sawyer <james@jamessawyer.co.uk> flow_get_vlan_tag() uses vlan_get_tag(), which is wrong for a classifier in two ways. If the device has NETIF_F_HW_VLAN_CTAG_TX, a tag in the payload is ignored. On a veth device with default features, a frame that a packet socket sends with VLAN ID 100 is classified as VLAN 0. If the device does not have that feature, an accelerated tag is ignored and…",
+      "summary": "在 net/sched/cls_flow.c 的 flow_get_vlan_tag() 中以 tcf_vlan_get_tag() 替换 vlan_get_tag()，使分类器既能识别硬件加速 VLAN 标签，也在软件解析时校验协议头与长度。修复 veth 上 VLAN ID 100 被误分为 VLAN 0，以及 syzbot 报告的 __vlan_get_tag KMSAN 未初始化值和越界读取风险。",
       "tags": [
-        "Socket",
-        "网桥",
-        "包处理"
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15136143,
@@ -717,14 +720,14 @@
       "state": "new",
       "submitter": "James Sawyer",
       "date": "2026-12-30T15:01:38",
-      "summary": "From: James Sawyer <james@jamessawyer.co.uk> If a packet has no hardware accelerated VLAN tag, meta(vlan) calls __vlan_get_tag(). That helper is for the transmit path: it reads skb->data as a VLAN Ethernet header. On ingress, and on egress of a device without an Ethernet header, skb->data is the network header. Address bytes of an untagged packet can then be used as the VLAN tag, and the packet ma…",
+      "summary": "新增 include/net/pkt_cls.h 中的 tcf_vlan_get_tag()，优先读取 skb 硬件加速标签；否则要求 skb->protocol 为 802.1Q，并通过 skb_header_pointer() 在 MAC 偏移处检查长度后解析 vlan_ethhdr。em_meta 改用该函数，避免入向或无以太网头设备把网络头地址字节误作 VLAN，以及短帧越界读取；veth、tun 测试中未标记及短于 18 字节的帧不再匹配，真实标签仍可匹配。",
       "tags": [
-        "网桥",
-        "包处理"
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15136125,
@@ -741,13 +744,15 @@
       "state": "new",
       "submitter": "Shahak Morag",
       "date": "2026-12-30T14:44:58",
-      "summary": "From: Shahak Morag <smorag@akamai.com> PPPIOCBRIDGECHAN is issued on a /dev/ppp file that is already attached to a channel, so it never reaches the CAP_NET_ADMIN check that ppp_unattached_ioctl() does for the target namespace. It still looks up the target channel in current->nsproxy->net_ns. A user with no privileges in the initial namespaces, but with access to /dev/ppp (only root has it by defau…",
+      "summary": "drivers/net/ppp/ppp_generic.c 为 PPPIOCBRIDGECHAN 补充跨网络命名空间权限校验：当目标 PPP channel 所在 net_ns 与 /dev/ppp 所属 channel 不同时，要求调用者在目标命名空间具备 CAP_NET_ADMIN，否则返回 -EPERM。修复用户借初始命名空间 channel 读取、注入流量并阻止主机 PPPIOCCONNECT；uid 1000 复现由攻击成功变为 -EPERM。",
       "tags": [
-        "网桥"
+        "容器网络",
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15136114,
@@ -764,13 +769,15 @@
       "state": "superseded",
       "submitter": "Michael S. Tsirkin",
       "date": "2026-12-30T14:41:31",
-      "summary": "The following changes since commit 87b69755cfd30f028f8f8822a7f1ea88036f7d88: Linux 7.4 (2026-12-20 12:38:16 -0800) are available in the Git repository at: https://git.kernel.org/pub/scm/linux/kernel/git/mst/vhost.git tags/for_linus for you to fetch changes up to 0951f79f835e75d03762da1576904f139428b098: virtio_blk: validate zone append sector from device (2026-12-28 05:27:12 -0500) ---------------…",
+      "summary": "该 vhost/virtio 合并包含多项网络修正：vhost/net 初始化协商 RX vnet 头全部字段，vhost-net 在 vq 重置时释放 zerocopy ubuf 引用，并在失败 TX 批次中归还描述符；vhost 还按设备将内核内存分配计入 memcg。合并同时夹带 virtio_blk、console 与 IOMMU 等非网络改动；补丁正文未提供 benchmark 或具体数值。",
       "tags": [
-        "虚拟化"
+        "虚拟化",
+        "驱动",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15136083,
@@ -811,11 +818,14 @@
       "state": "new",
       "submitter": "Josua Mayer",
       "date": "2026-12-30T14:16:35",
-      "summary": "phylib creates the \"phydev\" and \"attached_dev\" sysfs links when a PHY is attached to a registered netdev, and removes them on detach. A MAC connected by the \"endpoint changed\" IRQ handler has these links. On remove the port netdevs are unregistered first, which deletes their sysfs directories. The later PHY detach then triggers a warning: kernfs: can not remove 'phydev', no directory unregister_ne…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "调整 dpaa2-switch 卸载与探测失败清理顺序：dpaa2_switch_remove() 先对各端口调用 dpaa2_switch_port_disconnect_mac()，再 unregister_netdev()，避免 netdev 的 sysfs 目录被删除后 PHY detach 触发“phydev, no directory”警告；错误路径则先 teardown IRQ，再按逆序断开 MAC 并注销端口，disconnect_mac 同时停止运行中的 MAC。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15136086,
@@ -905,11 +915,14 @@
       "state": "new",
       "submitter": "Josua Mayer",
       "date": "2026-12-30T14:16:31",
-      "summary": "The \"endpoint changed\" IRQ handler toggles between connecting and disconnecting the MAC: with a MAC it disconnects, without one it connects. This assumes that the handler runs once per change and sees the endpoint as it was after that change. When two changes follow each other closely, such as disconnecting a DPNI peer and connecting a DPMAC, both can be done before the handler runs for the first…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "重写 dpni_irq0_handler_thread() 的 endpoint changed 处理，不再依据 priv->mac 是否存在简单切换连接状态：先对已有 MAC 调用 dpaa2_eth_disconnect_mac()，随后无条件调用 dpaa2_eth_connect_mac()，由后者依据当前 endpoint 连接 DPMAC。修复连续两次 endpoint 变化在中断处理前合并时，固件已连接而 DPNI 被错误断开的竞态。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15136091,
@@ -975,11 +988,14 @@
       "state": "new",
       "submitter": "Josua Mayer",
       "date": "2026-12-30T14:16:28",
-      "summary": "The \"endpoint changed\" IRQ handler connects and disconnects the MAC without regard to the state of the netdev. dpaa2_mac_start() and dpaa2_mac_stop() are only called from the open and stop callbacks. When the MAC is disconnected while the netdev is up, phylink_destroy() frees a phylink that was never stopped, with its link poll timer still armed, and the SerDes phy is never powered off. A MAC conn…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 dpaa2-eth 驱动的 dpaa2_eth_connect_mac()/disconnect_mac() 中，于 RTNL 锁下设置 priv->mac，并在 netdev 运行期间调用 dpaa2_mac_start()/stop()；连接时通过 netif_tx_start_all_queues() 恢复 TX 队列。修正运行时插拔 MAC 未启停、phylink 定时器仍存活及 SerDes 未断电问题，同时刷新固件链路状态与 carrier，避免有载波却无法发包。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15136089,
@@ -1377,13 +1393,14 @@
       "state": "new",
       "submitter": "Andrew Gaylard",
       "date": "2026-12-30T13:18:25",
-      "summary": "spl2sw_probe() never releases the ethernet-ports node, nor the port nodes that spl2sw_get_eth_child_node() returns with a reference held. It also leaks the phy-handle nodes when it fails, for example on -EPROBE_DEFER from the nvmem provider. Release each port node once its properties have been read, the ethernet-ports node after the port loop, and the phy-handle nodes on the error paths. Tested on…",
+      "summary": "在 drivers/net/ethernet/sunplus/spl2sw_driver.c 的 spl2sw_probe() 中，为 OF 端口子节点 port_np、phy-handle 节点 phy_np 及 ethernet-ports 父节点补齐 of_node_put()：端口属性读取后释放子节点，循环结束释放父节点，并在 -EPROBE_DEFER 等错误路径释放 phy 节点，避免探测重试或失败时长期占用设备树引用，修复内核资源泄漏。",
       "tags": [
-        "驱动"
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15135981,
@@ -1424,14 +1441,15 @@
       "state": "new",
       "submitter": "Yaoqi Guo (NTU Singapore)",
       "date": "2026-12-30T12:22:51",
-      "summary": "If the first fragment has no room for the whole transport header, copy in __ip_append_data() becomes negative: copy = datalen - transhdrlen - fraggap - pagedlen; Nothing is copied for this fragment, but the negative value is added to offset, so the following fragments are filled from before the start of the data. The IPv4 minimum MTU of 68 leaves at least 8 bytes after the largest IP header. This…",
+      "summary": "在 net/ipv4/ip_output.c 的 __ip_append_data() 中，将 copy=datalen-transhdrlen-fraggap-pagedlen 的负值检查前移至 skb 分配及分片复制之前。首个分片无法容纳完整传输头时返回 -EINVAL，并计入 ICMP OutErrors，阻止负 offset 导致后续分片从数据起始位置之前写入，修复小 MTU 下 ICMP 时间戳回复校验和错误及请求头字节混入。",
       "tags": [
         "TCP/IP",
-        "路由"
+        "包处理",
+        "Socket"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15135925,
@@ -1473,13 +1491,15 @@
       "state": "new",
       "submitter": "Philipp Weber",
       "date": "2026-12-30T12:14:11",
-      "summary": "mhi_mbim_ul_callback() gets the link from skb->dev, but the netdev may already be freed. Deleting a link doesn't wait for queued transfers, and mhi_mbim_dellink() can't cancel them, because all links share the channel: BUG: KASAN: slab-use-after-free in mhi_mbim_ul_callback+0xfa/0x190 Read of size 8 at addr ffff8880066d0018 by task init/1 [...] Oops: general protection fault [...] RIP: 0010:__neti…",
+      "summary": "mhi_wwan_mbim 驱动新增 mhi_mbim_skb_cb，将 MBIM 会话 ID 写入 skb->cb，并在发送路径 mhi_mbim_ndo_xmit() 提交传输前记录该值。上行完成回调 mhi_mbim_ul_callback() 不再直接读取可能已释放的 skb->dev，而是按会话 ID 在 RCU 读侧查找 mhi_mbim_link，修复删除链路与异步传输完成竞态导致的 KASAN use-after-free。补丁说明已在 QEMU 模拟调制解调器并启用 KASAN 复现，修复后循环创建、使用、删除链路未再报错，但尚未在真实调制解调器上验证。",
       "tags": [
-        "包处理"
+        "驱动",
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15135924,
@@ -1542,14 +1562,17 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Li Jun",
       "date": "2026-12-30T12:10:36",
-      "summary": "attach_probe/uprobe-lib fails on LoongArch with: libbpf: prog 'handle_uprobe_byname2': failed to resolve full path for 'libc.so.6': -ENOENT On LoongArch distributions using the Debian-style multiarch layout, libc.so.6 is installed under /lib/loongarch64-linux-gnu. However, arch_specific_lib_paths() has no LoongArch entry and returns NULL, so resolve_full_path() never searches this directory. Add t…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "tools/lib/bpf/libbpf.c 的 arch_specific_lib_paths() 新增 LoongArch 64 位条件分支，返回 /lib/loongarch64-linux-gnu，使 resolve_full_path() 能按 Debian multiarch 布局查找 libc.so.6。改动修复 attach_probe/uprobe-lib 按名称附加探针时因路径未搜索而出现 -ENOENT 的问题，提升 libbpf 在 LoongArch 上的 uprobe 解析正确性与可用性。",
+      "tags": [
+        "eBPF",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15135858,
@@ -2254,7 +2277,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Yuansheng Yang",
       "date": "2026-12-30T07:12:35",
       "summary": "mace_open() requests dev->irq and mp->dma_intr and allocates mp->tx_ring and mp->rx_ring via dma_alloc_coherent(), but mace_close() does not free them. Instead, mac_mace_device_remove() unconditionally calls free_irq() and dma_free_coherent() for both rings. Removing a device that was never opened frees unrequested IRQs and NULL DMA buffers. If mace_open() fails to allocate mp->rx_ring, its error…",
@@ -2275,7 +2298,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Ziheng Wei",
       "date": "2026-12-30T06:49:42",
       "summary": "在 lib/dim/net_dim.c 中为 net_device 的 dev->irq_moder 补齐生命周期：net_dim_init_irq_moder() 的 -ENOMEM 分支先置 NULL 再释放 moder，net_dim_free_irq_moder() 释放前清空指针，并用 kfree_rcu_mightsleep() 延后回收；drivers/net/virtio_net.c 将 virtnet_free_irq_moder() 移到 unregister_netdev() 之后，避免 RX DIM worker 或 ethtool coalesce 在 virtnet_close() 前访问悬空对象，消除 use-after-free。QEMU virtio-net-pci 的 KASAN、PROVE_LOCKING 并发测试均为 0 warnings，未在真实硬件测试。",
@@ -2445,14 +2468,14 @@
       "state": "new",
       "submitter": "Augusto Cesar Perin",
       "date": "2026-12-30T04:04:59",
-      "summary": "The offset in the register is or can be negative, and the offset of the insn makes the access valid. Test the last byte of a map value and of a packet, the byte after it, and for the map value a byte in front of it. A write that can reach a bpf_spin_lock has to be rejected. That test fails if only check_mem_region_access() uses smax. Signed-off-by: Augusto Cesar Perin <augustocesarperin@gmail.com>…",
+      "summary": "新增三组BPF验证器自测程序，通过移动数据指针并结合正负偏移，检查map value边界前一字节、末字节及越界后一字节的访问判定；同时验证可触及bpf_spin_lock的写操作必须被拒绝，并构造仅使用smax的check_mem_region_access()路径以暴露漏判。改动仅涉及selftests，未提供benchmark数据。",
       "tags": [
         "eBPF",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15134896,
@@ -2783,7 +2806,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-29T23:28:19",
       "summary": "From: Tao Cui <cuitao@kylinos.cn> The WARN_ON_ONCE() guards added to the extra_subflows decrement sites turn out to be reachable: mptcp_pm_data_reset() zeroes the counters when the MPTCP socket is disconnected, while a subflow can be accounted just before, without the msk socket lock: an MP_JOIN in mptcp_finish_join(), or a subflow created via Netlink with the userspace PM. If the socket gets disc…",
       "tags": [
@@ -2806,7 +2829,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-29T23:28:18",
       "summary": "net/mptcp/pm.c 的 mptcp_pm_allow_new_subflow() 在用户态 PM 激活时，先检查 pm->extra_subflows 是否达到 MPTCP_PM_MAX_EXTRA_SUBFLOWS（U8_MAX-1），仅未达上限才递增并接受 MP_JOIN，否则拒绝，防止 u8 计数回绕。同步约束同属 u8 且包含初始子流的 mptcpi_subflows_total，Netlink 创建路径另行处理。测试用 256 个 MP_JOIN 已复现计数器回绕至 0；修复后可避免子流关闭时触发下溢告警及用户态统计失真。",
       "tags": [
@@ -2831,7 +2854,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-29T23:28:17",
       "summary": "修改 net/mptcp/protocol.h 的 __mptcp_pm_close_subflow()：递减 mptcp_sock.pm.extra_subflows 后，仅当 mptcp_pm_is_kernel(msk) 为真时才将 pm.accept_subflow 置真，避免用户态路径管理器在经 Netlink 创建子流失败后仍接受 MP_JOIN。修复无监听守护进程且启用 SYN Cookie 时仍回送 SYN-ACK、直到第三次 ACK 才拒绝的问题；Packetdrill 已复现失败创建后多发 SYN-ACK 的行为。",
       "tags": [
@@ -2855,7 +2878,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-29T23:28:16",
       "summary": "When received data goes past the end of its mapping, the connection falls back to TCP, or the subflow is reset when a fallback is not possible, e.g. on an MP_JOIN subflow. But this data has already been passed to the MPTCP socket before this reset: the unmapped part has been handled as if it was following the mapped one, and acked, while its data sequence number is not known. This can happen when…",
       "tags": [
@@ -2879,7 +2902,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-29T23:28:15",
       "summary": "MPTCP 的 __mptcp_flush_join_list() 拒绝 join_list 中的子流时，在 sk_callback_lock 写锁保护下调用 sk_set_socket(ssk, NULL) 并清空 sk_wq，再执行 mptcp_subflow_reset()，避免 msk 释放后子流继续引用 socket。mptcp_finish_join() 统一经此路径处理 graft 失败；Packetdrill 已复现引用残留，修复潜在 use-after-free。",
       "tags": [
@@ -2903,7 +2926,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-29T23:28:14",
       "summary": "MPTCP 的 __mptcp_flush_join_list() 在把 join_list 中的子流移入 msk->conn_list 并完成/拒绝握手后，新增 TCP_CLOSE/TCP_CLOSE_WAIT 状态检测；发现已关闭子流时重新调度 MPTCP_WORK_CLOSE_SUBFLOW 工作，避免关闭事件在排队期间被消费而遗留子流。该修复防止路径管理器继续统计失效子流、错误停止关闭超时，并避免无可用子流的连接长期挂起；验证脚本可观察到重置后的子流仍被计数。",
       "tags": [
@@ -2928,7 +2951,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-29T23:28:13",
       "summary": "From: Tao Cui <cuitao@kylinos.cn> If a passive MP_JOIN subflow gets established while the MPTCP socket is owned by the user, it is added to a list, flushed when the socket is released. In case of disconnect, this flush is skipped: the subflow stays established, and it is leaked with the MPTCP socket. Similarly, if this socket is closed at that time, e.g. by close() with unread data, this subflow i…",
       "tags": [
@@ -2951,7 +2974,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-29T23:28:12",
       "summary": "net/mptcp/protocol.c 的 mptcp_subflow_joined() 改为仅在 mptcp_subflow_ctx(ssk)->map_valid 为假时，使用 mptcp_sock->ack_seq 初始化 map_seq，避免覆盖已被部分接收数据修改的映射。被动 MP_JOIN 子流延迟加入期间，相同 DSS 映射的后续报文不再因序号失配触发 RST，也不会把数据当作流中另一位置；Packetdrill 用例修复前 tcp_rst 期望为 0、实际为 1。",
       "tags": [
@@ -2976,7 +2999,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-29T23:28:11",
       "summary": "mptcp_finish_join()在被动MP_JOIN子流加入msk->join_list前，于fallback_lock下检查父socket处于TCP_ESTABLISHED且msk->allow_subflows允许，并在接受时清除allow_infinite_fallback；若初始子流已MP_FAIL或socket正在关闭则拒绝排队。这样可阻止子流在join_list刷新前收数时因缺少DSS触发TCP回退，或因校验和错误产生告警，Packetdrill已复现该竞态。",
       "tags": [
@@ -3000,7 +3023,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-29T23:28:10",
       "summary": "__mptcp_recvmsg_mskq()在分段跳过已窥视数据时，将首段实际跳过的delta同时累加到total_data_len，使下一轮从正确偏移继续读取，修复多轮MSG_PEEK因漏计首个skb消费量而跳过后续数据、破坏peek内容的问题。复现中先peek 1000字节，再接收并合并1000字节并追加60000字节；修复前仅得到60000字节且内容不同，修复后应完整覆盖62000字节。",
       "tags": [
@@ -3024,7 +3047,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-29T23:28:09",
       "summary": "check_fully_established()与subflow_state_change()新增request_join且未设置mp_join的校验：交叉SYN使MP_JOIN子流进入ESTABLISHED时，在处理携带数据或紧急数据的包前立即以MPTCP_RST_EMPTCP重置，并只容忍RST，避免未收到对端HMAC便接受数据和MPTCP选项。该修复阻止路径攻击者借无MPTCP选项或RST诱发告警或整个连接回退TCP，Packetdrill用例覆盖ADD_ADDR后的并发连接。",
       "tags": [
@@ -3048,7 +3071,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-29T22:51:07",
       "summary": "inet_csk_clone_lock()在无锁克隆监听socket期间，若icsk_ca_ops被并发切换，新连接可能拼接新旧拥塞控制ops的两个半部，并在tcp_ca_openreq_child()中崩溃。设置新socket状态后用READ_ONCE重新读取监听socket的icsk_ca_ops，避免撕裂指针；该竞态由动态分配、类似BPF的拥塞控制与Reno循环切换复现，可消除page fault。",
       "tags": [
@@ -3073,7 +3096,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-29T22:51:06",
       "summary": "__tcp_set_ulp()原先只拒绝在TCP_LISTEN上安装不可克隆ULP；监听socket退出监听后仍可能被无锁克隆，若此时获得espintcp，会造成clone空指针崩溃，或仅复制context而遗漏ops，引发上下文生命周期错误。校验新增icsk->unhashed_state == TCP_LISTEN，令former listener与普通listener一致返回ENOTCONN，杜绝该竞态；tls原已禁止此类设置。",
       "tags": [
@@ -3097,7 +3120,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-29T22:51:05",
       "summary": "When accepting a connection, the listener is cloned without its lock: it can be closed at the same time. Its ULP is then released, and the pointer to the ULP ops is cleared. If this happens during the copy, the new socket can get only one half of this pointer: the copied area is not aligned on 8 bytes. The kernel then crashes when using it to clone the ULP. To fix this, read this pointer from the…",
       "tags": [
@@ -3121,7 +3144,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Matthieu Baerts (NGI0)",
+      "submitter": "Matthieu Baerts",
       "date": "2026-12-29T22:51:04",
       "summary": "When accepting a connection, the listener is cloned without its lock: it can be closed at the same time. If its ULP has just been released, it is not cloned, and the new subflow keeps a pointer to the subflow context of the listener. If the connection then falls back to TCP, because the third ACK has no MPTCP options, this context was released as if it was the one of the new subflow: it was remove…",
       "tags": [
@@ -3595,9 +3618,33 @@
       "state": "new",
       "submitter": "Ömer Mete Kaya",
       "date": "2026-12-29T17:47:53",
-      "summary": "A device can offer VIRTIO_NET_F_RSS and several queue pairs without VIRTIO_NET_F_MQ. virtnet_set_queues() then returns 0 without changing curr_queue_pairs, but virtnet_xdp_set() still sets xdp_queue_pairs. is_xdp_raw_buffer_queue() then takes regular send queues for XDP queues. They are not cleaned from the RX NAPI and stall: attaching XDP and sending regular traffic triggers the netdev watchdog o…",
+      "summary": "修改 drivers/net/virtio_net.c 的 virtnet_xdp_set()：设备缺少 VIRTIO_NET_F_MQ 时，以 curr_qp 限制队列数，避免将 RSS 普通发送队列误作 XDP 队列，防止 RX NAPI 队列未清理而停滞，以及后续跳过 TX 锁或越界访问 sq[]。QEMU 使用 mq=off、rss=on、8 个队列对及 2 个 CPU 测试，XDP_TX、XDP_REDIRECT 与普通 TX 并发时修复前触发 netdev watchdog，修复后不再触发。",
       "tags": [
         "XDP",
+        "驱动",
+        "虚拟化"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15134225,
+      "title": "[v2] vhost_net: do not busy poll a virtqueue without a backend",
+      "url": "https://lore.kernel.org/r/20261229174537.576145-1-omermetekaya0@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229174537.576145-1-omermetekaya0@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229174537.576145-1-omermetekaya0@gmail.com/mbox/",
+      "hash": "b7e81d7f25b7ed2040913ebfedd50b035da1526f",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Ömer Mete Kaya",
+      "date": "2026-12-29T17:41:41",
+      "summary": "vhost_net_busy_poll() disables and enables notifications on the paired virtqueue without checking that it has a backend. When polling from the RX path it also reads the avail ring of the TX virtqueue. The ring addresses are only validated when a backend is set, so vhost can access a ring that is not in use or was never validated. Leave the paired virtqueue alone if it has no backend and keep polli…",
+      "tags": [
         "虚拟化"
       ],
       "relevance": "low",

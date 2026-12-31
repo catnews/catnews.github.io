@@ -1,12 +1,12 @@
 {
   "date": "2026-12-29",
-  "fetchedAt": "2026-12-31T08:53:18+0800",
+  "fetchedAt": "2026-12-31T19:55:40+0800",
   "totals": {
     "inReview": 126,
     "merged": 49,
     "rfc": 5,
-    "aiSummaries": 149,
-    "excerpts": 26
+    "aiSummaries": 151,
+    "excerpts": 24
   },
   "inReview": [
     {
@@ -246,14 +246,15 @@
       "state": "new",
       "submitter": "James Sawyer",
       "date": "2026-12-29T14:43:01",
-      "summary": "From: James Sawyer <james@jamessawyer.co.uk> ppp_mp_reconstruct() rebuilds a packet by storing the second and later fragments in the frag_list of the first one. It assumes that this list is empty. It is not when the first fragment arrived in an outer packet that was itself reassembled by IP defragmentation, for example with L2TP over UDP: its own data is then on the frag_list. The old list is over…",
+      "summary": "drivers/net/ppp/ppp_generic.c 的 ppp_receive_mp_frame() 在接收 PPP 多链路分片时新增预处理：首片带 frag_list 时调用 skb_linearize() 消除嵌套，克隆首片则调用 skb_unclone()，为后续 ppp_mp_reconstruct() 安全复用 frag_list 创造条件，避免覆盖外层 IP 重组数据后 skb->len 与实际数据不一致，并防止转发至不支持 NETIF_F_FRAGLIST 的设备时在 validate_xmit_skb() 中触发内核崩溃。",
       "tags": [
-        "TCP/IP",
+        "Linux内核网络",
+        "驱动",
         "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15133100,
@@ -1614,11 +1615,15 @@
       "state": "new",
       "submitter": "Yangxi Xiang",
       "date": "2026-12-29T04:05:38",
-      "summary": "nfp_flower_setup_meter_entry() holds meter_stats_lock while nfp_flower_del_meter_entry() calls cancel_delayed_work_sync() on qos_stats_work when qos_rate_limiters drops to zero. If update_stats_cache() is running and waiting for meter_stats_lock, deletion deadlocks waiting for the worker. Synchronous cancellation is not needed on deletion (meter table walks and removals use meter_stats_lock, VF re…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 NFP flower QoS 统计路径中，用 qos_stats_lock 统一保护 qos_rate_limiters 计数及 qos_stats_work 的启动、停止和重排，并将删除路径的 cancel_delayed_work_sync() 替换为 cancel_delayed_work()，避免 update_stats_cache() 与删除流程因锁等待形成死锁；清理阶段仍会排空工作队列。静态分析及 QEMU 合成驱动 harness 的 lockdep 验证复现了旧死锁，但未在实体 NFP 硬件上测试。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15132025,
@@ -2169,7 +2174,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Minjun Choi",
       "date": "2026-12-29T01:52:23",
       "summary": "tipc_l2_rcv_msg()接收来自veth等设备的分片时仍保留发送socket引用，tipc_buf_append()重组后首片孤儿化会使其他分片指向已释放socket，读出时sock_wfree()触发KASAN use-after-free。接入TIPC前调用skb_orphan(skb)解除发送端计费，修复分片重组的引用核算错误。",
@@ -2194,7 +2199,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Minjun Choi",
       "date": "2026-12-29T01:51:45",
       "summary": "ip_do_fragment() and ip6_fragment() have a fast path for skbs with a frag_list. Each fragment gets the socket of the head and sock_wfree() as its destructor. This is only right if the truesize of the whole skb is charged to the socket. With netem it is not, because skb_orphan_partial() replaces the charge with a reference to the socket and sock_efree(). A vrf with a netem qdisc passes such skbs to…",
@@ -2219,7 +2224,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Minjun Choi",
       "date": "2026-12-29T01:51:44",
       "summary": "inet_frag_reasm_prepare()在IPv4分片重组时识别skb->destructor为sock_efree的分片，重新按truesize计入sk->sk_wmem_alloc并改用sock_wfree释放，同时解除多余引用；其他非wmem分片则调用skb_orphan()，使xsk_destruct_skb及时执行。修复AF_XDP、netem、conntrack/openvswitch等路径提前释放socket引发的sk_buff/sock use-after-free及KASAN告警，并阻止非特权命名空间用户触发。",

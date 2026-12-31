@@ -849,5 +849,189 @@
     "r": "high",
     "m": 2,
     "d": "2026-12-31"
+  },
+  "15136265": {
+    "s": "kernel/trace/fprobe.c 中的 SIZE_IN_LONG(x) 宏改用 DIV_ROUND_UP(x, sizeof(long)) 计算向上取整的字长倍数，移除手写移位表达式并引入 linux/math.h。该改动属于内核追踪基础设施的宏清理，不涉及网络协议栈、eBPF、XDP、Netfilter、路由、网桥或网络驱动。",
+    "t": [
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-31"
+  },
+  "15136262": {
+    "s": "改动位于通用 ftrace/fprobe 与 BPF 追踪基础设施：对 struct fprobe 的 flags、nmissed 并发读写加入 READ_ONCE()/WRITE_ONCE()，并让 __register_trace_fprobe() 复用 enable_fprobe()，用于消除 KCSAN 报告的数据竞争。内容未涉及 TCP/IP、XDP、Netfilter、路由、网桥或网络驱动，不属于 Linux 内核网络子系统。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-31"
+  },
+  "15136259": {
+    "s": "改动位于内核追踪子系统 kernel/trace/trace_fprobe.c。trace_fprobe_match_command_head() 改用 strncmp() 匹配函数符号，并仅对返回探针接受附加的“%return”后缀，使删除返回探针事件的命令能正确查找目标，避免因名称不匹配返回 -ENOENT。该修正与 TCP/IP、eBPF、XDP、Netfilter 或网络驱动无关。",
+    "t": [],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-31"
+  },
+  "15136144": {
+    "s": "在 net/sched/cls_flow.c 的 flow_get_vlan_tag() 中以 tcf_vlan_get_tag() 替换 vlan_get_tag()，使分类器既能识别硬件加速 VLAN 标签，也在软件解析时校验协议头与长度。修复 veth 上 VLAN ID 100 被误分为 VLAN 0，以及 syzbot 报告的 __vlan_get_tag KMSAN 未初始化值和越界读取风险。",
+    "t": [
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15136143": {
+    "s": "新增 include/net/pkt_cls.h 中的 tcf_vlan_get_tag()，优先读取 skb 硬件加速标签；否则要求 skb->protocol 为 802.1Q，并通过 skb_header_pointer() 在 MAC 偏移处检查长度后解析 vlan_ethhdr。em_meta 改用该函数，避免入向或无以太网头设备把网络头地址字节误作 VLAN，以及短帧越界读取；veth、tun 测试中未标记及短于 18 字节的帧不再匹配，真实标签仍可匹配。",
+    "t": [
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15136125": {
+    "s": "drivers/net/ppp/ppp_generic.c 为 PPPIOCBRIDGECHAN 补充跨网络命名空间权限校验：当目标 PPP channel 所在 net_ns 与 /dev/ppp 所属 channel 不同时，要求调用者在目标命名空间具备 CAP_NET_ADMIN，否则返回 -EPERM。修复用户借初始命名空间 channel 读取、注入流量并阻止主机 PPPIOCCONNECT；uid 1000 复现由攻击成功变为 -EPERM。",
+    "t": [
+      "容器网络",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15136114": {
+    "s": "该 vhost/virtio 合并包含多项网络修正：vhost/net 初始化协商 RX vnet 头全部字段，vhost-net 在 vq 重置时释放 zerocopy ubuf 引用，并在失败 TX 批次中归还描述符；vhost 还按设备将内核内存分配计入 memcg。合并同时夹带 virtio_blk、console 与 IOMMU 等非网络改动；补丁正文未提供 benchmark 或具体数值。",
+    "t": [
+      "虚拟化",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15136094": {
+    "s": "调整 dpaa2-switch 卸载与探测失败清理顺序：dpaa2_switch_remove() 先对各端口调用 dpaa2_switch_port_disconnect_mac()，再 unregister_netdev()，避免 netdev 的 sysfs 目录被删除后 PHY detach 触发“phydev, no directory”警告；错误路径则先 teardown IRQ，再按逆序断开 MAC 并注销端口，disconnect_mac 同时停止运行中的 MAC。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15136092": {
+    "s": "重写 dpni_irq0_handler_thread() 的 endpoint changed 处理，不再依据 priv->mac 是否存在简单切换连接状态：先对已有 MAC 调用 dpaa2_eth_disconnect_mac()，随后无条件调用 dpaa2_eth_connect_mac()，由后者依据当前 endpoint 连接 DPMAC。修复连续两次 endpoint 变化在中断处理前合并时，固件已连接而 DPNI 被错误断开的竞态。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15136087": {
+    "s": "在 dpaa2-eth 驱动的 dpaa2_eth_connect_mac()/disconnect_mac() 中，于 RTNL 锁下设置 priv->mac，并在 netdev 运行期间调用 dpaa2_mac_start()/stop()；连接时通过 netif_tx_start_all_queues() 恢复 TX 队列。修正运行时插拔 MAC 未启停、phylink 定时器仍存活及 SerDes 未断电问题，同时刷新固件链路状态与 carrier，避免有载波却无法发包。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-31"
+  },
+  "15136006": {
+    "s": "在 drivers/net/ethernet/sunplus/spl2sw_driver.c 的 spl2sw_probe() 中，为 OF 端口子节点 port_np、phy-handle 节点 phy_np 及 ethernet-ports 父节点补齐 of_node_put()：端口属性读取后释放子节点，循环结束释放父节点，并在 -EPROBE_DEFER 等错误路径释放 phy 节点，避免探测重试或失败时长期占用设备树引用，修复内核资源泄漏。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-31"
+  },
+  "15135945": {
+    "s": "在 net/ipv4/ip_output.c 的 __ip_append_data() 中，将 copy=datalen-transhdrlen-fraggap-pagedlen 的负值检查前移至 skb 分配及分片复制之前。首个分片无法容纳完整传输头时返回 -EINVAL，并计入 ICMP OutErrors，阻止负 offset 导致后续分片从数据起始位置之前写入，修复小 MTU 下 ICMP 时间戳回复校验和错误及请求头字节混入。",
+    "t": [
+      "TCP/IP",
+      "包处理",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-31"
+  },
+  "15135923": {
+    "s": "mhi_wwan_mbim 驱动新增 mhi_mbim_skb_cb，将 MBIM 会话 ID 写入 skb->cb，并在发送路径 mhi_mbim_ndo_xmit() 提交传输前记录该值。上行完成回调 mhi_mbim_ul_callback() 不再直接读取可能已释放的 skb->dev，而是按会话 ID 在 RCU 读侧查找 mhi_mbim_link，修复删除链路与异步传输完成竞态导致的 KASAN use-after-free。补丁说明已在 QEMU 模拟调制解调器并启用 KASAN 复现，修复后循环创建、使用、删除链路未再报错，但尚未在真实调制解调器上验证。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-31"
+  },
+  "15135874": {
+    "s": "tools/lib/bpf/libbpf.c 的 arch_specific_lib_paths() 新增 LoongArch 64 位条件分支，返回 /lib/loongarch64-linux-gnu，使 resolve_full_path() 能按 Debian multiarch 布局查找 libc.so.6。改动修复 attach_probe/uprobe-lib 按名称附加探针时因路径未搜索而出现 -ENOENT 的问题，提升 libbpf 在 LoongArch 上的 uprobe 解析正确性与可用性。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-31"
+  },
+  "15134897": {
+    "s": "新增三组BPF验证器自测程序，通过移动数据指针并结合正负偏移，检查map value边界前一字节、末字节及越界后一字节的访问判定；同时验证可触及bpf_spin_lock的写操作必须被拒绝，并构造仅使用smax的check_mem_region_access()路径以暴露漏判。改动仅涉及selftests，未提供benchmark数据。",
+    "t": [
+      "eBPF",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-31"
+  },
+  "15134241": {
+    "s": "修改 drivers/net/virtio_net.c 的 virtnet_xdp_set()：设备缺少 VIRTIO_NET_F_MQ 时，以 curr_qp 限制队列数，避免将 RSS 普通发送队列误作 XDP 队列，防止 RX NAPI 队列未清理而停滞，以及后续跳过 TX 锁或越界访问 sq[]。QEMU 使用 mq=off、rss=on、8 个队列对及 2 个 CPU 测试，XDP_TX、XDP_REDIRECT 与普通 TX 并发时修复前触发 netdev watchdog，修复后不再触发。",
+    "t": [
+      "XDP",
+      "驱动",
+      "虚拟化"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-31"
+  },
+  "15133099": {
+    "s": "drivers/net/ppp/ppp_generic.c 的 ppp_receive_mp_frame() 在接收 PPP 多链路分片时新增预处理：首片带 frag_list 时调用 skb_linearize() 消除嵌套，克隆首片则调用 skb_unclone()，为后续 ppp_mp_reconstruct() 安全复用 frag_list 创造条件，避免覆盖外层 IP 重组数据后 skb->len 与实际数据不一致，并防止转发至不支持 NETIF_F_FRAGLIST 的设备时在 validate_xmit_skb() 中触发内核崩溃。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15132044": {
+    "s": "在 NFP flower QoS 统计路径中，用 qos_stats_lock 统一保护 qos_rate_limiters 计数及 qos_stats_work 的启动、停止和重排，并将删除路径的 cancel_delayed_work_sync() 替换为 cancel_delayed_work()，避免 update_stats_cache() 与删除流程因锁等待形成死锁；清理阶段仍会排空工作队列。静态分析及 QEMU 合成驱动 harness 的 lockdep 验证复现了旧死锁，但未在实体 NFP 硬件上测试。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
   }
 }
