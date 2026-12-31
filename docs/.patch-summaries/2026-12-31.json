@@ -580,5 +580,274 @@
     "r": "high",
     "m": 3,
     "d": "2026-12-31"
+  },
+  "15136256": {
+    "s": "该改动位于 kernel/trace/fprobe.c，针对 fprobe_init() 写入 fprobe_hlist_node 地址前新增排序和去重，按归一化后的 ftrace_location 地址合并重复项，避免同一函数的入口/出口回调重复触发，并修正注册失败回滚时可能出现的 -ENOENT。其对象属于内核 tracing/fprobe 基础设施，不涉及 TCP/IP、eBPF/XDP、Netfilter 或网络驱动。",
+    "t": [
+      "性能",
+      "包处理"
+    ],
+    "r": "low",
+    "m": 2,
+    "d": "2026-12-31"
+  },
+  "15136255": {
+    "s": "补丁正文未提供 Linux 内核网络子系统相关内容。改动位于 kernel/trace/fprobe.c 的 fprobe_init()：在 ftrace_location() 校验全部地址前不再写入 fp->entry_data_size、fp->nmissed、fp->hlist_array；遇到 -ENOENT 直接 kfree(hlist_array)，成功后才提交这些字段，避免 -ENOMEM/-ENOENT 失败路径留下部分初始化的 fprobe 状态。",
+    "t": [],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-31"
+  },
+  "15136271": {
+    "s": "Owl以太网驱动在probe/remove路径中改用platform_set_drvdata()保存net_device，并通过netdev_priv()取得owl_emac_priv，修复把平台私有数据误当网卡私有数据而破坏net_device的问题。网卡改为显式注册和注销，卸载时先停止NAPI、释放IRQ、禁止mac_reset_task，再断开PHY；重置任务持有rtnl_lock并检查netif_running()，避免解绑后轮询、中断或延迟任务访问失效对象。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-31"
+  },
+  "15136083": {
+    "s": "在 arch/Kconfig、arch/x86/Kconfig 和 kernel/events/core.c 中新增 HAVE_PERF_SIMD_REGS 配置，仅在 x86 且启用 CPU_SUP_INTEL 时选择，并据此条件编译 perf 的 SIMD 寄存器输出代码；事件属性检查保持不变。GCC 12.5.0 下，不含 Intel CPU 支持的 i386 tinyconfig 文本缩减 814 字节。该改动属于通用 perf/PMU 子系统，不涉及网络协议栈或网络驱动。",
+    "t": [
+      "性能",
+      "驱动"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-31"
+  },
+  "15136086": {
+    "s": "修改 drivers/net/ethernet/freescale/dpaa2/dpaa2-eth.c 的 dpaa2_eth_remove() 拆卸顺序：先停止轮询线程或执行 teardown_irqs()，再调用 dpaa2_eth_disconnect_mac() 停止 MAC 并断开 PHY，随后才调用 unregister_netdev()，最后释放 DL 端口、IRQ traps、环及缓存资源。此前先注销 netdev 会使 PHY 的 sysfs 链接在 netdev 目录删除后再 detach，触发 kernfs “can not remove 'phydev', no directory” 警告；新顺序避免该告警并确保 MAC、PHY 和网络设备按正确顺序拆除。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-31"
+  },
+  "15136085": {
+    "s": "在 dpaa2-switch 端点变化处理中，于 RTNL 锁内更新 port_priv->mac，并按 netif_running 状态调用 dpaa2_mac_start() 或 dpaa2_mac_stop()；打开端口时先通过 netif_tx_start_all_queues() 恢复 TX 队列。断开前停止 MAC，避免未停止的 phylink 定时器及未断电的 SerDes 引发异常；连接后启动 MAC 与队列，修复端口已有载波却无法发送及热插拔状态不同步问题。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15136090": {
+    "s": "在 dpaa2-eth 驱动中新增 dpaa2_eth_teardown_irqs()，通过 dpni_set_irq_enable() 先禁用 DPNI 中断，再用 devm_free_irq() 释放托管 IRQ并等待运行中的处理函数结束，最后调用 fsl_mc_free_irqs() 归还 MC IRQ 资源；探测失败与设备移除路径均改用该流程，避免中断访问已释放的 netdev及IRQ残留启用，提升卸载安全性。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15136081": {
+    "s": "改动位于 x86 perf 子系统的 perf_event.h：在 __event_needs_egprs() 和 __event_needs_ssp() 中依据 CONFIG_X86_64 提前返回 false，移除 32 位内核不可能使用的 eGPR 与 SSP 采样代码，64 位行为不变。使用 GCC 12.5.0 构建时，i386 tinyconfig 的文本段缩减 704 字节；该改动属于通用性能事件采样，不涉及网络协议栈或网络设备。",
+    "t": [
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-31"
+  },
+  "15136039": {
+    "s": "mlx5e kTLS TX 回收池销毁时，先用 disable_work_sync() 同步停用 pool->create_work 和 pool->destroy_work，再经 destroy_workqueue(pool->wq) 排空私有工作队列，最后调用 mlx5e_tls_tx_pool_list_cleanup() 释放 pool->list 节点。原实现未持 pool->lock 即 kfree 节点，并发工作项仍可能 list_splice 并更新 pool->size，触发释放后使用。调整清理顺序可消除卸载竞态与内存安全风险。",
+    "t": [
+      "驱动",
+      "TCP/IP",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-31"
+  },
+  "15136008": {
+    "s": "Sunplus spl2sw 驱动在 spl2sw_probe() 中持有 rtnl，逐个调用 spl2sw_phy_connect()；PHY 连接失败时仅 unregister/移除对应 net_device，全部端口失败才 probe 失败。spl2sw_ethernet_open() 新增 ndev->phydev 检查并返回 -ENODEV，避免 PHY 尚未连接时打开接口导致 spl2sw_ethernet_stop() 对 NULL phydev 调用 phy_stop()，同时防止 NAPI 尚未启用时提前解掩中断。已在 Tibbo LTPP3G2 和 Figment Design HW84 板验证。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15136007": {
+    "s": "在 spl2sw_probe() 的统一错误路径中新增 spl2sw_mac_hw_stop() 和 spl2sw_descs_free()：失败时屏蔽并清除 RX/TX 中断、关闭 CPU 端口，释放描述符、RX skb 数组及映射 skb，再关闭时钟；同时移除描述符初始化失败分支中重复的释放调用。这样可避免探测失败期间中断访问已关时钟的 L2SW 寄存器，并消除探测失败及 -EPROBE_DEFER 重试造成的资源泄漏。已在 Tibbo LTPP3G2 和 Figment Design HW84 平台测试。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-31"
+  },
+  "15135981": {
+    "s": "openvswitch 的 flow_netlink.c 在 match_validate() 与 __ovs_nla_put_key() 中改用 sw_flow_key_is_nd() 判定邻居发现消息，并要求 ND 掩码同时精确匹配 ICMPv6 类型与 code，避免序列化未初始化的 ipv6.nd、误禁 CT_ORIG_TUPLE_IPV6；ovs_vport_receive() 还清零 packet key，消除掩码查找读取未初始化 union 的风险，修复键及掩码的往返一致性。",
+    "t": [
+      "TCP/IP",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15135925": {
+    "s": "在 struct tls_record_info 中新增 flags，并由 tls_create_new_record 为 MSG_SPLICE_PAGES 引入的外部可写页记录 SKBFL_SHARED_FRAG；Chelsio 的 chcr_ktls_copy_record_in_skb 重建 skb 时同步恢复该标志，避免引用共享页的新 skb 被误判为私有 frag，维持页面所有权不变量并防止后续写入破坏其他持有者。补丁正文未提供测试数据或性能数值。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15135542": {
+    "s": "wanxl_pci_remove_one() 调整 WAN XL 网卡驱动的卸载顺序：先屏蔽 PLX9060 的 PCI 中断使能位，再调用 free_irq()，随后注销 HDLC 设备并释放 net_device，避免共享 IRQ 回调继续访问已释放的 card->ports[i].dev、触发已注销设备的 linkwatch 或因 hdlc->proto 为空而崩溃。wanxl_tx_intr() 与 wanxl_close() 在释放 TX 描述符前清空 port->tx_skbs[]，并用 smp_wmb() 保证与 wanxl_xmit() 的并发顺序；复位后清理剩余 sk_buff 和门铃中断，防止 DMA 映射泄漏及 teardown 竞态。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-31"
+  },
+  "15135541": {
+    "s": "修改 drivers/net/wan/wanxl.c 的 wanxl_rx_intr()：用 READ_ONCE() 单次读取 RX 描述符 stat，按 smp_load_acquire() 获取 card->n_ports 后校验 port_idx >= n_ports，并以局部 port_idx 索引 card->ports[]，消除双重读取和越界访问。注册流程在 rtnl_lock() 下调用 register_netdevice()，再以 smp_store_release() 发布 n_ports，避免探测失败或并发注册时解引用无效 port->dev，提升 WAN 驱动的安全性和正确性。补丁仅编译测试，未在实体 wanXL 硬件上验证越界路径。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15135350": {
+    "s": "修改 net/netfilter/nf_conntrack_proto_tcp.c 的 tcp_in_window()：在 sender->td_maxend 边界额外排除 FIN，避免把窗口右缘的 FIN 当作有效序号并错误推进连接跟踪到 FIN_WAIT/CLOSE_WAIT。该 FIN 改走既有 overshot 分支；严格模式下按 receiver->td_maxwin 返回 NFCT_TCP_IGNORE 或 NFCT_TCP_INVALID，并仅在序号前进时更新 td_end、设置 DATA_UNACKNOWLEDGED，从而减少状态机提前迁移及后续合法流量被丢弃的问题。",
+    "t": [
+      "Netfilter",
+      "TCP/IP",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-31"
+  },
+  "15134783": {
+    "s": "在 drivers/net/usb/qmi_wwan.c 的 usb_device_id products[] 中新增 QMI_FIXED_INTF(0x05c6,0x9026,6) 条目，为采用 Qualcomm 0x9026 标识的 ASKEY WWHC050 指定第 6 个 QMI 控制接口；保留原有固定接口 3 规则以兼容另一接口组合，并避免误绑定第 3 个 CDC 数据接口，从而支持该 LTE 模块的拨号网络功能。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2026-12-31"
+  },
+  "15134119": {
+    "s": "改动位于 kernel/trace/trace_fprobe.c 的 parse_symbol_and_return()：当 %return 前符号长度为 0 时，记录 BAD_PROBE_ADDR 并返回 -EINVAL，避免分配空符号。该逻辑属于通用 ftrace/fprobe 探针解析，补丁正文未涉及 TCP/IP、eBPF、XDP、Netfilter 或其他网络对象。",
+    "t": [],
+    "r": "low",
+    "m": 1,
+    "d": "2026-12-31"
+  },
+  "15132357": {
+    "s": "veth 接收路径在 veth_xdp_rcv() 栈上创建 xdp_rxq_info，将 XDP 执行期间的内存类型设为 MEM_TYPE_PAGE_POOL，使 xdp_buff_shrink_data() 按 page_pool 规则回收 skb_pp_cow_data() 生成的页；veth_xdp_get() 转为普通页引用时再切换为 MEM_TYPE_PAGE_SHARED。转换逻辑同时在 skb 带 nr_frags 时复制 skb，并移除 veth_rq.xdp_mem，避免错误释放导致 Bad page state 和 page_pool 泄漏。",
+    "t": [
+      "XDP",
+      "eBPF",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-31"
+  },
+  "15132315": {
+    "s": "nft_payload_l4csum_update() 改用 inet_proto_csum_replace_by_diff() 处理 CHECKSUM_PARTIAL，修正 LCO 封装包重写外层地址时 UDP 校验和被错误更新、对端丢包的问题；借助 skb_ensure_writable() 直接操作 skb 校验和字段，移除该路径的 skb_copy_bits()/skb_store_bits()。校验和折叠为零时写入 CSUM_MANGLED_0，避免 IPv6 非法零校验和及 IPv4 静默转为无校验和 UDP。",
+    "t": [
+      "Netfilter",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2026-12-31"
+  },
+  "15131699": {
+    "s": "net/dns_resolver/dns_key.c 为 key_type_dns_resolver 增加 dns_resolver_vet_description()：仅当 current_cred() 与 dns_resolver_cache 相同时才允许创建密钥，拒绝用户进程通过 request_key(2)、add_key(2) 注入描述。由此阻止隔离网络命名空间借内核在初始命名空间运行的 /sbin/request-key 发起 DNS 查询并用 keyctl 读取结果，修复命名空间隔离绕过问题。",
+    "t": [
+      "容器网络",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15130464": {
+    "s": "mlx5e 在 en_accel 的发送入口 mlx5e_accel_tx_begin() 和分段构建 mlx5e_accel_tx_eseg() 中改用 mlx5e_ipsec_skb_is_offload(skb) 判断卸载报文。validate_xmit_xfrm() 对携带 RX SA 或 XFRM_GRO 状态的 sk_buff 跳过 TX IPsec 处理器，避免将解密后的 RX secpath 交给仅支持 TX SA 的 sa_entry->set_iv_op，消除空指针解引用，并使 TC 重定向报文正常发送。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15130129": {
+    "s": "bpf_jit_build_body() 修正 PPC32 eBPF JIT 对二次幂立即数的除法与取模：无符号64位除法改用逻辑右移，带符号除法按向零取整并处理 INT_MIN；对无法安全表示的负立即数，拒绝无符号64位除模并返回 -EOPNOTSUPP。该修复使 Linux 7.3.10 的 e500v2 上 test_bpf #876 ALU32_SDIV_K 从 jited:1、ret 0 != 1 恢复正常。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-31"
+  },
+  "15129681": {
+    "s": "在 drivers/net/ethernet/xilinx/xilinx_axienet_main.c 的 axienet_ethtools_get_ethtool_stats() 中，将统计值写入 data[9]、data[10] 的代码改为写入 data[4] 至 data[8]，与 9 项 axienet_ethtool_stats_strings 表对齐。旧逻辑会越过 ethtool 分配缓冲区 16 字节，造成内存破坏，并使 PFC、用户自定义计数器读取错误；修复后消除越界并恢复计数映射。补丁仅在 arm64 defconfig 下用 GCC 10、W=1 编译测试，未有 AXI Ethernet 硬件运行验证，seqcount livelock 未处理。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-31"
+  },
+  "15128889": {
+    "s": "drivers/net/bonding/bond_main.c 在 bond_setup_by_slave() 中以 WRITE_ONCE(dev->flags) 合并设置 IFF_POINTOPOINT、IFF_NOARP 并清除广播/组播标志；bond_master_upper_dev_link() 与 bond_upper_dev_unlink() 分别用 WRITE_ONCE 设置和清除从设备的 IFF_SLAVE。该改动避免无 RTNL 锁的读者（如 RCU 下的 RoCE GID 工作队列）与 bonding 在 RTNL 下更新 dev->flags 产生数据竞争；bond_setup() 因设备尚未注册而未改，仍可能短暂观察到 ether_setup() 重置后的中间标志值。仅完成编译测试，未提供 KCSAN 报告或性能数据。",
+    "t": [
+      "Linux内核网络",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2026-12-31"
+  },
+  "15137030": {
+    "s": "在 drivers/net/ethernet/cortina/gemini.c 中，为 gemini_ethernet 新增 freeq_page_cursor，geth_freeq_alloc_slot() 改用 find_next_zero_bit() 从上次 RX 页元数据分配位置继续查找，末尾回绕至起始处，并在位图释放时重置游标，避免持续流量下反复扫描已占用的低位槽位。该改动可分散搜索成本、降低 CPU 开销，并保持失败初始化和拆卸流程的一致性；补丁正文未提供 benchmark 或具体性能数值。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2026-12-31"
   }
 }
