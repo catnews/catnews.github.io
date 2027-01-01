@@ -1,12 +1,12 @@
 {
   "date": "2026-12-30",
-  "fetchedAt": "2027-01-01T03:32:29+0800",
+  "fetchedAt": "2027-01-01T09:11:49+0800",
   "totals": {
     "inReview": 176,
-    "merged": 48,
+    "merged": 56,
     "rfc": 2,
-    "aiSummaries": 180,
-    "excerpts": 44
+    "aiSummaries": 191,
+    "excerpts": 41
   },
   "inReview": [
     {
@@ -585,13 +585,13 @@
       "state": "superseded",
       "submitter": "Masami Hiramatsu (Google)",
       "date": "2026-12-30T15:35:03",
-      "summary": "ftrace_set_filter_ips(..., remove=1, reset=0) aborts the entire filter hash update with -ENOENT if any single IP in the array is missing from the target ftrace_ops filter hash. fprobe_module_callback() collected both entry-only (ftrace) and exit-handler (fgraph) module IPs into one list and passed it to both ops, so when probes remained active elsewhere, any IP belonging to only one ops aborted re…",
+      "summary": "改动位于 kernel/trace/fprobe.c，属于 ftrace/fprobe 函数追踪与模块卸载处理，不涉及 TCP/IP、eBPF、XDP、Netfilter、网络驱动或路由。其将模块的 ftrace 与 fgraph IP 列表拆分，并分别调用 fprobe_ftrace_remove_ips() 与 fprobe_graph_remove_ips()，避免单个 ops 中缺失 IP 导致 -ENOENT、过滤哈希更新中止及模块 IP 残留。",
       "tags": [
         "TCP/IP"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15136246,
@@ -1137,13 +1137,15 @@
       "state": "new",
       "submitter": "Paul Menzel",
       "date": "2026-12-30T14:15:10",
-      "summary": "Fitting Linux into size-constrained environments, like flash ROM chips, gets harder with each release, and perf can’t be disabled on x86. So code that can’t be used in a configuration should not be built in. The static call perf_snapshot_branch_stack is only used by the BPF helper bpf_get_branch_snapshot(). Without BPF_SYSCALL, the Intel and AMD drivers still set it, which keeps the snapshot funct…",
+      "summary": "在 arch/x86/events/intel/core.c 与 amd/core.c 的 PMU 初始化路径中，将 static_call perf_snapshot_branch_stack 的注册条件加上 IS_ENABLED(CONFIG_BPF_SYSCALL)，该调用仅服务于 bpf_get_branch_snapshot()。未启用 BPF_SYSCALL 时，编译器可剔除分支栈快照函数及每 CPU 1040 字节缓冲区。GCC 12.5.0 下 tinyconfig 文本段在 i386 缩小 561 字节、x86_64 缩小 545 字节。补丁正文未提供硬件上 bpf_get_branch_snapshot() 的功能验证结果。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能",
+        "Linux内核网络"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15136060,
@@ -1516,7 +1518,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Yiming Qian",
       "date": "2026-12-30T12:13:47",
       "summary": "net/core/gro.c 为 skb_gro_receive() 增加 KUnit 条件导出，并在 net_test.c 新增 frag_list 路径测试：校验聚合 sk_buff 与被链入 sk_buff 均保留 SKBFL_SHARED_FRAG。生产代码中的共享分片标记传播逻辑未改，重点补强回归覆盖，防止聚合过程中标记丢失引发后续处理误判。",
@@ -1878,14 +1880,15 @@
       "state": "superseded",
       "submitter": "Yuxiang Yang",
       "date": "2026-12-30T08:40:59",
-      "summary": "Unlike TCP_CONNTRACK_CLOSE (which checks RST sequence numbers against seen[!dir].td_maxack), the ESTABLISHED -> FIN_WAIT transition performs no sequence check beyond tcp_in_window(). Consequently, a stale FIN whose ending sequence number has already been cumulatively acknowledged by the peer (end <= seen[!dir].td_maxack, such as seq == rcv_nxt - 1 with no payload) passes tcp_in_window()'s receive-…",
+      "summary": "nf_conntrack_tcp_packet() 的 FIN_WAIT 分支新增陈旧 FIN 校验：旧状态为 ESTABLISHED、存在 TCP_FIN_SET 且 seen[!dir].flags 含 MAXACK_SET 时，以 segment_seq_plus_len() 计算 end；若 end 不晚于 td_maxack，则保持 ESTABLISHED。这样避免已被对端累计确认的旧 FIN 误进 120 秒 FIN_WAIT，随后落入 60 秒 CLOSE_WAIT 且无法恢复，导致严格 ct 状态规则丢弃合法流量，提升 conntrack 正确性。",
       "tags": [
+        "Netfilter",
         "TCP/IP",
-        "Netfilter"
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15135314,
@@ -1947,7 +1950,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Arnav Garg",
       "date": "2026-12-30T08:29:15",
       "summary": "新增 vsock_drop_transport()，listen() 复用失败 connect() 的 AF_VSOCK 套接字时释放 transport 并清空 vsk->transport/trans，复位 SOCK_DONE、sk_state 和 peer_shutdown。避免 Hyper-V 的 hvsock 被 virtio 接收路径误作 virtio_vsock_sock 加锁而卡死虚拟机；复现于 Ubuntu 24.04/Azure 7.0.0-1027，约30秒后网络中断。",
@@ -2912,14 +2915,15 @@
       "state": "new",
       "submitter": "David Carlier",
       "date": "2026-12-29T22:25:45",
-      "summary": "xfrm_create_dummy_bundle() holds the original route twice, as xdst->route and as the bundle child. dst_destroy() only releases the child when dst->xfrm is set, but a queueing bundle has no xfrm state and is marked with DST_XFRM_QUEUE instead, so that reference is leaked for every queueing bundle. Use xfrm_dst_child(), which already handles both cases. Reproduced in a VM with net.core.xfrm_larval_d…",
+      "summary": "net/core/dst.c 的 dst_destroy() 改用 xfrm_dst_child() 获取并释放子路由，替代仅在 dst->xfrm 有效时读取 xfrm_dst::child 的逻辑，使带 DST_XFRM_QUEUE 标记但无 xfrm 状态的排队 bundle 也能正确递减原始路由引用，修复 queueing bundle 的引用与内存泄漏。VM 中发送 20000 个 UDP 多播数据报后，rtable slab 残留由 20000 降至 101，策略队列清空后为 0。",
       "tags": [
-        "TCP/IP",
-        "路由"
+        "Netfilter",
+        "路由",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15134604,
@@ -3351,7 +3355,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Ömer Mete Kaya",
       "date": "2026-12-29T17:47:54",
       "summary": "virtnet_xdp_get_sq()原以curr_queue_pairs > nr_cpu_ids判断是否使用独立XDP发送队列，在专用XDP队列不足、XDP需共享常规发送队列时仍可能成立，进而越界访问sq[curr_queue_pairs + cpu]且未持tx锁。改用xdp_queue_pairs判断专用队列是否存在，修正队列索引选择，避免slab-out-of-bounds和潜在竞态，确保XDP_TX正常工作并消除KASAN告警。",
@@ -3376,7 +3380,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Ömer Mete Kaya",
       "date": "2026-12-29T17:47:53",
       "summary": "修改 drivers/net/virtio_net.c 的 virtnet_xdp_set()：设备缺少 VIRTIO_NET_F_MQ 时，以 curr_qp 限制队列数，避免将 RSS 普通发送队列误作 XDP 队列，防止 RX NAPI 队列未清理而停滞，以及后续跳过 TX 锁或越界访问 sq[]。QEMU 使用 mq=off、rss=on、8 个队列对及 2 个 CPU 测试，XDP_TX、XDP_REDIRECT 与普通 TX 并发时修复前触发 netdev watchdog，修复后不再触发。",
@@ -3657,13 +3661,14 @@
       "state": "superseded",
       "submitter": "Masami Hiramatsu (Google)",
       "date": "2026-12-29T16:57:09",
-      "summary": "fp->flags and fp->nmissed are read concurrently from fprobe callbacks and BPF link info/fdinfo readers while updated from disable_fprobe(), enable_fprobe(), registration, or other CPUs' callbacks without READ_ONCE()/WRITE_ONCE() annotations, causing KCSAN data races. Use READ_ONCE()/WRITE_ONCE() for fp->flags and fp->nmissed (including kprobe_multi link readers in bpf_trace.c), and use enable_fpro…",
+      "summary": "改动针对通用 fprobe 追踪基础设施：为 struct fprobe 的 flags、nmissed 并发访问补充 READ_ONCE()/WRITE_ONCE()，并让 __register_trace_fprobe() 复用 enable_fprobe()，消除 KCSAN 报告的数据竞争。虽涉及 BPF link/fdinfo 读取路径，但不属于 TCP/IP、Netfilter、XDP 或网络驱动子系统。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "性能"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15134120,
@@ -4182,6 +4187,27 @@
   ],
   "merged": [
     {
+      "id": 15138403,
+      "title": "[GIT,PULL] Networking for v7.5-rc1",
+      "url": "https://lore.kernel.org/r/20261231195740.302096-1-kuba@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261231195740.302096-1-kuba@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261231195740.302096-1-kuba@kernel.org/mbox/",
+      "hash": null,
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Jakub Kicinski",
+      "date": "2026-12-31T19:57:40",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15136069,
       "title": "[GIT,PULL] wireless-2026-12-30",
       "url": "https://lore.kernel.org/r/20261230140638.1000157-3-johannes@sipsolutions.net",
@@ -4659,6 +4685,56 @@
       "summarySource": "ai"
     },
     {
+      "id": 15131097,
+      "title": "[net] tcp: leave the old reuseport group on listen() without SO_REUSEPORT",
+      "url": "https://lore.kernel.org/r/20261228204023.2319-1-juanagusnicco@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261228204023.2319-1-juanagusnicco@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261228204023.2319-1-juanagusnicco@gmail.com/mbox/",
+      "hash": "b9278eca4649da114ac773b018048a9a7db0fd39",
+      "commitRef": "a3aa9c4fb37098bc972a552399045aedb911300c",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Juan Agustin Niccolini",
+      "date": "2026-12-28T20:40:23",
+      "summary": "net/ipv4/inet_hashtables.c 在 inet_hash() 发现监听套接字已清除 SO_REUSEPORT 时调用 reuseport_detach_sock()，将其从旧 reuseport 组及 closed 区移除，避免 inet_unhash() 重复登记导致 sk_destruct() 后 reuseport_grow() 触发 KASAN UAF，并防止 reuse->prog 被套接字指针覆盖后当作 BPF 程序；正文指出并发 listen 的空指针竞态仍未覆盖。",
+      "tags": [
+        "TCP/IP",
+        "Socket",
+        "eBPF"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15131078,
+      "title": "[net] tap: complete the zerocopy buffer when the device is gone",
+      "url": "https://lore.kernel.org/r/20261228202512.412685-1-omermetekaya0@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261228202512.412685-1-omermetekaya0@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261228202512.412685-1-omermetekaya0@gmail.com/mbox/",
+      "hash": "71edc58253f071aabae00d3102b5d2c77037a76a",
+      "commitRef": "e77151f4580864f9cf5cd4acdfebca53b38adcb3",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Ömer Mete Kaya",
+      "date": "2026-12-28T20:23:58",
+      "summary": "drivers/net/tap.c 在 tap_get_user() 发现 tap 设备已删除时，先执行 kfree_skb()，再以 NULL 设备调用 net_zcopy_complete(NULL, msg_control, false) 完成尚未挂接的 zerocopy ubuf，避免 vhost_net_flush() 永久等待。QEMU 使用 experimental_zcopytx=1 并删除 macvtap 时，VHOST_NET_SET_BACKEND 修复前挂起、修复后返回。",
+      "tags": [
+        "驱动",
+        "虚拟化",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15130199,
       "title": "[net,2/2] net/mlx5e: XSK, Zero the queue structs when the open fails",
       "url": "https://lore.kernel.org/r/20261228124731.1138185-3-tariqt@nvidia.com",
@@ -4784,6 +4860,30 @@
       "summarySource": "ai"
     },
     {
+      "id": 15129674,
+      "title": "[net] net: hsr: reserve tailroom for padding in prp_create_tagged_frame()",
+      "url": "https://lore.kernel.org/r/20261228072015.344-1-sbfmt06@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261228072015.344-1-sbfmt06@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261228072015.344-1-sbfmt06@gmail.com/mbox/",
+      "hash": "149ddc8529b6d030f0eb1feaf6f94fb05f3c285e",
+      "commitRef": "f3467996472cac58f37a8aaf1711dbfe2b5f59e0",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Minjun Choi",
+      "date": "2026-12-28T07:20:15",
+      "summary": "net/hsr 的 prp_create_tagged_frame() 调用 skb_copy_expand() 时，按以太网或 VLAN 最小帧长补算短帧填充空间，并与 HSR_HLEN 的 RCT 尾部空间共同预留，避免 prp_fill_rct() 填充后执行 skb_put() 触发 skb_over_panic()。QEMU x86-64 的 KASAN 测试表明修复前可复现，修复后可正常转发短帧。",
+      "tags": [
+        "Linux内核网络",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
       "id": 15129532,
       "title": "[net,v2] mlxsw: core_linecards: avoid deadlock cancelling status timeout work",
       "url": "https://lore.kernel.org/r/179843642454.7781.11989316987822387281@whu.edu.cn",
@@ -4805,6 +4905,56 @@
       ],
       "relevance": "high",
       "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15129476,
+      "title": "[v2,net] selftests: virtio_net: fail on MAC assignment type read errors",
+      "url": "https://lore.kernel.org/r/20261228053828.1970602-1-harshit.m.mogalapalli@oracle.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261228053828.1970602-1-harshit.m.mogalapalli@oracle.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261228053828.1970602-1-harshit.m.mogalapalli@oracle.com/mbox/",
+      "hash": "937aa84291c923983a08d2f35ffdfcf2aa8a763e",
+      "commitRef": "5bfc6aa65567b002c9671c48d4bf13b9e6497291",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Harshit Mogalapalli",
+      "date": "2026-12-28T05:38:28",
+      "summary": "修改 virtio_net 自测脚本 basic_features.sh 中的 f_mac_test()：过滤 VIRTIO_NET_F_MAC 后，以 grep -Eqx '1|3' 整行校验两个接口 sysfs 的 addr_assign_type，并用 check_err() 捕获值不匹配或读取失败，替换原先宽松的 grep/check_fail 判断。校验允许驱动随机 MAC（1）及用户态设置 MAC（3），避免 udev 持久化策略造成误判；二接口 QEMU 场景已覆盖随机 MAC、用户态改写和 sysfs 路径缺失。",
+      "tags": [
+        "虚拟化",
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15129316,
+      "title": "[net] ieee802154: hwsim: honor LQI when creating a new edge",
+      "url": "https://lore.kernel.org/r/179842252700.2166497.4448128119785460760@proton.me",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/179842252700.2166497.4448128119785460760@proton.me/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/179842252700.2166497.4448128119785460760@proton.me/mbox/",
+      "hash": "9792c539084364de7e22617dd3d20f77b2918f65",
+      "commitRef": "28f589c9f61ee419f69d2b459125eacf51a0217f",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Lee Keon-Hyeong",
+      "date": "2026-12-28T01:48:51",
+      "summary": "在 mac802154_hwsim.c 中，hwsim_alloc_edge() 保存传入的 lqi，hwsim_new_edge_nl() 解析 MAC802154_HWSIM_EDGE_ATTR_LQI，缺省仍为 0xff。修复 NEW_EDGE 后 GET_RADIO 始终报告 0xff、仅 SET_EDGE 才更新的缺陷；验证 0x00、0x80、0xff、0x42 及 WPAN_WANTLQI 均正确。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 3,
       "summarySource": "ai"
     },
     {
@@ -4980,6 +5130,27 @@
       "summarySource": "ai"
     },
     {
+      "id": 15127911,
+      "title": "[net,v2] net: phy: realtek: restore the RTL8211F interrupt enable on resume",
+      "url": "https://lore.kernel.org/r/20261226-b4-rtl8211f-iner-v2-1-5b033956fadd@iav.lv",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261226-b4-rtl8211f-iner-v2-1-5b033956fadd@iav.lv/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261226-b4-rtl8211f-iner-v2-1-5b033956fadd@iav.lv/mbox/",
+      "hash": "86e6e832ab2b448eaa3b5037cb9093703c8ea8f6",
+      "commitRef": "ca27143843bfcb8e196f4b630de5c2d0335c74ff",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Igor Velkov",
+      "date": "2026-12-26T23:07:04",
+      "summary": "",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15127816,
       "title": "[net] selftests: virtio_net: check the second MAC feature prerequisite",
       "url": "https://lore.kernel.org/r/20261226194441.1603231-1-harshit.m.mogalapalli@oracle.com",
@@ -5076,6 +5247,30 @@
       ],
       "relevance": "high",
       "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15126723,
+      "title": "[net,v3] virtio-net: ignore announce requests without GUEST_ANNOUNCE",
+      "url": "https://lore.kernel.org/r/20261226032709.7310-1-17868388227@163.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261226032709.7310-1-17868388227@163.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261226032709.7310-1-17868388227@163.com/mbox/",
+      "hash": "b3088b334b006b504454d1def15116e7bc8a2210",
+      "commitRef": "8666f51d72f4bd0908994ab12eb4d3e011b8f480",
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "accepted",
+      "submitter": "Mingshu Liu",
+      "date": "2026-12-26T03:27:09",
+      "summary": "在 drivers/net/virtio_net.c 的 virtnet_config_changed_work() 中，为处理 VIRTIO_NET_S_ANNOUNCE 增加 VIRTIO_NET_F_GUEST_ANNOUNCE 特性协商检查：仅当 virtio_has_feature() 成立时，才调用 netdev_notify_peers() 通知邻居并通过 virtnet_ack_link_announce() 应答链路通告。未协商该特性时忽略此状态位，避免设备无法将其用于其他用途；链路状态处理保持不变，提升协议兼容性与正确性。",
+      "tags": [
+        "驱动",
+        "虚拟化"
+      ],
+      "relevance": "high",
+      "readingTime": 1,
       "summarySource": "ai"
     },
     {
