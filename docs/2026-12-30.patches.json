@@ -1,12 +1,12 @@
 {
   "date": "2026-12-30",
-  "fetchedAt": "2027-01-01T20:10:30+0800",
+  "fetchedAt": "2027-01-02T05:09:53+0800",
   "totals": {
     "inReview": 176,
     "merged": 56,
     "rfc": 2,
-    "aiSummaries": 194,
-    "excerpts": 38
+    "aiSummaries": 195,
+    "excerpts": 37
   },
   "inReview": [
     {
@@ -1228,14 +1228,18 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Junlin Li",
       "date": "2026-12-30T13:36:01",
-      "summary": "On allocation failure, npc_mcam_rsrcs_init() frees its MCAM bitmaps and mapping arrays without clearing the pointers in struct npc_mcam. The error propagates to rvu_setup_hw_resources(), which jumps to npc_err and calls rvu_npc_freemem() -> npc_mcam_rsrcs_deinit(). That double-frees every freed buffer. rvu_af_dl_nix_maxlf_set() has the same pattern. It frees active MCAM tables via npc_mcam_rsrcs_d…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "rvu_npc.c 修正 struct npc_mcam 的 MCAM 位图及映射数组初始化与释放流程：新资源先在局部变量中分配，成功后在 mcam->lock 保护下交换，npc_mcam_rsrcs_deinit() 清空已释放指针，避免失败路径二次释放。rvu_devlink.c 为 NIX LF 上限读写增加 rsrc_lock，复核 NIX LF 分配状态，并在重初始化失败时恢复 block->lf.max，避免悬挂指针和虚报成功。该网络设备驱动改动提升资源生命周期正确性；仅以 W=1 编译测试，未在真实硬件验证。",
+      "tags": [
+        "Linux内核网络",
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15136057,
@@ -2073,7 +2077,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Xia Yan",
       "date": "2026-12-30T07:51:00",
       "summary": "新增 bpftool TCX 自测程序，通过 bpf_prog_query() 校验回环设备 ingress/egress 上 A、B、C 链的插入顺序：在 C 未挂载时验证插入失败，挂载 C 的 BPF link 后再以同一程序 ID 重试，并覆盖 before/after、零 ID、可截断 ID及冲突参数；同时解析 bpftool JSON 错误，避免因缺少二进制导致负向用例误通过。",
@@ -2097,7 +2101,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Xia Yan",
       "date": "2026-12-30T07:50:58",
       "summary": "为 bpftool 的 tcx_ingress 和 tcx_egress 链路挂载新增 before/after 相对定位能力。用户输入参考程序的 PROG_ID 后，工具在 tools/bpf/bpftool/net.c 中解析该 ID，并将其作为 relative_id 传入 bpf_prog_attach_opts()，同时分别设置 BPF_F_BEFORE 或 BPF_F_AFTER，使新程序能够插入指定程序之前或之后，而不再只能追加到链路首端或末端。参考程序既可以是普通挂载程序，也可以是通过 BPF link 挂载的程序；当参考程序不在所选链路中时，挂载操作失败且不会改变原链路。工具还会拒绝为 0 的参考 ID，并在转换为 u32 之前检查数值范围，避免因整数截断而错误选择其他程序。该改动增强了 TCX 程序编排的灵活性，便于在 classifier、mark 和后续 counter 等程序之间插入处理逻辑，同时通过失败不变更链路和边界检查提升操作安全性。",
@@ -2122,7 +2126,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Xia Yan",
       "date": "2026-12-30T07:50:56",
       "summary": "在 tools/bpf/bpftool/net.c 的 do_attach() 中新增参数校验：附加选项为空或解析 overwrite/prepend 后存在额外参数时返回 -EINVAL，并在实际附加前退出，避免无效命令替换 lo 上的通用 XDP 程序或向 TCX ingress 链重复 prepend。独立测试确认三种非法命令均失败，XDP 程序 ID、TCX 程序顺序及链 revision 保持不变；合法操作及其缩写仍可用，新增 TCX selftest 通过。",
@@ -3430,7 +3434,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Harshit Mogalapalli",
       "date": "2026-12-29T17:10:21",
       "summary": "net_failover_handle_frame() 改为依据 nfo_info->primary_dev 判断报文来源：主设备存在时，仅接收 sk_buff->dev 等于 primary_dev 的报文，其他来源返回 RX_HANDLER_EXACT，避免 standby_dev 尚未由 slave_register() 发布时将备用设备报文误交给主设备；函数不再读取 standby_dev，从而不依赖未完成的注册状态，修复注册窗口内的竞态问题。正文未提供测试或性能数据。",

@@ -1,12 +1,12 @@
 {
   "date": "2026-12-31",
-  "fetchedAt": "2027-01-01T20:10:30+0800",
+  "fetchedAt": "2027-01-02T05:09:53+0800",
   "totals": {
-    "inReview": 175,
+    "inReview": 176,
     "merged": 48,
     "rfc": 9,
-    "aiSummaries": 165,
-    "excerpts": 58
+    "aiSummaries": 174,
+    "excerpts": 50
   },
   "inReview": [
     {
@@ -262,13 +262,14 @@
       "state": "new",
       "submitter": "Murali Krishna",
       "date": "2026-12-31T14:21:58",
-      "summary": "ipa_qmi_teardown() cancels init_driver_work and then releases the client handle. The client handle's worker keeps receiving until qmi_handle_release() stops it, and if it handles a NEW_SERVER for the modem's service in between, for example when a modem restart races with ipa_remove(), ipa_client_new_server() queues init_driver_work again on the system workqueue. Nothing cancels it after that. qmi_…",
+      "summary": "drivers/net/ipa/ipa_qmi.c 的 ipa_qmi_teardown() 将 cancel_work_sync(&ipa->qmi.init_driver_work) 替换为 disable_work_sync()，同步等待执行并禁止再次调度，避免 QMI 客户端处理 NEW_SERVER 时经 ipa_client_new_server() 重排工作，导致访问已释放句柄或已释放的 struct ipa。ipa_qmi_setup() 重新 INIT_WORK 后可恢复调度。仅完成 arm64 W=1 构建测试，未在 IPA 硬件上验证。",
       "tags": [
-        "驱动"
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15138124,
@@ -1063,15 +1064,15 @@
       "state": "new",
       "submitter": "Minjun Choi",
       "date": "2026-12-31T10:59:03",
-      "summary": "ip_do_fragment() and ip6_fragment() have a fast path for skbs with a frag_list. Each fragment gets the socket of the head and sock_wfree() as its destructor. This is only right if the truesize of the whole skb is charged to the socket. With netem it is not, because skb_orphan_partial() replaces the charge with a reference to the socket and sock_efree(). A vrf with a netem qdisc passes such skbs to…",
+      "summary": "ip_do_fragment() 与 ip6_fragment() 的 frag_list 快速路径新增 is_skb_wmem(skb) 检查，不满足时转入 slow_path，使每个分片独立计入 socket 内存。netem 经 skb_orphan_partial() 后仅持有 socket 引用，原先用 sock_wfree() 释放分片会在 socket 关闭后导致其余分片 use-after-free；新增检查可避免 KASAN 报告的悬空访问并纠正计费归属。",
       "tags": [
         "TCP/IP",
         "Socket",
         "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15137916,
@@ -1110,7 +1111,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Ömer Mete Kaya",
       "date": "2026-12-31T09:40:41",
       "summary": "A tx ring resize or an AF_XDP bind frees and reallocates the vring. sq->reset only keeps virtnet_poll_cleantx() away from it, so virtnet_xdp_xmit() and the XDP_TX kick in virtnet_poll() can still use the old vring. Check sq->reset in both places. Dedicated XDP queues do not take the tx lock, so also wait for a grace period before resetting one of them. Found by Sashiko. Reproduced in QEMU by runni…",
@@ -1219,6 +1220,29 @@
       "relevance": "high",
       "readingTime": 2,
       "summarySource": "ai"
+    },
+    {
+      "id": 15137700,
+      "title": "[v3] vhost_net: do not busy poll a virtqueue without a backend",
+      "url": "https://lore.kernel.org/r/20261231093431.296805-1-omermetekaya0@gmail.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261231093431.296805-1-omermetekaya0@gmail.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261231093431.296805-1-omermetekaya0@gmail.com/mbox/",
+      "hash": "2ebc529fe9ea4b52febf2eb00d9ec24c2913e548",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Ömer Mete Kaya",
+      "date": "2026-12-31T09:31:20",
+      "summary": "vhost_net_busy_poll() disables and enables notifications on the paired virtqueue without checking that its ring can be used. When polling from the RX path it also reads the avail ring of the TX virtqueue. The ring addresses are only validated when a backend is set, so vhost can access a ring that is not in use or was never validated. A backend alone is not enough either: VHOST_SET_FEATURES can cle…",
+      "tags": [
+        "虚拟化"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
     },
     {
       "id": 15137691,
@@ -1383,11 +1407,15 @@
       "state": "new",
       "submitter": "Yue Haibing",
       "date": "2026-12-31T09:12:30",
-      "summary": "replace_nexthop_single() swaps the old and new nh_info pointers, and its caller replace_nexthop() then drops the temporary nexthop object through call_rcu_hurry(), but unlike group replacement it does not cancel the resilient group upkeep delayed work: nh_res_table_upkeep_dw()             /* events_power_efficient */ -> nh_res_table_upkeep() -> nh_res_bucket_migrate() -> call_nexthop_res_bucket_no…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 net/ipv4/nexthop.c 中新增 nh_res_group_cancel_upkeep() 与 nh_res_group_resume_upkeep()，遍历 nexthop 的 grp_list，对 resilient 组的 nh_res_table 取消或重新排定 upkeep 延迟任务。单 nexthop 替换期间先暂停维护，避免 kzalloc_obj() 睡眠后 nh_res_bucket_migrate() 继续访问已被 RCU 释放的 nh_info，消除 slab-use-after-free；替换完成后再恢复维护。",
+      "tags": [
+        "路由",
+        "Linux内核网络",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15137680,
@@ -2514,11 +2542,15 @@
       "state": "rfc",
       "submitter": "Kyle Switch",
       "date": "2026-12-31T02:11:26",
-      "summary": "The Motorcomm YT9224 is a member of the YT922x Ethernet switch family, and its devicetree binding is structurally identical to the existing YT921x binding: both describe a DSA switch with internal PHYs on an internal MDIO bus, an optional external MDIO bus, and ethernet-ports with the same required properties. Add \"motorcomm,yt9224\" to the compatible enum in motorcomm,yt921x.yaml. - Extend the com…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 motorcomm,yt921x.yaml 的 compatible 枚举中加入 motorcomm,yt9224，并扩展 DSA 交换机描述，明确内部 MDIO、可选外部 MDIO、4 个 2.5GbE PHY（Port 4-7）及 2 个 SerDes 端口（Port 0、8），同时新增设备树示例。该改动使内核可按 compatible 匹配并校验 YT9224 的 DSA/MDIO 端口布局，避免设备树描述错误；仅涉及绑定文档，不改变数据面性能。",
+      "tags": [
+        "驱动",
+        "网桥",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15137206,
@@ -2631,13 +2663,14 @@
       "state": "new",
       "submitter": "Li Jun",
       "date": "2026-12-31T01:02:13",
-      "summary": "attach_probe/uprobe-lib fails on LoongArch with: libbpf: prog 'handle_uprobe_byname2': failed to resolve full path for 'libc.so.6': -ENOENT On LoongArch distributions using the Debian-style multiarch layout, libc.so.6 is installed under /lib/loongarch64-linux-gnu. However, arch_specific_lib_paths() has no LoongArch entry and returns NULL, so resolve_full_path() never searches this directory. Add t…",
+      "summary": "在 tools/lib/bpf/libbpf.c 的 arch_specific_lib_paths() 中新增 LoongArch 64 位架构分支，返回 /lib/loongarch64-linux-gnu，使 resolve_full_path() 能按 Debian multiarch 布局定位 libc.so.6。该改动修复 libbpf 的 attach_probe/uprobe-lib 在 LoongArch 上解析库全路径失败并返回 -ENOENT 的问题，从而恢复按名称挂载 uprobe；正文未提供性能 benchmark。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "medium",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15137063,
@@ -2801,11 +2834,15 @@
       "state": "new",
       "submitter": "Linus Walleij",
       "date": "2026-12-30T23:26:13",
-      "summary": "Containing a retained hardware read pointer can force an order-15 free queue even when the configured RX rings need far fewer buffers. Filling that descriptor ring requires nearly 64 MiB of pages on systems with 32 to 128 MiB of RAM. Allocation failure persists across retries because the stopped DMA engine cannot advance the pointer. Keep the descriptor geometry required by the retained pointer, b…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 drivers/net/ethernet/cortina/gemini.c 的 gemini_ethernet 结构中新增 freeq_buf_order，将描述符环大小与 RX 缓冲区预算解耦；geth_fill_freeq() 据此计算 fragments、capacity 和 remaining，限制已发布描述符数量及释放锁后的补充工作，并统一设置页面元数据和 NAPI 补充阈值。保留 16384 指针所需的 512 KiB 描述符环时，RX 页面由 65532 KiB 降至 2044 KiB，避免低内存设备分配失败且无法恢复。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15137031,
@@ -2822,11 +2859,15 @@
       "state": "new",
       "submitter": "Linus Walleij",
       "date": "2026-12-30T23:26:12",
-      "summary": "The preceding \"Preserve in-flight free queue pages\" fix releases each mapping after its last descriptor is claimed. Refilling therefore allocates and maps a fresh page at line rate even after the network stack has released all references to an old page. Keep the free queue base reference and streaming mapping after the fragments are claimed. Track fully claimed slots in a separate bitmap and inspe…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "gemini.c 在 gemini_ethernet 中新增 freeq_recycle_bitmap 和 freeq_recycle_pending，由 geth_freeq_recycle_slot() 复用已认领的 RX 队列页；引用计数回到 1 时保留映射并回收，协议栈仍持有片段时先解映射再换页，且排除 pfmemalloc 页。位图复查与并发失败后的即时重试可避免元数据表耗尽，将 IRQ 关闭区开销限制为位图查询和一次引用计数检查。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15137030,
@@ -3608,14 +3649,15 @@
       "state": "new",
       "submitter": "Tariq Toukan",
       "date": "2026-12-30T19:02:45",
-      "summary": "mlx5e_ktls_del_tx() releases the TIS and DEK right away. It relies on the socket being destructed only after all its skbs completed, and with them the WQEs posted ahead of them. An skb dropped after kTLS WQEs were posted for it breaks this: freeing it can let the socket go while those WQEs are pending, so the TIS can be reused, or the DEK destroyed, before they execute. Hold such an skb on a NOP p…",
+      "summary": "mlx5e 的 kTLS TX 错误路径不再立即释放 sk_buff，而由新增的 mlx5e_ktls_tx_hold_skb() 将其挂入 txqsq 的 wqe_info，并在既有 WQE 后投递 NOP，待 NOP 完成后再释放 sk_buff并刷新 doorbell，避免 TIS/DEK 在待执行 WQE 尚未完成时被复用或销毁。ConnectX-7 测试中，修复前 60 秒内有 70 个 TX 上下文在 WQE 待处理时被释放，修复后为 0。",
       "tags": [
-        "Socket",
+        "驱动",
+        "TCP/IP",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15136575,
@@ -3998,13 +4040,15 @@
       "state": "new",
       "submitter": "Kumar Kartikeya Dwivedi",
       "date": "2026-12-30T16:00:30",
-      "summary": "Currently, a struct ring can only be obtained from a ring_buffer manager, which creates an epoll instance and owns all its rings. An application that consumes a single ring buffer with ring__next() and polls the map fd in its own event loop doesn't need the manager. Add ring__new() to create a struct ring directly from a ring buffer map fd, and ring__free() to free it: r = ring__new(map_fd, NULL);…",
+      "summary": "在 libbpf 中新增 ring_opts、ring__new() 与 ring__free()，可由 BPF_MAP_TYPE_RINGBUF 的 map fd 独立创建并释放 struct ring，无需 ring_buffer 管理器及其 epoll 实例。独立 ring 不设采样回调，应用可在自有事件循环中轮询 map fd，并用 ring__next()/ring__release() 消费记录，减少单消费者场景的管理开销；对管理器持有的 ring 误调用 ring__free() 时仅告警而不释放，避免重复释放。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15136299,
