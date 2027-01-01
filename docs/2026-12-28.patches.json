@@ -1,12 +1,12 @@
 {
   "date": "2026-12-28",
-  "fetchedAt": "2027-01-01T09:11:49+0800",
+  "fetchedAt": "2027-01-01T20:10:30+0800",
   "totals": {
     "inReview": 84,
     "merged": 115,
     "rfc": 11,
-    "aiSummaries": 178,
-    "excerpts": 21
+    "aiSummaries": 180,
+    "excerpts": 19
   },
   "inReview": [
     {
@@ -344,15 +344,15 @@
       "state": "new",
       "submitter": "Julius Bairaktaris",
       "date": "2026-12-28T13:54:09",
-      "summary": "With rx-gro-list, GRO chains the packets of a flow into one SKB_GSO_FRAGLIST packet in which each keeps its own headers. Forwarding decrements the TTL or hop limit in the first header only, and skb_segment_list() copies the MAC header to the other segments but not the network header, so all of them leave with the TTL they arrived with. A DSCP or CE mark set on the way is missing from them as well.…",
+      "summary": "inet_gso_segment()与ipv6_gso_segment()处理SKB_GSO_FRAGLIST时，将首个IPv4分段的TTL、TOS、frag_off及IPv6分段的hop limit、traffic class、flow label复制到其余分段，修正转发仅递减首段网络头造成的TTL及DSCP/CE标记不一致。IPQ8074路由器测试中，4000个UDP报文每次有37～78个保留发送端TTL，修复后IPv4/IPv6各3轮均未再出现。",
       "tags": [
         "TCP/IP",
-        "路由",
-        "包处理"
+        "包处理",
+        "路由"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15130386,
@@ -565,14 +565,15 @@
       "state": "new",
       "submitter": "Minjun Choi",
       "date": "2026-12-28T12:29:12",
-      "summary": "ovs_fragment() keeps the output port, the dst, the L2 header and the cb of the packet in per-CPU data while ip_do_fragment() sends the fragments. One fragment can lead to another ovs_fragment() call on the same CPU, for example when it goes to a tunnel, the tunnel packet is fragmented in turn and routed to an internal port, and the ct action there reassembles it. The inner call overwrites the data…",
+      "summary": "net/openvswitch/actions.c 将 ovs_fragment() 保存输出端口、路由目的端、L2 头及 skb 回调的每 CPU 状态迁入新增的 ovs_frag_data 栈对象，并通过 frag_dst 与各分片关联，消除嵌套分片覆盖导致的 dst_entry 释放后访问及错端口发送。x86-64 栈帧增加 88 字节；QEMU 测试中 KASAN 不再告警，分片均从正确端口发出，大包 IPv4/IPv6 ping 正常，未给出吞吐或时延数值。",
       "tags": [
-        "TCP/IP",
-        "包处理"
+        "包处理",
+        "路由",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15130159,

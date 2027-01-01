@@ -1,12 +1,12 @@
 {
   "date": "2026-12-31",
-  "fetchedAt": "2027-01-01T09:11:49+0800",
+  "fetchedAt": "2027-01-01T20:10:30+0800",
   "totals": {
     "inReview": 175,
     "merged": 48,
     "rfc": 9,
-    "aiSummaries": 151,
-    "excerpts": 72
+    "aiSummaries": 165,
+    "excerpts": 58
   },
   "inReview": [
     {
@@ -22,7 +22,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "new",
-      "submitter": "Tree t0 Tree",
+      "submitter": "Kiwon Lee",
       "date": "2026-12-31T15:24:45",
       "summary": "在 pppol2tp_connect() 获取 L2TP 会话并持有 ps->sk_lock 后，新增对 session->dead 标志的检查；会话若已被 L2TP_CMD_SESSION_DELETE 或 L2TP_CMD_TUNNEL_DELETE 标记删除，则返回 -ENODEV。该检查与 ps->sk、ps->__sk 的非空判断配合，修复会话删除与 socket 连接并发时可能连接到失效 PPP 会话的竞态。",
       "tags": [
@@ -970,11 +970,11 @@
       "state": "new",
       "submitter": "Masami Hiramatsu (Google)",
       "date": "2026-12-31T12:38:08",
-      "summary": "filter_match_callback() calls __module_text_address() and try_module_get() while invoked from kallsyms_on_each_symbol(), which does not hold rcu_read_lock() or module_mutex. __module_text_address() requires RCU read-side protection or preemption disabled to safely traverse the module latch tree and keep the returned module pointer valid until try_module_get() completes. Guard the __module_text_add…",
+      "summary": "该改动不属于网络子系统。fprobe 的 filter_match_callback() 在调用 __module_text_address() 遍历模块 latch tree 并通过 try_module_get() 获取模块引用期间，改用 guard(rcu)() 持有 RCU 读侧保护，避免模块树遍历及模块指针生命周期引发的竞态，提升内核追踪相关代码的正确性。",
       "tags": [],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15137942,
@@ -1015,13 +1015,14 @@
       "state": "new",
       "submitter": "Bshara, Saeed [C]",
       "date": "2026-12-31T11:48:25",
-      "summary": "hclge_ptp_gettimex() is the gettimex64() callback of the PTP clock, but it ignores its sts argument. PTP_SYS_OFFSET_EXTENDED relies on the driver to take the system time before and after it reads the device clock, with ptp_read_system_prets() and ptp_read_system_postts(). Without them the ioctl has no valid system timestamps to return: it used to copy uninitialized stack memory to user space and n…",
+      "summary": "hclge_ptp_gettimex() 在读取 HCLGE_PTP_CUR_TIME_NSEC_REG 前后新增 ptp_read_system_prets(sts) 和 ptp_read_system_postts(sts)，为 PTP_SYS_OFFSET_EXTENDED 提供有效系统时间戳，并兼容 sts 为 NULL。修复未初始化栈内存被复制到用户空间及无有效时间戳时返回 -EINVAL 的问题；改动仅经过编译测试。",
       "tags": [
-        "驱动"
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15137940,
@@ -1567,14 +1568,15 @@
       "state": "new",
       "submitter": "Wei Fang (OSS)",
       "date": "2026-12-31T08:45:07",
-      "summary": "From: Wei Fang <wei.fang@nxp.com> Attaching or detaching a native XDP program unconditionally restarts the MAC, even when the interface is down. If the device is runtime suspended, this accesses registers with the clocks disabled. Update the XDP program regardless of interface state, but restart the MAC only when the interface is running. The open path already initializes the MAC before enabling p…",
+      "summary": "drivers/net/ethernet/freescale/fec_main.c 的 fec_enet_bpf() 原先在替换 XDP 程序后无条件调用 fec_restart()，接口处于 down 状态时也会访问已关闭时钟的寄存器，触发 fec_ptp_read、timecounter_read 崩溃。现在无论接口状态如何均更新 BPF 程序，但仅在 is_run 为真时重启 MAC、启用 NAPI 并启动发送队列。补丁正文未给出 benchmark 数值；在 i.MX93-11x11-EVK 上验证崩溃不再复现。",
       "tags": [
         "XDP",
+        "驱动",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15137645,
@@ -1687,15 +1689,15 @@
       "state": "new",
       "submitter": "Minjun Choi",
       "date": "2026-12-31T07:47:13",
-      "summary": "A packet from a device such as veth or tap can still be charged to the socket that sent it when it reaches TIPC, for example to an AF_PACKET or a tun socket. TIPC keeps the reference and tipc_buf_append() then breaks the accounting of that socket. It adds the truesize of each fragment to the first one, but the fragments in the frag list stay charged to the socket as well. When the message is put i…",
+      "summary": "在 net/tipc/bearer.c 的 tipc_l2_rcv_msg() 中，进入 tipc_rcv() 前对 sk_buff 新增 skb_orphan()，切断报文与发送 socket 的记账关联。经 veth/tap 到达的分片在重组时 truesize 会变化；若仅孤儿化首片，其余分片仍引用已关闭并释放的 socket，读取时 sock_wfree() 写入释放对象，触发 KASAN slab-use-after-free。孤儿化整条报文可修正分片记账并避免释放后访问。",
       "tags": [
         "Socket",
         "包处理",
-        "容器网络"
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15137550,
@@ -1925,13 +1927,14 @@
       "state": "new",
       "submitter": "Jaeyeong Lee",
       "date": "2026-12-31T05:06:20",
-      "summary": "parse_tc_actions() obtains the redirect target net_device, but passes only its ifindex to handle_redirect_action(). The latter compares that number with the driver's VF devices and offloaded macvlan devices. A VF moved to another network namespace can have the same ifindex as an unrelated redirect target. The comparison can then select that VF's hardware queue for traffic intended for the target d…",
+      "summary": "ixgbe 的 upper_walk_data 以 struct net_device *target 取代 ifindex，handle_redirect_action() 将重定向目标设备传入查询，并在 VF 与 macvlan 路径中改为比较 net_device 指针而非编号，避免跨网络命名空间中 ifindex 重复而误选无关 VF 的硬件队列；同时避免 VF 未绑定驱动时解引用空 driver-data 指针，提升重定向正确性与健壮性。",
       "tags": [
-        "驱动"
+        "驱动",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15137431,
@@ -2440,14 +2443,15 @@
       "state": "new",
       "submitter": "Shawn Shao",
       "date": "2026-12-31T02:14:17",
-      "summary": "pipe_do_rcv() changes a pipe socket to TCP_CLOSE_WAIT when it processes a disconnect request. If userspace owns the socket, later frames can already be queued on the socket backlog and are delivered after the disconnect when release_sock() drains it. The BUG_ON assumes no frame can arrive after the state change, so this valid backlog ordering can panic the kernel. Drop frames delivered to a discon…",
+      "summary": "net/phonet/pep.c 的 pipe_do_rcv() 不再对处于 TCP_CLOSE_WAIT 的 struct sock 触发 BUG_ON，而是检查排队的 sk_buff：递增 sk_drops 计数、释放 skb 并返回 NET_RX_DROP，避免 PEP 断连后 backlog 中迟到的 PNS_PIPE_DATA 帧在 release_sock() 排空时导致内核崩溃。QEMU 测试中基线触发 net/phonet/pep.c:342 的 kernel BUG，修复后同一场景可完成并丢弃迟到帧。",
       "tags": [
-        "TCP/IP",
-        "Socket"
+        "Socket",
+        "包处理",
+        "TCP/IP"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15137205,
@@ -2650,13 +2654,15 @@
       "state": "new",
       "submitter": "Rob Cox",
       "date": "2026-12-31T00:43:05",
-      "summary": "Since r8169 was converted to phylink, RTL8168b/8111b (XID 380) links up at 1000/Full but receives nothing. The MAC counts incoming frames as alignment errors (2395 of them within a few minutes, and no good packets). 7.3.11 works on the same hardware and cable. r8169 now lists only 1000/Full for this MAC, so phylink removes 1000/Half from the advertisement and MII_CTRL1000 changes from 0x0300 to 0x…",
+      "summary": "在 drivers/net/phy/realtek/realtek_main.c 中新增 rtl8211b_config_aneg()，并将其绑定到 0x001cc912 的 RTL8211B PHY；当启用自动协商且通告 1000baseT-Full 时，通过 phy_modify_changed() 设置 MII_CTRL1000 的 ADVERTISE_1000HALF 位，再调用 genphy_restart_aneg() 重启协商，以避免链路虽协商为 1000/Full 却收不到数据及 alignment error。测试显示 MII_CTRL1000 从 0x0200 恢复为 0x0300，可接收 18096 个包且无 alignment error；仅在 RTL8168b/8111b 上验证，其他 MAC 未测试。",
       "tags": [
-        "驱动"
+        "驱动",
+        "TCP/IP",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15137043,
@@ -2698,11 +2704,14 @@
       "state": "new",
       "submitter": "Linus Walleij",
       "date": "2026-12-30T23:26:17",
-      "summary": "The default RX queues contain 512 descriptors per port. The shared software free queue is sized at twice their combined capacity, requiring 4 MiB of page fragments even on Gemini systems with only 32 or 64 MiB of RAM. Choose smaller default RX queues on memory-constrained systems. Use 256 descriptors per port and a 2 MiB free queue with at most 64 MiB of RAM, and 128 descriptors per port with a 1…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 drivers/net/ethernet/cortina/gemini.c 中新增 gmac_pick_rxq_order()，依据 totalram_pages() 调整 RX 队列：不超过 32 MiB 内存时使用每端口 128 个描述符和 1 MiB 共享 free queue，不超过 64 MiB 时使用 256 个描述符和 2 MiB free queue，更大内存沿用原默认值。保持描述符与 free queue 的容量关系，减少低内存 Gemini 系统原本的 4 MiB 页碎片占用，并保留 ethtool 覆盖能力。",
+      "tags": [
+        "驱动",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15137035,
@@ -2719,13 +2728,14 @@
       "state": "new",
       "submitter": "Linus Walleij",
       "date": "2026-12-30T23:26:16",
-      "summary": "A NAPI poll can retain a partially assembled frame across invocations. The stop path clears port->rx_skb without freeing the skb retained in napi->skb. If the interface is reopened, napi_get_frags() returns that stale skb. The next frame overwrites its fragment array from index zero while len and data_len still include the partial frame. This can lose page references belonging to the old fragments…",
+      "summary": "drivers/net/ethernet/cortina/gemini.c 的 gmac_stop() 在 napi_disable() 后检查 port->rx_skb，调用 napi_free_frags() 释放残留分片帧，并递增 port->stats.rx_dropped；计数通过 u64_stats_update_begin_irqsave/end_irqrestore 保护。原逻辑仅清空 rx_skb，接口重开后会复用陈旧 skb，造成分页引用丢失及分片、GRO 记账不一致。",
       "tags": [
+        "驱动",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15137034,
@@ -3010,7 +3020,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Minjun Choi",
       "date": "2026-12-30T22:50:00",
       "summary": "An unprivileged user can raise needed_headroom of a network device to about 64 KiB in a user and network namespace: - VLAN, macsec and batman-adv devices add their own header to the needed_headroom of the device below. - A bridge takes the largest needed_headroom of its ports for itself, and passes it to netdev_set_rx_headroom() for all ports. - veth copies this value to needed_headroom of the pee…",
@@ -3086,15 +3096,15 @@
       "state": "new",
       "submitter": "Juan Agustin Niccolini",
       "date": "2026-12-30T22:40:38",
-      "summary": "l2tp_xmit_core() sends through ip_queue_xmit() or inet6_csk_xmit(), which check the tunnel socket's cached route with __sk_dst_check(). That helper relies on the socket lock: if the route is stale, it clears sk_dst_cache with a plain store and releases the route it read. L2TP holds only sk_lock.slock, while on a UDP tunnel socket udp_sendmsg() and udpv6_sendmsg() check and replace the cached route…",
+      "summary": "L2TP新增l2tp_xmit_ipv4()/l2tp_xmit_ipv6()发送路径：用sk_dst_check()检查隧道socket的sk_dst_cache，以xchg()原子移除失效路由，重新查找并通过dst_clone()、sk_dst_set()更新缓存，再用skb_dst_set()为sk_buff持有路由，避免与UDP发送并发时重复释放dst导致UAF及dst_input访问已释放路由。",
       "tags": [
         "TCP/IP",
-        "Socket",
-        "路由"
+        "路由",
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15136969,
@@ -3204,15 +3214,15 @@
       "state": "new",
       "submitter": "Nicholas Dudar",
       "date": "2026-12-30T21:34:16",
-      "summary": "bpf_cgroup_read_xattr() writes the value of the xattr to its dynptr through a pointer from __bpf_dynptr_data_rw(). The kfunc is registered for all program types, so a tc program can pass it the dynptr of an skb. If that call is the only packet write of the program, the verifier adds no bpf_unclone_prologue() and the value lands in the data that all the clones of the skb share. Treat it like the cr…",
+      "summary": "在 kernel/bpf/verifier.c 的 dynptr_data_rw_kfuncs 集合中加入 bpf_cgroup_read_xattr，使验证器把它识别为可写 skb dynptr 的 kfunc，并在调用前生成 bpf_unclone_prologue()，先解除 sk_buff 克隆共享。此前 tc 程序仅以该调用写包时，xattr 会写入所有克隆共享的数据，packet socket 误读到 xattr；QEMU 实测修复后读到实际发送字节，修复克隆数据污染并保证包内容正确性。",
       "tags": [
         "eBPF",
-        "Socket",
-        "包处理"
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15136891,
@@ -3573,14 +3583,15 @@
       "state": "new",
       "submitter": "Tariq Toukan",
       "date": "2026-12-30T19:02:46",
-      "summary": "The driver tracks the TIS state of a kTLS TX connection in software, assuming that each skb it handles is sent and that its WQEs execute. This does not hold when the skb is dropped after it was handled, when an SQ error flushes its WQEs, or when the SQ is closed with them pending. The next skb is then not resynced, and is encrypted with a stale record state, or with the previous user's DEK if the…",
+      "summary": "mlx5e 在 mlx5e_ktls_offload_context_tx 中新增 MLX5E_KTLS_TX_RESYNC 标志，并在 skb 被丢弃、错误 CQE 或待处理 WQE 的 SQ 销毁时经 mlx5e_ktls_tx_handle_lost() 标记 TIS 状态失步；后续 skb 将完整重发静态参数并重置记录状态，避免沿用陈旧序号或前一用户 DEK 导致解密失败。ConnectX-7 模拟 SEND DMA 映射失败时，失败连接由 1011/1043 降为 0。",
       "tags": [
         "驱动",
-        "包处理"
+        "TCP/IP",
+        "Socket"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15136576,
@@ -3741,11 +3752,14 @@
       "state": "new",
       "submitter": "Christopher Griffin",
       "date": "2026-12-30T18:37:50",
-      "summary": "From: Christopher Griffin <christophergriffin05@gmail.com> A filter table starts with a bitmap of the endpoints that support filtering, followed by one slot for each bit set in it, in the order of the endpoint IDs. ipa_filter_reset_table() passes the endpoint ID to ipa_table_reset_add() where the index of the slot is needed. The two differ unless the filtering endpoints are numbered from 0 without…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "drivers/net/ipa/ipa_table.c 的 ipa_filter_reset_table() 原将过滤端点 ID 直接作为表槽索引传给 ipa_table_reset_add()；现新增 slot 计数器，遍历 ipa->filtered 位图时按置位端点递增并使用实际槽号。端点编号有空洞时会发生越界写入；IPA v5.0/v5.5 中端点 15 可覆盖下一表的端点位图或散列 IPv4 路由表首项，修复 modem 崩溃后的规则重置，避免内存及路由表损坏。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15136487,
@@ -3759,7 +3773,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Minjun Choi",
       "date": "2026-12-30T18:36:50",
       "summary": "xsk_skb_metadata() stores the kernel address of the completion timestamp field in skb_shinfo(skb)->xsk_meta, which is in a union with hwtstamps. That is fine while the skb belongs to the sender. But a packet sent over a virtual device such as veth is received with the same shared info, and clones for packet sockets share it as well. A socket with SOF_TIMESTAMPING_RAW_HARDWARE then gets the address…",
@@ -3909,14 +3923,15 @@
       "state": "new",
       "submitter": "Abdul Wasey",
       "date": "2026-12-30T17:27:51",
-      "summary": "When a peer restarts an association whose socket has been closed, sctp_sf_do_dupcook_a() starts the shutdown again, so that the association doesn't go back to ESTABLISHED with nobody to use it. But this is only done in SHUTDOWN-PENDING and SHUTDOWN-SENT states. In SHUTDOWN-RECEIVED state, e.g. if the peer's SHUTDOWN came while some data was still not acknowledged, the association is moved to ESTAB…",
+      "summary": "在 net/sctp/sm_statefuns.c 的 sctp_sf_do_dupcook_a() 中，将关联重启后的关闭处理扩展到 SHUTDOWN_RECEIVED：TCP 风格套接字额外检查 sk_shutdown 的 SEND_SHUTDOWN 位，满足条件时调用 sctp_sf_do_9_2_start_shutdown() 并随 COOKIE_ACK 发起关闭，避免已关闭套接字重新进入 ESTABLISHED 后被错误状态释放，修正关联状态机和资源生命周期。",
       "tags": [
         "TCP/IP",
-        "Socket"
+        "Socket",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15136290,

@@ -1,11 +1,11 @@
 {
   "date": "2026-12-29",
-  "fetchedAt": "2027-01-01T09:11:49+0800",
+  "fetchedAt": "2027-01-01T20:10:30+0800",
   "totals": {
-    "inReview": 118,
+    "inReview": 119,
     "merged": 82,
     "rfc": 5,
-    "aiSummaries": 173,
+    "aiSummaries": 174,
     "excerpts": 27
   },
   "inReview": [
@@ -1325,11 +1325,14 @@
       "state": "new",
       "submitter": "Xiaozhong Zhou",
       "date": "2026-12-29T07:17:13",
-      "summary": "This reverts commit 2e229771543b2b20e1fe29da00df80c917469449. That commit enabled interrupt handling on MTK_GPHY_ID_AN7581 assuming internal switch PHY interrupts behave like MT7988. Unlike AN7581, sibling PHYs EN7528 and AN7583 in mtk-ge-soc.c remain on polling. Discovered in real use on a Nokia XG-040G-MD (Airoha AN7581) running an OpenWrt-based Linux 7.4 kernel (with unmodified mtk-ge-soc.c and…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 drivers/net/phy/mediatek/mtk-ge-soc.c 的 mtk_socphy_driver 中移除 AN7581 PHY 对 genphy_no_config_intr 与 genphy_handle_interrupt_no_ack 的赋值，恢复由 an7581_phy_probe 使用的轮询式链路检测，与 EN7528/AN7583 保持一致。实测中断模式下 GICv3 INTID 63 不递增，链路变更后 carrier 状态异常并产生 100% 丢包；回退可避免失效中断路径。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15132205,
@@ -1609,7 +1612,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Yang Wang",
       "date": "2026-12-29T02:40:30",
       "summary": "针对 drivers/net/ethernet/via/via-rhine.c 的 rhine_start_tx() 与 rhine_tx()，将停止 TX 队列后的 smp_rmb() 替换为 smp_mb__after_atomic()，并以 netdev_txq_completed_mb() 替代 smp_wmb() 和 netdev_completed_queue()，在启用 BQL 时复用完成计数屏障，关闭时也提供完整内存屏障。该改动修正 dirty_tx 与 __QUEUE_STATE_DRV_XOFF 间的 store-buffering 竞态，避免发送队列无故停住、只能等待 dev_watchdog 重置芯片，提升弱内存序架构上的 TX 正确性与可靠性。",
@@ -2103,7 +2106,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Minjun Choi",
       "date": "2026-12-29T01:51:31",
       "summary": "在 l2tp_recv_common() 将 skb 放入 session->reorder_q 前调用 skb_dst_drop() 清除外层路由指针，并把 skb->dev 改为 tunnel->l2tp_net->loopback_dev，避免乱序等待期间路由或设备释放后仍被 skb_dst_force()、socket filter 或 dev_forward_skb() 访问；回环设备仍保留正确 netns，修复 KASAN 报告的 4 字节写 UAF。",
@@ -2438,7 +2441,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Valentin D'Emmanuele",
       "date": "2026-12-28T22:41:07",
       "summary": "在 test_xdp_veth.c 的 test_xdp_veth_redirect 用例中新增 connect_tcp()，跨源、目的网络命名空间启动 AF_INET/SOCK_STREAM 服务端与客户端，验证流量经 veth 的 XDP_PASS、XDP_TX、XDP_PASS 重定向路径后仍可完成 TCP 建连。测试不再仅依赖 ping，从而覆盖 TCP 校验和卸载；正文指出原生模式下缺少 veth 修复时 TCP 无法连接。",
@@ -2463,7 +2466,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Valentin D'Emmanuele",
       "date": "2026-12-28T22:41:06",
       "summary": "drivers/net/veth.c 在 veth_xdp_set() 挂载 XDP 程序时，通过 veth_fix_features() 清除对端的 NETIF_F_HW_CSUM、NETIF_F_SCTP_CRC 和软件 GSO 能力，避免 XDP_TX/REDIRECT 因 xdp_frame 缺少校验和状态而丢包，并防止 XDP_PASS 剥离外层头后接受错误的内层校验和。改包程序须像真实 NIC 一样更新校验和；TCP 的 XDP_PASS 在 KVM 中 sendfile() 约慢 40%。",
@@ -2488,7 +2491,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Valentin D'Emmanuele",
       "date": "2026-12-28T22:41:05",
       "summary": "Since commit d7db7775ea2e (\"net: veth: do not manipulate GRO when using XDP\"), the program only turns off the sender's segmentation offload. Use ethtool for that, and turn GRO on where the scripts need it. With the program, the next patch would let GRO merge the tunnel packets of udpgro_fwd.sh, as with tx-checksumming off. udpgro_frglist.sh would receive nothing: its tc program needs checksum-neut…",
@@ -2512,7 +2515,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Valentin D'Emmanuele",
       "date": "2026-12-28T22:41:04",
       "summary": "drivers/net/veth.c 的 veth_xdp_rcv_skb() 在 XDP 改变报文头长度后调用 __skb_reset_checksum_unnecessary(skb)，清除 sk_buff 上由 GRO 或 NIC 设置的 CHECKSUM_UNNECESSARY 标记，避免移除外层头后协议栈误信并接受错误的内层校验和。该处理与 bpf_skb_adjust_room() 一致；同长度头替换及 generic XDP 等路径仍未覆盖。",
@@ -2849,6 +2852,29 @@
       "summarySource": "ai"
     },
     {
+      "id": 15130771,
+      "title": "[6.12.y] inet: frags: prevent acceptance of partially authenticated reassembly",
+      "url": "https://lore.kernel.org/r/nh-3778980e-62d7-4314-a63d-0b428c3f234c@google.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/nh-3778980e-62d7-4314-a63d-0b428c3f234c@google.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/nh-3778980e-62d7-4314-a63d-0b428c3f234c@google.com/mbox/",
+      "hash": "d0dde1395d3cbcdaa583db9868c6e1bfde06eed2",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Jiawen Liu",
+      "date": "2026-12-28T17:00:41",
+      "summary": "From: Jérémy Jean <Jeremy.Jean@oss.cyber.gouv.fr> [ Upstream commit 6fb4e32f2ce3234ae0c416872e911706a3484430 ] A reassembled skb retains the secpath from its first fragment, which makes it possible for the final policy check to accept bytes that were not covered by the transform recorded on the skb. This can affect IPsec tunnel traffic, including AH and ESP, and allow a packet to be accepted even…",
+      "tags": [
+        "包处理"
+      ],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15130744,
       "title": "[net] ip6_tunnel: validate inner protocol before copying DSCP",
       "url": "https://lore.kernel.org/r/tencent_EDDB8B52D7789EE4DFC50F8F36CCEDBF6107@qq.com",
@@ -2860,7 +2886,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Haoxiang Lin",
       "date": "2026-12-28T16:37:37",
       "summary": "ip6_tnl_rcv() 的 DSCP 继承路径在 ip4ip6_dscp_ecn_decapsulate() 与 ip6ip6_dscp_ecn_decapsulate() 中，改为先用 skb_protocol(skb, true) 确认内层协议分别为 ETH_P_IP、ETH_P_IPV6，再调用 ipv4_change_dsfield() 或 ipv6_copy_dscp()。这样非 IP 内层协议不会访问不存在的 IP 头，修复隧道解封装时可能越界读取及 DSCP/ECN 错误复制风险。",

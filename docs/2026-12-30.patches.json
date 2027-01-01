@@ -1,12 +1,12 @@
 {
   "date": "2026-12-30",
-  "fetchedAt": "2027-01-01T09:11:49+0800",
+  "fetchedAt": "2027-01-01T20:10:30+0800",
   "totals": {
     "inReview": 176,
     "merged": 56,
     "rfc": 2,
-    "aiSummaries": 191,
-    "excerpts": 41
+    "aiSummaries": 194,
+    "excerpts": 38
   },
   "inReview": [
     {
@@ -696,7 +696,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "James Sawyer",
       "date": "2026-12-30T15:01:39",
       "summary": "在 net/sched/cls_flow.c 的 flow_get_vlan_tag() 中以 tcf_vlan_get_tag() 替换 vlan_get_tag()，使分类器既能识别硬件加速 VLAN 标签，也在软件解析时校验协议头与长度。修复 veth 上 VLAN ID 100 被误分为 VLAN 0，以及 syzbot 报告的 __vlan_get_tag KMSAN 未初始化值和越界读取风险。",
@@ -720,7 +720,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "James Sawyer",
       "date": "2026-12-30T15:01:38",
       "summary": "新增 include/net/pkt_cls.h 中的 tcf_vlan_get_tag()，优先读取 skb 硬件加速标签；否则要求 skb->protocol 为 802.1Q，并通过 skb_header_pointer() 在 MAC 偏移处检查长度后解析 vlan_ethhdr。em_meta 改用该函数，避免入向或无以太网头设备把网络头地址字节误作 VLAN，以及短帧越界读取；veth、tun 测试中未标记及短于 18 字节的帧不再匹配，真实标签仍可匹配。",
@@ -1277,15 +1277,15 @@
       "state": "new",
       "submitter": "Danish Khateeb",
       "date": "2026-12-30T13:19:54",
-      "summary": "UDP GSO packets sent through a tunnel such as VXLAN can arrive with a wrong checksum and get dropped. The reporter sees this with QUIC from a VM on a host with an ixgbe NIC. The tunnel code and the drivers expect the checksum of a GSO_PARTIAL skb to cover the whole skb, like for TCP. Since the commits below it only covers one segment. Intel NICs and fbnic then send a wrong inner checksum. For NICs…",
+      "summary": "修正 UDP GSO_PARTIAL skb 经 VXLAN 等隧道传输时的校验和：隧道代码改用 skb->len 计算覆盖整个 skb，而非按单段 uh->len 处理，避免 ixgbe/fbnic 发送错误内层或外层校验和；其他 UDP GSO 仍保留完整长度语义。mpnic_tx_lso() 同样以 skb->len 推导 payload_len 并更新 udphdr->check。补丁正文未提供 benchmark 数值。",
       "tags": [
         "TCP/IP",
         "驱动",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15136009,
@@ -2383,14 +2383,15 @@
       "state": "new",
       "submitter": "Bin Luo",
       "date": "2026-12-30T04:39:21",
-      "summary": "ovpn replaces sk->sk_prot on attached TCP sockets and unconditionally restores the saved sk_prot on detach, which is incompatible with TCP ULPs such as kTLS or espintcp that also install their own sk_prot and cleanup callbacks. Currently ovpn_socket_new() and ovpn_tcp_socket_attach() only check sk->sk_user_data, which ULPs leave NULL, allowing a socket with a pre-existing ULP (such as kTLS or espi…",
+      "summary": "drivers/net/ovpn/socket.c 在 ovpn_socket_new() 中于 lock_sock() 保护下通过 sk_is_tcp()/sk_is_udp() 校验协议，并拒绝已有 TCP ULP 的套接字；ovpn_tcp_socket_attach()/detach() 设置和清除 tcp_sk(sk)->no_ulp，使 __tcp_set_ulp() 在调用 ulp_ops->init() 前以 -EBUSY 拒绝安装 kTLS、espintcp 等 ULP。该机制避免 ovpn 与 ULP 相互覆盖 sk_prot、清理回调失效造成 TLS 上下文泄漏，以及 tls_prots 全局表暴露悬空回调，保障套接字生命周期和模块卸载安全。",
       "tags": [
         "TCP/IP",
-        "Socket"
+        "Socket",
+        "驱动"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15134913,
@@ -2891,14 +2892,15 @@
       "state": "new",
       "submitter": "Myeonghun Pak",
       "date": "2026-12-29T22:27:31",
-      "summary": "rt_fibinfo_free() and rt_fibinfo_free_cpus() release the routes cached in nhc_rth_input, nhc_pcpu_rth_output and fnhe_rth_input/output with dst_release_immediate(), which frees the rtable synchronously when the fib_info held its last reference. However, these routes are not private to the fib_info: sockets also cache them in sk->sk_rx_dst and sk->sk_dst_cache, where lockless readers such as tcp_v4…",
+      "summary": "net/ipv4/fib_semantics.c 的 rt_fibinfo_free() 与 rt_fibinfo_free_cpus() 将 nhc_rth_input、nhc_pcpu_rth_output 及 fnhe_rth_input/output 中 rtable 的释放由 dst_release_immediate() 改为 dst_release()，在 dst_dev_put() 后引入 RCU 宽限期。socket 的 sk_rx_dst/sk_dst_cache 可能仍缓存路由，tcp_v4_early_demux() 等无锁读取者可与 fib_info 释放并发；延迟回收可避免路由被提前释放导致 use-after-free。",
       "tags": [
         "TCP/IP",
-        "路由"
+        "路由",
+        "Socket"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15134650,

@@ -1271,5 +1271,247 @@
     "r": "high",
     "m": 2,
     "d": "2027-01-01"
+  },
+  "15137971": {
+    "s": "该改动不属于网络子系统。fprobe 的 filter_match_callback() 在调用 __module_text_address() 遍历模块 latch tree 并通过 try_module_get() 获取模块引用期间，改用 guard(rcu)() 持有 RCU 读侧保护，避免模块树遍历及模块指针生命周期引发的竞态，提升内核追踪相关代码的正确性。",
+    "t": [],
+    "r": "low",
+    "m": 2,
+    "d": "2027-01-01"
+  },
+  "15137941": {
+    "s": "hclge_ptp_gettimex() 在读取 HCLGE_PTP_CUR_TIME_NSEC_REG 前后新增 ptp_read_system_prets(sts) 和 ptp_read_system_postts(sts)，为 PTP_SYS_OFFSET_EXTENDED 提供有效系统时间戳，并兼容 sts 为 NULL。修复未初始化栈内存被复制到用户空间及无有效时间戳时返回 -EINVAL 的问题；改动仅经过编译测试。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2027-01-01"
+  },
+  "15137633": {
+    "s": "drivers/net/ethernet/freescale/fec_main.c 的 fec_enet_bpf() 原先在替换 XDP 程序后无条件调用 fec_restart()，接口处于 down 状态时也会访问已关闭时钟的寄存器，触发 fec_ptp_read、timecounter_read 崩溃。现在无论接口状态如何均更新 BPF 程序，但仅在 is_run 为真时重启 MAC、启用 NAPI 并启动发送队列。补丁正文未给出 benchmark 数值；在 i.MX93-11x11-EVK 上验证崩溃不再复现。",
+    "t": [
+      "XDP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-01"
+  },
+  "15137551": {
+    "s": "在 net/tipc/bearer.c 的 tipc_l2_rcv_msg() 中，进入 tipc_rcv() 前对 sk_buff 新增 skb_orphan()，切断报文与发送 socket 的记账关联。经 veth/tap 到达的分片在重组时 truesize 会变化；若仅孤儿化首片，其余分片仍引用已关闭并释放的 socket，读取时 sock_wfree() 写入释放对象，触发 KASAN slab-use-after-free。孤儿化整条报文可修正分片记账并避免释放后访问。",
+    "t": [
+      "Socket",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-01"
+  },
+  "15137432": {
+    "s": "ixgbe 的 upper_walk_data 以 struct net_device *target 取代 ifindex，handle_redirect_action() 将重定向目标设备传入查询，并在 VF 与 macvlan 路径中改为比较 net_device 指针而非编号，避免跨网络命名空间中 ifindex 重复而误选无关 VF 的硬件队列；同时避免 VF 未绑定驱动时解引用空 driver-data 指针，提升重定向正确性与健壮性。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-01"
+  },
+  "15137223": {
+    "s": "net/phonet/pep.c 的 pipe_do_rcv() 不再对处于 TCP_CLOSE_WAIT 的 struct sock 触发 BUG_ON，而是检查排队的 sk_buff：递增 sk_drops 计数、释放 skb 并返回 NET_RX_DROP，避免 PEP 断连后 backlog 中迟到的 PNS_PIPE_DATA 帧在 release_sock() 排空时导致内核崩溃。QEMU 测试中基线触发 net/phonet/pep.c:342 的 kernel BUG，修复后同一场景可完成并丢弃迟到帧。",
+    "t": [
+      "Socket",
+      "包处理",
+      "TCP/IP"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-01"
+  },
+  "15137063": {
+    "s": "在 drivers/net/phy/realtek/realtek_main.c 中新增 rtl8211b_config_aneg()，并将其绑定到 0x001cc912 的 RTL8211B PHY；当启用自动协商且通告 1000baseT-Full 时，通过 phy_modify_changed() 设置 MII_CTRL1000 的 ADVERTISE_1000HALF 位，再调用 genphy_restart_aneg() 重启协商，以避免链路虽协商为 1000/Full 却收不到数据及 alignment error。测试显示 MII_CTRL1000 从 0x0200 恢复为 0x0300，可接收 18096 个包且无 alignment error；仅在 RTL8168b/8111b 上验证，其他 MAC 未测试。",
+    "t": [
+      "驱动",
+      "TCP/IP",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-01"
+  },
+  "15137036": {
+    "s": "在 drivers/net/ethernet/cortina/gemini.c 中新增 gmac_pick_rxq_order()，依据 totalram_pages() 调整 RX 队列：不超过 32 MiB 内存时使用每端口 128 个描述符和 1 MiB 共享 free queue，不超过 64 MiB 时使用 256 个描述符和 2 MiB free queue，更大内存沿用原默认值。保持描述符与 free queue 的容量关系，减少低内存 Gemini 系统原本的 4 MiB 页碎片占用，并保留 ethtool 覆盖能力。",
+    "t": [
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-01"
+  },
+  "15137035": {
+    "s": "drivers/net/ethernet/cortina/gemini.c 的 gmac_stop() 在 napi_disable() 后检查 port->rx_skb，调用 napi_free_frags() 释放残留分片帧，并递增 port->stats.rx_dropped；计数通过 u64_stats_update_begin_irqsave/end_irqrestore 保护。原逻辑仅清空 rx_skb，接口重开后会复用陈旧 skb，造成分页引用丢失及分片、GRO 记账不一致。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-01"
+  },
+  "15137000": {
+    "s": "L2TP新增l2tp_xmit_ipv4()/l2tp_xmit_ipv6()发送路径：用sk_dst_check()检查隧道socket的sk_dst_cache，以xchg()原子移除失效路由，重新查找并通过dst_clone()、sk_dst_set()更新缓存，再用skb_dst_set()为sk_buff持有路由，避免与UDP发送并发时重复释放dst导致UAF及dst_input访问已释放路由。",
+    "t": [
+      "TCP/IP",
+      "路由",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-01"
+  },
+  "15136892": {
+    "s": "在 kernel/bpf/verifier.c 的 dynptr_data_rw_kfuncs 集合中加入 bpf_cgroup_read_xattr，使验证器把它识别为可写 skb dynptr 的 kfunc，并在调用前生成 bpf_unclone_prologue()，先解除 sk_buff 克隆共享。此前 tc 程序仅以该调用写包时，xattr 会写入所有克隆共享的数据，packet socket 误读到 xattr；QEMU 实测修复后读到实际发送字节，修复克隆数据污染并保证包内容正确性。",
+    "t": [
+      "eBPF",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-01"
+  },
+  "15136577": {
+    "s": "mlx5e 在 mlx5e_ktls_offload_context_tx 中新增 MLX5E_KTLS_TX_RESYNC 标志，并在 skb 被丢弃、错误 CQE 或待处理 WQE 的 SQ 销毁时经 mlx5e_ktls_tx_handle_lost() 标记 TIS 状态失步；后续 skb 将完整重发静态参数并重置记录状态，避免沿用陈旧序号或前一用户 DEK 导致解密失败。ConnectX-7 模拟 SEND DMA 映射失败时，失败连接由 1011/1043 降为 0。",
+    "t": [
+      "驱动",
+      "TCP/IP",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2027-01-01"
+  },
+  "15136490": {
+    "s": "drivers/net/ipa/ipa_table.c 的 ipa_filter_reset_table() 原将过滤端点 ID 直接作为表槽索引传给 ipa_table_reset_add()；现新增 slot 计数器，遍历 ipa->filtered 位图时按置位端点递增并使用实际槽号。端点编号有空洞时会发生越界写入；IPA v5.0/v5.5 中端点 15 可覆盖下一表的端点位图或散列 IPv4 路由表首项，修复 modem 崩溃后的规则重置，避免内存及路由表损坏。",
+    "t": [
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-01"
+  },
+  "15136393": {
+    "s": "在 net/sctp/sm_statefuns.c 的 sctp_sf_do_dupcook_a() 中，将关联重启后的关闭处理扩展到 SHUTDOWN_RECEIVED：TCP 风格套接字额外检查 sk_shutdown 的 SEND_SHUTDOWN 位，满足条件时调用 sctp_sf_do_9_2_start_shutdown() 并随 COOKIE_ACK 发起关闭，避免已关闭套接字重新进入 ESTABLISHED 后被错误状态释放，修正关联状态机和资源生命周期。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-01"
+  },
+  "15136010": {
+    "s": "修正 UDP GSO_PARTIAL skb 经 VXLAN 等隧道传输时的校验和：隧道代码改用 skb->len 计算覆盖整个 skb，而非按单段 uh->len 处理，避免 ixgbe/fbnic 发送错误内层或外层校验和；其他 UDP GSO 仍保留完整长度语义。mpnic_tx_lso() 同样以 skb->len 推导 payload_len 并更新 udphdr->check。补丁正文未提供 benchmark 数值。",
+    "t": [
+      "TCP/IP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2027-01-01"
+  },
+  "15134914": {
+    "s": "drivers/net/ovpn/socket.c 在 ovpn_socket_new() 中于 lock_sock() 保护下通过 sk_is_tcp()/sk_is_udp() 校验协议，并拒绝已有 TCP ULP 的套接字；ovpn_tcp_socket_attach()/detach() 设置和清除 tcp_sk(sk)->no_ulp，使 __tcp_set_ulp() 在调用 ulp_ops->init() 前以 -EBUSY 拒绝安装 kTLS、espintcp 等 ULP。该机制避免 ovpn 与 ULP 相互覆盖 sk_prot、清理回调失效造成 TLS 上下文泄漏，以及 tls_prots 全局表暴露悬空回调，保障套接字生命周期和模块卸载安全。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2027-01-01"
+  },
+  "15134651": {
+    "s": "net/ipv4/fib_semantics.c 的 rt_fibinfo_free() 与 rt_fibinfo_free_cpus() 将 nhc_rth_input、nhc_pcpu_rth_output 及 fnhe_rth_input/output 中 rtable 的释放由 dst_release_immediate() 改为 dst_release()，在 dst_dev_put() 后引入 RCU 宽限期。socket 的 sk_rx_dst/sk_dst_cache 可能仍缓存路由，tcp_v4_early_demux() 等无锁读取者可与 fib_info 释放并发；延迟回收可避免路由被提前释放导致 use-after-free。",
+    "t": [
+      "TCP/IP",
+      "路由",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-01"
+  },
+  "15132206": {
+    "s": "在 drivers/net/phy/mediatek/mtk-ge-soc.c 的 mtk_socphy_driver 中移除 AN7581 PHY 对 genphy_no_config_intr 与 genphy_handle_interrupt_no_ack 的赋值，恢复由 an7581_phy_probe 使用的轮询式链路检测，与 EN7528/AN7583 保持一致。实测中断模式下 GICv3 INTID 63 不递增，链路变更后 carrier 状态异常并产生 100% 丢包；回退可避免失效中断路径。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-01"
+  },
+  "15130359": {
+    "s": "inet_gso_segment()与ipv6_gso_segment()处理SKB_GSO_FRAGLIST时，将首个IPv4分段的TTL、TOS、frag_off及IPv6分段的hop limit、traffic class、flow label复制到其余分段，修正转发仅递减首段网络头造成的TTL及DSCP/CE标记不一致。IPQ8074路由器测试中，4000个UDP报文每次有37～78个保留发送端TTL，修复后IPv4/IPv6各3轮均未再出现。",
+    "t": [
+      "TCP/IP",
+      "包处理",
+      "路由"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-01"
+  },
+  "15130174": {
+    "s": "net/openvswitch/actions.c 将 ovs_fragment() 保存输出端口、路由目的端、L2 头及 skb 回调的每 CPU 状态迁入新增的 ovs_frag_data 栈对象，并通过 frag_dst 与各分片关联，消除嵌套分片覆盖导致的 dst_entry 释放后访问及错端口发送。x86-64 栈帧增加 88 字节；QEMU 测试中 KASAN 不再告警，分片均从正确端口发出，大包 IPv4/IPv6 ping 正常，未给出吞吐或时延数值。",
+    "t": [
+      "包处理",
+      "路由",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-01"
+  },
+  "15139008": {
+    "s": "Open vSwitch 的 datapath->user_features 存在未持有 ovs_mutex 的并发读取；output_userspace()、ovs_dp_process_packet() 等包处理路径改用 READ_ONCE()，持锁访问仍保留普通读取。datapath.h 补充字段锁规则，并说明 recirc 共享位跟踪 datapath 对全局 tc skb extension key 的引用，避免并发可见性误判并维持正确的用户空间分发行为。正文未提供测试数据或 benchmark。",
+    "t": [
+      "包处理",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-01"
+  },
+  "15138954": {
+    "s": "inet_csk_complete_hashdance() 在 own_req 分支入口对 child（struct sock）新增 sock_hold()，为后续 inet_csk_reqsk_queue_add() 或 inet_reqsk_clone() 失败时触发的 inet_child_forget()/inet_csk_destroy_sock() 保留引用，避免 child_put 再次 sock_put() 导致重复释放。该改动修复 SO_REUSEPORT 迁移失败路径的 use-after-free 和引用计数下溢；KASAN 报告曾定位到 _raw_spin_unlock 的 slab-use-after-free。",
+    "t": [
+      "TCP/IP",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-01"
+  },
+  "15138862": {
+    "s": "在 bpf_verifier.h 的 bpf_func_state 中新增 from_async_callback 标志，并由 verifier.c 的 in_async_callback() 供 check_unwound_value() 判断，使 call_func_on_its_own() 独立验证静态子程序时保留异步回调上下文；该标志还参与 join key，避免合并不同调用语义。这样 cgroup_skb/egress 的 bpf_timer 回调调用 bpf_throw() 时可正确验证抛出值及其范围。测试中深层递归由验证221195条指令后失败改善为382条指令内通过。",
+    "t": [
+      "eBPF",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-01"
   }
 }
