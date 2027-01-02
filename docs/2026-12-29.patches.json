@@ -1,12 +1,12 @@
 {
   "date": "2026-12-29",
-  "fetchedAt": "2027-01-02T10:25:14+0800",
+  "fetchedAt": "2027-01-02T19:05:15+0800",
   "totals": {
-    "inReview": 119,
+    "inReview": 120,
     "merged": 82,
     "rfc": 5,
-    "aiSummaries": 175,
-    "excerpts": 26
+    "aiSummaries": 178,
+    "excerpts": 24
   },
   "inReview": [
     {
@@ -1433,6 +1433,31 @@
       ],
       "relevance": "high",
       "readingTime": 3,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15132080,
+      "title": "[v4] rxrpc: Fix lost wakeups when recvmsg() contends on call->user_mutex",
+      "url": "https://lore.kernel.org/r/20261229044410.377-1-cod2643377464@163.com",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229044410.377-1-cod2643377464@163.com/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261229044410.377-1-cod2643377464@163.com/mbox/",
+      "hash": "2ba6ef82d148ae4c0e4a49f64049e1adc49842d6",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Yi Lu",
+      "date": "2026-12-29T04:44:10",
+      "summary": "AF_RXRPC 的 rxrpc_recvmsg() 在将 call 从 rx->recvmsg_q 解绑后才竞争 call->user_mutex；信号中断、MSG_DONTWAIT 或 mutex_trylock() 冲突会走 error_requeue_call()，却缺少配套通知，使 rxrpc_poll()、其他 recvmsg() 及 EPOLLET/FASYNC 读取者可能在仍有数据时丢失唤醒。改动针对回队与唤醒同步并调整 rxrpc 跟踪事件；补丁正文未展示 rxrpc.c 完整差异。",
+      "tags": [
+        "Socket",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 4,
       "summarySource": "ai"
     },
     {
@@ -3013,11 +3038,14 @@
       "state": "accepted",
       "submitter": "Jingyi Li",
       "date": "2026-12-30T00:14:34",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "mv88e6xxx_mdios_unregister() 在 mdiobus_free() 前新增 list_del(&mdio_bus->list)，同步清除 chip->mdios 中的节点，避免释放后残留悬空条目。v6.18 的双 88E6190X 同一 DSA 树在解绑、重绑、再解绑时会遍历已释放内存；移除列表项可避免 NULL 指针解引用，提升多交换机驱动生命周期管理的正确性。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15134743,
@@ -3295,13 +3323,15 @@
       "state": "accepted",
       "submitter": "Ren Wei",
       "date": "2026-12-29T16:59:22",
-      "summary": "",
+      "summary": "net/ipv6/icmp.c 的 icmp6_send() 在查询首选源地址前，先向 flowi6 写入路由 mark、输出接口、ICMP 类型与代码、UID 及 multipath hash，使探测路由使用完整选择条件；icmpv6_rt_has_prefsrc() 还会拒绝来自不同 VRF master 设备的 prefsrc，回退到入站接口选源，修复 ICMPv6 错误报文误用源地址的问题，同时保持 socket 输出接口和 flowlabel 的原处理时序。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "路由",
+        "Socket"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15132527,
@@ -3760,7 +3790,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "丁泰棋",
+      "submitter": "Taiqi Ding",
       "date": "2026-12-27T09:35:50",
       "summary": "net/atm/resources.c 的 __alloc_atm_dev() 改为用 kstrdup(type, GFP_KERNEL) 复制设备类型名并处理分配失败；net/atm/atm_sysfs.c 的 atm_release() 及 atm_dev_register() 的 inuse/注册失败路径新增 kfree(dev->type)，使 dev->type 生命周期与 struct atm_dev 绑定。修复 usbatm_atm_init() 启动失败后 atm_dev_deregister() 仅释放注册引用、usbatm_usb_probe() 释放 instance 造成的 KASAN slab-use-after-free（ATM_GETTYPE ioctl 中 strlen 读取已释放缓冲区）。",
       "tags": [

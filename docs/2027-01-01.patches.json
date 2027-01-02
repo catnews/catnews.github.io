@@ -1,12 +1,12 @@
 {
   "date": "2027-01-01",
-  "fetchedAt": "2027-01-02T10:25:14+0800",
+  "fetchedAt": "2027-01-02T19:05:15+0800",
   "totals": {
-    "inReview": 127,
+    "inReview": 129,
     "merged": 41,
     "rfc": 2,
-    "aiSummaries": 94,
-    "excerpts": 74
+    "aiSummaries": 112,
+    "excerpts": 58
   },
   "inReview": [
     {
@@ -71,14 +71,15 @@
       "state": "new",
       "submitter": "Ömer Mete Kaya",
       "date": "2027-01-01T15:28:29",
-      "summary": "ixgbe_ipsec_vf_add_sa() builds an xfrm_state for the request of the VF but does not set xso.type. ixgbe_ipsec_add_sa() only accepts XFRM_DEV_OFFLOAD_CRYPTO, so every IXGBE_VF_IPSEC_ADD request fails with -EINVAL and IPsec offload does not work in VFs. Set the type. Tested in QEMU by calling the driver functions on memory instead of registers: adding an Rx SA for a VF returns -EINVAL without this p…",
+      "summary": "在 ixgbe_ipsec_vf_add_sa() 创建的 xfrm_state 中补设 xs->xso.type=XFRM_DEV_OFFLOAD_CRYPTO，使 VF 的 IPsec SA 能被 ixgbe_ipsec_add_sa() 按加密卸载类型接收。此前请求因类型缺失均返回 -EINVAL，导致 VF IPsec 卸载不可用。QEMU 内存调用测试显示，修正前添加 Rx SA 失败，修正后可成功添加并删除。",
       "tags": [
         "驱动",
-        "包处理"
+        "TCP/IP",
+        "虚拟化"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15139240,
@@ -120,14 +121,15 @@
       "state": "new",
       "submitter": "Ömer Mete Kaya",
       "date": "2027-01-01T15:06:29",
-      "summary": "A tx ring resize or an AF_XDP bind frees and reallocates the vring. sq->reset only keeps virtnet_poll_cleantx() away from it, so virtnet_xdp_xmit() and the XDP_TX kick in virtnet_poll() can still use the old vring. Check sq->reset in both places. Dedicated XDP queues do not take the tx lock, so also wait for a grace period before resetting one of them. Found by Sashiko. Reproduced in QEMU by runni…",
+      "summary": "drivers/net/virtio_net.c 在 send_queue.reset 周围增加 acquire/release 配对的并发状态检查：virtnet_xdp_xmit() 与 virtnet_poll() 的 XDP_TX kick 在队列重置期间跳过旧 vring，避免 tx ring resize 或 AF_XDP bind 后 vring 释放重分配导致 use-after-free；专用 XDP 队列重置前增加 grace period。还调整重置返回值为 0，使 virtnet_xdp_handler() 释放 frame，避免 AF_XDP 零拷贝队列每次 XDP_TX 泄漏页面。KASAN 复现的 resize 循环在修复后 250 次无报错，专用队列三次 120 秒运行各完成超过 370 次 resize，AF_XDP 零拷贝 XDP_TX 经历 12000 次 resize 无泄漏。",
       "tags": [
         "XDP",
-        "虚拟化"
+        "虚拟化",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15139202,
@@ -165,11 +167,14 @@
       "state": "rfc",
       "submitter": "Victor Irzak",
       "date": "2027-01-01T14:42:58",
-      "summary": "Move the link down, major configuration and link_config update that phylink_ethtool_ksettings_set() does when the interface changes into phylink_change_interface(), so that the next patch can use it. No functional change. This patch was prepared with the help of an AI coding assistant (Claude, Anthropic); the submitter reviewed and tested it. Signed-off-by: Victor Irzak <victor.irzak@zomp.com> ---",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 drivers/net/phy/phylink.c 新增 phylink_change_interface()，从 phylink_ethtool_ksettings_set() 抽出接口切换流程：持有 pl->state_mutex 时调用 phylink_link_down()，按 PHYLINK_DISABLE_STOPPED 状态执行 phylink_major_config()，再更新 pl->link_config.interface 和 advertising。改动不改变功能，旨在支持后续复用；正文未提供测试数据或性能数值。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15139197,
@@ -211,11 +216,15 @@
       "state": "new",
       "submitter": "Vineet Thakran",
       "date": "2027-01-01T14:29:12",
-      "summary": "nsim_init_netdevsim() creates the mock PHC for PF ports only, but VF ports use the same ethtool_ops. Querying the timestamping information of a VF netdev passes a NULL ns->phc to mock_phc_index(): KASAN: null-ptr-deref in range [0x00000000000000d0-0x00000000000000d7] pc : mock_phc_index+0x28/0x58 lr : nsim_get_ts_info+0x3c/0x98 Any user can trigger this once a VF netdev exists. Leave phc_index at…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "在 drivers/net/netdevsim/ethtool.c 的 nsim_get_ts_info() 中新增 ns->phc 非空判断，仅在存在 mock PHC 时调用 mock_phc_index() 并设置 info->phc_index；无 PHC 时保留 ethtool 核心初始化的 -1，避免 VF 共享 ethtool_ops 时向 mock_phc_index() 传入 NULL。该修复消除了 VF 查询时间戳信息触发的 KASAN 空指针解引用；验证中 VF 报告无 PHC、PF 报告 PHC 0，未运行 selftest。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15139187,
@@ -256,13 +265,14 @@
       "state": "new",
       "submitter": "Cong Nguyen",
       "date": "2027-01-01T14:18:26",
-      "summary": "nfc_llcp_send_snl_sdres() consumes the TLV list it is given: it copies each entry into the SNL PDU, unlinks it and frees it. The exception is the nfc_llcp_allocate_snl() failure path, which returns the error with the list untouched. Its only caller, nfc_llcp_recv_snl(), ignores the return value and passes an on-stack list, so every entry built while parsing the received SNL PDU is leaked, together…",
+      "summary": "在 nfc_llcp_send_snl_sdres() 的 nfc_llcp_allocate_snl() 失败分支新增 nfc_llcp_free_sdp_tlv_list(tlv_list)，释放未消费的 SDRES TLV 链表及 sdp->tlv 缓冲，避免 nfc_llcp_recv_snl() 使用栈上链表时产生内存泄漏；成功路径仍转移条目所有权，行为不变。",
       "tags": [
-        "包处理"
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15139173,
@@ -324,15 +334,15 @@
       "state": "new",
       "submitter": "Ömer Mete Kaya",
       "date": "2027-01-01T13:44:22",
-      "summary": "bpf_prog_run_generic_xdp() only calls skb_metadata_set() when the program leaves metadata behind. An skb that already carries metadata, for example from native XDP on the lower device, keeps the old meta_len on XDP_PASS even when this program moved xdp->data or dropped the metadata. skb->data_meta then covers unrelated headroom for tc programs and GRO. Set the length unconditionally. Found by Sash…",
+      "summary": "bpf_prog_run_generic_xdp()在XDP_PASS分支中改为无条件调用skb_metadata_set(skb, xdp->data - xdp->data_meta)，替换仅在metalen非零时设置的旧逻辑，防止generic XDP移动数据或清除元数据后，sk_buff沿用旧meta_len，令data_meta错误覆盖无关headroom并误导TC与GRO。QEMU/KASAN以veth、macvlan验证：native XDP添加200字节元数据，修复后TC所见data-data_meta由200变为0。",
       "tags": [
         "eBPF",
         "XDP",
         "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15139156,
@@ -676,6 +686,48 @@
       "summarySource": "excerpt"
     },
     {
+      "id": 15139056,
+      "title": "[iwl-net,2/2] igb: set the clock frequency again after a reset",
+      "url": "https://lore.kernel.org/r/20270101120406.77840-3-nick.hainke@posteo.de",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20270101120406.77840-3-nick.hainke@posteo.de/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20270101120406.77840-3-nick.hainke@posteo.de/mbox/",
+      "hash": "3094e0a3d3d29362bd022f98f69c446e9ad2f8d2",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Nick Hainke",
+      "date": "2027-01-01T12:04:47",
+      "summary": "A reset of the adapter clears the frequency adjustment of the clock, and igb_ptp_reset() does not write it again. The clock then runs at its nominal rate, while the PTP core still reports the adjustment it was given last. Remember the value of the last adjfine call and write it again in igb_ptp_reset(). The adjfine callbacks now store and write the value under tmreg_lock, which igb_ptp_reset() hol…",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
+      "id": 15139055,
+      "title": "[iwl-net,1/2] igb: keep the time of the i210 clock over a reset",
+      "url": "https://lore.kernel.org/r/20270101120406.77840-2-nick.hainke@posteo.de",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20270101120406.77840-2-nick.hainke@posteo.de/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20270101120406.77840-2-nick.hainke@posteo.de/mbox/",
+      "hash": "46c843d1e95644420cac124e2381a9cccc591537",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Nick Hainke",
+      "date": "2027-01-01T12:04:37",
+      "summary": "igb_ptp_reset() sets the clock of an i210 or i211 to the system time after every reset of the adapter, for example when the MTU or the ring sizes change, when the interface goes down, or after a Tx hang. A clock that ptp4l keeps on TAI is 37 s off afterwards. Read the clock before the hardware is reset and write back that time plus the time the reset took, as igc does. After a resume and after a P…",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
+    },
+    {
       "id": 15139054,
       "title": "[net] hinic: validate VF ID in PF mailbox handler",
       "url": "https://lore.kernel.org/r/179880426126.16.1568333446541540187@163.com",
@@ -690,11 +742,14 @@
       "state": "new",
       "submitter": "Shirong Zhao",
       "date": "2027-01-01T11:51:01",
-      "summary": "The PF mailbox handler derives vf_id from the mailbox source function index without checking it against the PF's VF range.  A malformed or spoofed source index can make the registered PF mailbox callback index vf_infos[] outside the allocated array.  Validate vf_id in recv_pf_from_vf_mbox_handler() and reject vf_id 0 in the VF register and unregister handlers. This issue was found by a static anal…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 HINIC PF 邮箱处理路径中，recv_pf_from_vf_mbox_handler() 由 src_func_idx 计算 vf_id 后新增 1～max_vf 范围校验，越界即返回 -EINVAL，避免回调以非法索引访问 vf_infos[]；VF 注册与注销处理同时拒绝 vf_id=0，修复畸形或伪造源索引导致的越界访问。改动仅完成 x86_64 allmodconfig 编译测试，未在物理 HINIC 硬件上运行验证。",
+      "tags": [
+        "驱动",
+        "虚拟化"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15139037,
@@ -905,13 +960,15 @@
       "state": "new",
       "submitter": "Qingfang Deng",
       "date": "2027-01-01T09:41:18",
-      "summary": "PPPoL2TP prepends a 4-byte PPP header and a 6-byte L2TPv2 header, or 10 bytes with sequencing. The UDP and IP headers are multiples of 4 bytes, so an aligned inner IP header leaves the outer IP header 2 bytes off a 4-byte boundary. pppol2tp.sh selftest on MIPS reproduces the first unaligned access exception in __ip_queue_xmit() when writing the outer IPv4 source address: epc   : 805c86e4 __ip_queu…",
+      "summary": "在 net/l2tp/l2tp_core.c 的 l2tp_build_l2tpv2_header() 中为 L2TPv2 头设置 L2TP_HDRFLAG_O，追加 Offset Size 为 0 的两字节字段，并将 l2tp_session_set_header_len() 的 L2TPv2 头长度由 10 调整为 12，使 PPPoL2TP 外层 IPv4 头保持 4 字节对齐，修复 MIPS 上 __ip_queue_xmit() 写源地址时触发未对齐访问异常的问题。",
       "tags": [
-        "TCP/IP"
+        "Linux内核网络",
+        "TCP/IP",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15138981,
@@ -1022,13 +1079,14 @@
       "state": "new",
       "submitter": "JT Wang",
       "date": "2027-01-01T08:23:20",
-      "summary": "From: JT Wang <skyman-wftw@hotmail.com> When the kernel cancels a loop_step program, for example because the time of its may_goto is up, the program returns 0. For loop_step that is IOU_LOOP_CONTINUE, so __io_run_loop() calls it again. If every call is cancelled, this goes on until a signal interrupts io_uring_enter(). Commit 8a8910aa6ccf (\"bpf: Let a struct_ops say what a cancelled program return…",
+      "summary": "改动位于 io_uring 的 bpf_ops 与 loop 执行路径：为 struct_ops 的 loop_step 取消返回设置 -ECANCELED，并让 __io_run_loop() 将该错误传回 io_uring_enter()，避免无限重试。虽涉及 BPF struct_ops，但用于 io_uring 程序取消语义，不涉及 TCP/IP、套接字、XDP、Netfilter、路由或网络驱动。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15138938,
@@ -1065,7 +1123,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Haoxiang Lin",
       "date": "2027-01-01T07:31:36",
       "summary": "ip6_tnl_rcv() selects ip6ip6_dscp_ecn_decapsulate() for every tunnel protocol other than ETH_P_IP, including ETH_P_TEB and ERSPAN used by ip6gretap and ip6erspan. When a tunnel has IP6_TNL_F_RCV_DSCP_COPY (\"dscp inherit\") enabled, ip6ip6_dscp_ecn_decapsulate() calls ipv6_copy_dscp() on ipv6_hdr(skb) without verifying that the inner protocol is actually IPv6. Similarly, ip4ip6_dscp_ecn_decapsulate(…",
@@ -1354,14 +1412,15 @@
       "state": "new",
       "submitter": "Juan Agustin Niccolini",
       "date": "2027-01-01T05:00:47",
-      "summary": "__tcp_retransmit_skb() calls tcp_trim_head() if the start of the skb is already acked. tcp_trim_head() recomputes the number of segments of the skb, but nothing subtracts the removed ones from packets_out: the later tcp_adjust_pcount() calls, here and in tcp_fragment(), only read the old number after the trim. If the trim removes segments, packets_out stays too high for the rest of the connection.…",
+      "summary": "在 net/ipv4/tcp_output.c 的 __tcp_retransmit_skb() 中，先记录 tcp_skb_pcount(skb)，调用 tcp_trim_head() 裁剪已确认数据后计算被移除段数，并通过 tcp_adjust_pcount() 扣减 packets_out。该修正避免重传裁剪后包计数偏大，引发 invalid inflight、窗口关闭时套接字无法释放、约 2^32 个泄漏段后计数回绕及 igb 路径释放页的 UAF 读取。",
       "tags": [
         "TCP/IP",
+        "Socket",
         "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15138817,
@@ -1697,11 +1756,15 @@
       "state": "new",
       "submitter": "David Howells",
       "date": "2027-01-01T00:46:12",
-      "summary": "There's a potential problem in the Rx ACK parser in which two ACKs are received for a call such that the second one has a shorter SACK table than the first that doesn't cover as far as the first one did (e.g. the first ACK covers packets 1-100 and the second ACK covers packets 1-50, leaving the state of packets 51-100 unmentioned). In such a case, the flipped-ACK checker may see some ACKs being re…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "net/rxrpc/input.c 的 rxrpc_input_soft_ack_tq() 调整较短 SACK 表处理：以 min(tq->nr_reported_acks, nr_reported) 生成 prev_sack_mask，仅检查已有 ACK 范围内的状态翻转，并只更新当前 SACK 涉及的 tq->segment_acked 项，避免 new_acks 负计数及已确认包状态回退。该修正维护 RXRPC 软 ACK 状态，降低 RACK-TLP、拥塞控制误判和不必要重传风险。",
+      "tags": [
+        "包处理",
+        "性能",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15138750,
@@ -1718,11 +1781,15 @@
       "state": "new",
       "submitter": "David Howells",
       "date": "2027-01-01T00:46:11",
-      "summary": "Fix rxrpc_transmit_fresh_data() to honour the limit set on the number of packets it can transmit in one go.  The 'limit' variable is accidentally shadowed by another variable calculating the limit dynamically.  Without this, we can shovel a whole bunch of packets into a TLP probe rather than just 1 as the RFC specifies. This was spotted by Claude-opus-5-5 run locally. Fixes: 7c482665931b (\"rxrpc:…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 net/rxrpc/call_event.c 的 rxrpc_transmit_fresh_data() 中，参数 limit 被计算 PMTU/jumbo 上限的同名局部变量遮蔽，发送循环因而未采用调用方设定的包数上限。修复将动态上限改名为 jlimit，并用 umin() 同时约束 space、PMTU/jumbo 与参数 limit，使 TLP 探测按 RFC8985 每次仅发送一个包，避免批量灌入造成协议违规及潜在拥塞。",
+      "tags": [
+        "TCP/IP",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15138577,
@@ -1788,15 +1855,15 @@
       "state": "new",
       "submitter": "Minjun Choi",
       "date": "2026-12-31T22:48:18",
-      "summary": "__dev_queue_xmit() limits how deep a packet can nest in virtual devices, but it only checks and counts devices without a qdisc. A qdisc can also call the driver on the same stack, from __dev_xmit_skb(). For upper and lower devices that is fine, MAX_NEST_DEV limits them to 8. But some drivers and actions send the packet on to an unrelated device, by route lookup or redirect, and another stack of de…",
+      "summary": "为带 qdisc 的发送路径引入 dev_xmit_nest_inc()/dev_xmit_nest_dec()，并在 softnet_data.xmit 中累计递归与嵌套层数，新增 XMIT_NEST_LIMIT（普通构建16、KASAN 12）限制跨设备重定向形成的发送栈。ovpn_tcp_send_skb() 同样纳入计数，防止命名空间与隧道组合导致16K内核栈溢出及内核崩溃。",
       "tags": [
-        "路由",
+        "包处理",
         "驱动",
-        "包处理"
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15138554,
@@ -1837,13 +1904,15 @@
       "state": "new",
       "submitter": "Rishikesh Jethwani",
       "date": "2026-12-31T22:03:46",
-      "summary": "On mlx5, 100 echoes of 512 bytes can finish before the NIC arms its RX rule and resyncs. The test then fails with rx_tls_decrypted_packets=0 despite a successful echo. Raise the client's echo count to 1000. On a CX9 pair the NIC decrypted 944 packets instead of 0 to 13, and runtime rose from 31 to 59 ms. All 13 cases passed in ten consecutive runs. Fixes: ec7b283e11e4 (\"selftests: net: add TLS 1.2…",
+      "summary": "selftests 的 tls_hw_offload.py 在 run_tls_test() 中新增 num_iterations 参数并向 TLS 客户端传递 -n，将 small_buf 场景回显次数提高到 1000。原因在于 mlx5 上 512 字节回显可能早于 NIC 启用 RX 规则并完成 resync，导致解密计数仍为 0 的误报。CX9 双机测试中解密包由 0～13 增至 944，耗时由 31ms 升至 59ms；连续十轮 13 个用例均通过。",
       "tags": [
-        "驱动"
+        "驱动",
+        "TCP/IP",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15138552,
@@ -2129,14 +2198,15 @@
       "state": "superseded",
       "submitter": "Ellie Ford",
       "date": "2026-12-31T21:09:28",
-      "summary": "ice_eswitch_br_set_pvid() programs the VF VSI's port VLAN directly in hardware and sets port->pvid, but never records the VLAN in vf->port_vlan_info. When the VF is subsequently reset (for example via a guest iavf driver reload, FLR, or host MAC update), ice_vf_vsi_init_vlan_ops() and ice_vf_rebuild_host_vlan_cfg() consult ice_vf_is_port_vlan_ena(vf). Because vf->port_vlan_info is still zeroed, th…",
+      "summary": "在 ice 网卡的 ice_eswitch_br_set_pvid() 中，把端口 VLAN 写入 VF 的 vf->port_vlan_info，并在 ice_eswitch_br_clear_pvid() 中清零；仅对 ICE_VSI_VF 获取 vf->cfg_lock，规避 vsi->vf 与 vsi->sf 共用 union 的误用。VF 复位后重建配置因而能保留端口 VLAN，避免硬件 PVID 被清除并回退 VLAN 0，防止流量以无标签形式逃出配置 VLAN，并保证清除路径使用匹配的 VLAN ops。",
       "tags": [
+        "驱动",
         "网桥",
-        "驱动"
+        "虚拟化"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15138508,
@@ -2626,15 +2696,15 @@
       "state": "new",
       "submitter": "Arnav Garg",
       "date": "2026-12-31T19:33:41",
-      "summary": "If connect() fails, the socket goes back to SS_UNCONNECTED but hangs on to its transport. listen() is fine with that, so you can end up with a listener that has vsk->transport and vsk->trans set. The virtio receive path doesn't expect that. It skips the transport check for TCP_LISTEN, and virtio_transport_space_update() uses vsk->trans as a struct virtio_vsock_sock as long as it isn't NULL. If the…",
+      "summary": "net/vmw_vsock 的 vsock_listen() 新增 vsock_deassign_transport(vsk)，清除 connect() 失败后残留的 vsk->transport 与 vsk->trans。未连接套接字无需调用 transport->release()，可避免监听态被 virtio 接收路径误作 struct hvsock 使用，导致 vm_srv_id 自锁、CPU 卡死，使本地用户能够挂起 Hyper-V 客户机。改动已通过 KASAN、lockdep 及伪造 G2H 传输场景验证。",
       "tags": [
-        "TCP/IP",
         "Socket",
-        "虚拟化"
+        "虚拟化",
+        "驱动"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15138378,
@@ -2648,7 +2718,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Gleb Pesin",
       "date": "2026-12-31T19:04:16",
       "summary": "From: Gleb Pesin <dormancygrace@gmail.com> mtk_flow_entry_update() refreshes the driver's copy of ib1 from the hardware entry whenever the tuple still matches. When the PPE ages a flow out it clears the bind state but leaves the tuple in place, so the driver's copy gets a state other than BIND while entry->hash still points at the slot. If the same flow shows up again while netfilter still has it,…",
@@ -2673,7 +2743,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Gleb Pesin",
       "date": "2026-12-31T19:04:15",
       "summary": "From: Gleb Pesin <dormancygrace@gmail.com> mtk_flow_offload_update_stats() derives lastused from the timestamp in the driver's copy of the FOE entry. That copy only gets a timestamp when the entry is written to the hardware. For a flow direction that the PPE never bound, such as the reply direction of a one-way UDP stream, the timestamp is zero and the idle time is the whole PPE uptime. lastused t…",
@@ -2697,7 +2767,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "changes-requested",
+      "state": "superseded",
       "submitter": "Gleb Pesin",
       "date": "2026-12-31T19:04:14",
       "summary": "From: Gleb Pesin <dormancygrace@gmail.com> When a netfilter flowtable with hardware offload is deleted, or the ruleset is flushed, the flow block is unbound from the device before the flows are torn down. Once the callback is gone the driver is never asked to destroy them, so the PPE keeps forwarding the flows from its own table and the entries stay in the driver's cookie table. The cookie is the…",
@@ -3134,11 +3204,14 @@
       "state": "accepted",
       "submitter": "Jingyi Li",
       "date": "2026-12-30T00:14:34",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "mv88e6xxx_mdios_unregister() 在 mdiobus_free() 前新增 list_del(&mdio_bus->list)，同步清除 chip->mdios 中的节点，避免释放后残留悬空条目。v6.18 的双 88E6190X 同一 DSA 树在解绑、重绑、再解绑时会遍历已释放内存；移除列表项可避免 NULL 指针解引用，提升多交换机驱动生命周期管理的正确性。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15134743,
@@ -3416,13 +3489,15 @@
       "state": "accepted",
       "submitter": "Ren Wei",
       "date": "2026-12-29T16:59:22",
-      "summary": "",
+      "summary": "net/ipv6/icmp.c 的 icmp6_send() 在查询首选源地址前，先向 flowi6 写入路由 mark、输出接口、ICMP 类型与代码、UID 及 multipath hash，使探测路由使用完整选择条件；icmpv6_rt_has_prefsrc() 还会拒绝来自不同 VRF master 设备的 prefsrc，回退到入站接口选源，修复 ICMPv6 错误报文误用源地址的问题，同时保持 socket 输出接口和 flowlabel 的原处理时序。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "路由",
+        "Socket"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15132527,
@@ -3881,7 +3956,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "丁泰棋",
+      "submitter": "Taiqi Ding",
       "date": "2026-12-27T09:35:50",
       "summary": "net/atm/resources.c 的 __alloc_atm_dev() 改为用 kstrdup(type, GFP_KERNEL) 复制设备类型名并处理分配失败；net/atm/atm_sysfs.c 的 atm_release() 及 atm_dev_register() 的 inuse/注册失败路径新增 kfree(dev->type)，使 dev->type 生命周期与 struct atm_dev 绑定。修复 usbatm_atm_init() 启动失败后 atm_dev_deregister() 仅释放注册引用、usbatm_usb_probe() 释放 instance 造成的 KASAN slab-use-after-free（ATM_GETTYPE ioctl 中 strlen 读取已释放缓冲区）。",
       "tags": [

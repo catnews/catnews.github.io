@@ -1,12 +1,12 @@
 {
   "date": "2026-12-31",
-  "fetchedAt": "2027-01-02T10:25:14+0800",
+  "fetchedAt": "2027-01-02T19:05:15+0800",
   "totals": {
     "inReview": 178,
     "merged": 48,
     "rfc": 9,
-    "aiSummaries": 181,
-    "excerpts": 45
+    "aiSummaries": 188,
+    "excerpts": 38
   },
   "inReview": [
     {
@@ -164,11 +164,11 @@
       "state": "superseded",
       "submitter": "Sasha Levin",
       "date": "2026-12-31T14:36:04",
-      "summary": "A module is relinked when one of its prerequisites is newer or when the link command has changed. BTF generation follows the link, but it only looks for newer prerequisites. A relink that happens just because the command changed leaves the module without its .BTF section: $ make V=2 modules $ make V=2 modules LDFLAGS_MODULE=--no-warn-rwx-segments LD [M]  lib/tests/lineinfo_kunit_test.ko - due to c…",
+      "summary": "修改 scripts/Makefile.modfinal 的模块 BTF 生成条件，将 newer-prereqs 判断替换为 if-changed-cond,ld_ko_o，使链接命令变化并触发模块重链时同步重建 .BTF 与 .BTF.base，避免模块缺失调试类型信息。改动属于通用 kbuild/BTF 构建流程，不涉及 TCP/IP、eBPF/XDP、Netfilter 或网络驱动。",
       "tags": [],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15138130,
@@ -378,15 +378,15 @@
       "state": "new",
       "submitter": "Ömer Mete Kaya",
       "date": "2026-12-31T14:15:42",
-      "summary": "A zerocopy skb sent with MSG_MORE can sit in sk_write_queue until the next packet arrives. vhost_net_flush() waits for all outstanding zerocopy buffers, so stopping the backend at that point hangs in uninterruptible sleep. Flush the queue right away for zerocopy skbs. Found by Sashiko. Tested in QEMU with vhost_net.experimental_zcopytx=1, with rx-frames and with IFF_NAPI: VHOST_NET_SET_BACKEND hun…",
+      "summary": "drivers/net/tun.c 的 tun_get_user() 在处理零拷贝 skb 时调用 skb_zcopy_init()，随后强制将 more=false，避免携带 MSG_MORE 的报文滞留 sk_write_queue。该队列会阻塞 vhost_net_flush() 等待未完成的零拷贝缓冲区，导致后端停止时陷入不可中断睡眠。QEMU 配置 vhost_net.experimental_zcopytx=1，并覆盖 rx-frames 与 IFF_NAPI，VHOST_NET_SET_BACKEND 由挂起恢复为正常返回。",
       "tags": [
         "驱动",
-        "包处理",
-        "虚拟化"
+        "虚拟化",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15138077,
@@ -617,13 +617,15 @@
       "state": "new",
       "submitter": "Masami Hiramatsu (Google)",
       "date": "2026-12-31T12:40:54",
-      "summary": "fp->flags and fp->nmissed are read concurrently from fprobe callbacks and BPF link info/fdinfo readers while updated from disable_fprobe(), enable_fprobe(), registration, or other CPUs' callbacks without READ_ONCE()/WRITE_ONCE() annotations, causing KCSAN data races. Use READ_ONCE()/WRITE_ONCE() for fp->flags and fp->nmissed (including kprobe_multi link readers in bpf_trace.c), and use enable_fpro…",
+      "summary": "fprobe框架的并发访问一致性得到修复：include/linux/fprobe.h中对struct fprobe的flags和nmissed字段增加READ_ONCE()/WRITE_ONCE()保护，kernel/trace/bpf_trace.c、kernel/trace/fprobe.c和kernel/trace/trace_fprobe.c同步修改；__register_trace_fprobe()改用enable_fprobe()完成启用流程，kprobe_multi链接读取路径也纳入一致访问。该改动消除KCSAN报告的数据竞争，避免并发禁用、启用及探针回调期间读取到不一致状态，提升fprobe与BPF链接在多CPU环境下的正确性和稳定性。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15138018,
@@ -1621,11 +1623,15 @@
       "state": "new",
       "submitter": "Ziheng Wei",
       "date": "2026-12-31T08:54:08",
-      "summary": "net_dim_free_irq_moder() frees dev->irq_moder without clearing it. net_dim_init_irq_moder() also leaves the pointer dangling on -ENOMEM. virtnet_remove() calls virtnet_free_irq_moder() before unregister_netdev(). After RTNL drops and before virtnet_close() runs, an RX DIM worker or ethtool coalesce request can read the freed dev->irq_moder or a NULL rx_profile, causing a use-after-free. Clear dev-…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "net_dim_init_irq_moder() 在 -ENOMEM 路径及 net_dim_free_irq_moder() 释放后均将 dev->irq_moder 置 NULL，避免悬挂指针；virtnet_remove() 把 virtnet_free_irq_moder() 移至 unregister_netdev() 之后，使 RX DIM 工作线程和 ethtool 访问先停止，修复 virtio-net 并发读取 moder 或 NULL rx_profile 导致的 use-after-free，并补充 RTNL 调用约束。QEMU 的 virtio-net-pci 并发测试在 KASAN、PROVE_LOCKING 下为 0 warnings，物理硬件未测。",
+      "tags": [
+        "驱动",
+        "虚拟化",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15137633,
@@ -1909,14 +1915,15 @@
       "state": "new",
       "submitter": "Ren Wei",
       "date": "2026-12-31T05:29:20",
-      "summary": "From: Luxiao Xu <rakukuip@gmail.com> struct rpl_lwt maintains a single per-CPU dst_cache (rlwt->cache) shared between rpl_input() and rpl_output(). After rewriting the destination address to the first RPL segment and inserting the compressed SRH, rpl_input() populates this cache from ip6_route_input() while rpl_output() populates it from ip6_route_output(). Because ingress forwarding and local out…",
+      "summary": "在 net/ipv6/rpl_iptunnel.c 中，struct rpl_lwt 由单一 dst_cache 拆为 cache_input 与 cache_output，并新增携带 saddr、flowlabel、mark、iif 的 per-CPU rpl_flow_key；rpl_build_state() 和 rpl_destroy_state() 分别初始化、销毁两组 rpl_dst_cache。rpl_cache_get() 仅在方向及流上下文一致时复用 dst_entry，自定义 IPv6 规则时绕过缓存，避免错误路由、策略隔离失效及转发异常。",
       "tags": [
         "TCP/IP",
-        "路由"
+        "路由",
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15137437,
@@ -4380,11 +4387,14 @@
       "state": "accepted",
       "submitter": "Jingyi Li",
       "date": "2026-12-30T00:14:34",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "mv88e6xxx_mdios_unregister() 在 mdiobus_free() 前新增 list_del(&mdio_bus->list)，同步清除 chip->mdios 中的节点，避免释放后残留悬空条目。v6.18 的双 88E6190X 同一 DSA 树在解绑、重绑、再解绑时会遍历已释放内存；移除列表项可避免 NULL 指针解引用，提升多交换机驱动生命周期管理的正确性。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15134743,
@@ -4662,13 +4672,15 @@
       "state": "accepted",
       "submitter": "Ren Wei",
       "date": "2026-12-29T16:59:22",
-      "summary": "",
+      "summary": "net/ipv6/icmp.c 的 icmp6_send() 在查询首选源地址前，先向 flowi6 写入路由 mark、输出接口、ICMP 类型与代码、UID 及 multipath hash，使探测路由使用完整选择条件；icmpv6_rt_has_prefsrc() 还会拒绝来自不同 VRF master 设备的 prefsrc，回退到入站接口选源，修复 ICMPv6 错误报文误用源地址的问题，同时保持 socket 输出接口和 flowlabel 的原处理时序。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "路由",
+        "Socket"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15132527,
@@ -5127,7 +5139,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "丁泰棋",
+      "submitter": "Taiqi Ding",
       "date": "2026-12-27T09:35:50",
       "summary": "net/atm/resources.c 的 __alloc_atm_dev() 改为用 kstrdup(type, GFP_KERNEL) 复制设备类型名并处理分配失败；net/atm/atm_sysfs.c 的 atm_release() 及 atm_dev_register() 的 inuse/注册失败路径新增 kfree(dev->type)，使 dev->type 生命周期与 struct atm_dev 绑定。修复 usbatm_atm_init() 启动失败后 atm_dev_deregister() 仅释放注册引用、usbatm_usb_probe() 释放 instance 造成的 KASAN slab-use-after-free（ATM_GETTYPE ioctl 中 strlen 读取已释放缓冲区）。",
       "tags": [

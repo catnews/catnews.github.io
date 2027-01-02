@@ -805,5 +805,249 @@
     "r": "high",
     "m": 2,
     "d": "2027-01-02"
+  },
+  "15139241": {
+    "s": "在 ixgbe_ipsec_vf_add_sa() 创建的 xfrm_state 中补设 xs->xso.type=XFRM_DEV_OFFLOAD_CRYPTO，使 VF 的 IPsec SA 能被 ixgbe_ipsec_add_sa() 按加密卸载类型接收。此前请求因类型缺失均返回 -EINVAL，导致 VF IPsec 卸载不可用。QEMU 内存调用测试显示，修正前添加 Rx SA 失败，修正后可成功添加并删除。",
+    "t": [
+      "驱动",
+      "TCP/IP",
+      "虚拟化"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-02"
+  },
+  "15139223": {
+    "s": "drivers/net/virtio_net.c 在 send_queue.reset 周围增加 acquire/release 配对的并发状态检查：virtnet_xdp_xmit() 与 virtnet_poll() 的 XDP_TX kick 在队列重置期间跳过旧 vring，避免 tx ring resize 或 AF_XDP bind 后 vring 释放重分配导致 use-after-free；专用 XDP 队列重置前增加 grace period。还调整重置返回值为 0，使 virtnet_xdp_handler() 释放 frame，避免 AF_XDP 零拷贝队列每次 XDP_TX 泄漏页面。KASAN 复现的 resize 循环在修复后 250 次无报错，专用队列三次 120 秒运行各完成超过 370 次 resize，AF_XDP 零拷贝 XDP_TX 经历 12000 次 resize 无泄漏。",
+    "t": [
+      "XDP",
+      "虚拟化",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-02"
+  },
+  "15139201": {
+    "s": "在 drivers/net/phy/phylink.c 新增 phylink_change_interface()，从 phylink_ethtool_ksettings_set() 抽出接口切换流程：持有 pl->state_mutex 时调用 phylink_link_down()，按 PHYLINK_DISABLE_STOPPED 状态执行 phylink_major_config()，再更新 pl->link_config.interface 和 advertising。改动不改变功能，旨在支持后续复用；正文未提供测试数据或性能数值。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-02"
+  },
+  "15139196": {
+    "s": "在 drivers/net/netdevsim/ethtool.c 的 nsim_get_ts_info() 中新增 ns->phc 非空判断，仅在存在 mock PHC 时调用 mock_phc_index() 并设置 info->phc_index；无 PHC 时保留 ethtool 核心初始化的 -1，避免 VF 共享 ethtool_ops 时向 mock_phc_index() 传入 NULL。该修复消除了 VF 查询时间戳信息触发的 KASAN 空指针解引用；验证中 VF 报告无 PHC、PF 报告 PHC 0，未运行 selftest。",
+    "t": [
+      "驱动",
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-02"
+  },
+  "15139172": {
+    "s": "在 nfc_llcp_send_snl_sdres() 的 nfc_llcp_allocate_snl() 失败分支新增 nfc_llcp_free_sdp_tlv_list(tlv_list)，释放未消费的 SDRES TLV 链表及 sdp->tlv 缓冲，避免 nfc_llcp_recv_snl() 使用栈上链表时产生内存泄漏；成功路径仍转移条目所有权，行为不变。",
+    "t": [
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-02"
+  },
+  "15139155": {
+    "s": "bpf_prog_run_generic_xdp()在XDP_PASS分支中改为无条件调用skb_metadata_set(skb, xdp->data - xdp->data_meta)，替换仅在metalen非零时设置的旧逻辑，防止generic XDP移动数据或清除元数据后，sk_buff沿用旧meta_len，令data_meta错误覆盖无关headroom并误导TC与GRO。QEMU/KASAN以veth、macvlan验证：native XDP添加200字节元数据，修复后TC所见data-data_meta由200变为0。",
+    "t": [
+      "eBPF",
+      "XDP",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-02"
+  },
+  "15139054": {
+    "s": "在 HINIC PF 邮箱处理路径中，recv_pf_from_vf_mbox_handler() 由 src_func_idx 计算 vf_id 后新增 1～max_vf 范围校验，越界即返回 -EINVAL，避免回调以非法索引访问 vf_infos[]；VF 注册与注销处理同时拒绝 vf_id=0，修复畸形或伪造源索引导致的越界访问。改动仅完成 x86_64 allmodconfig 编译测试，未在物理 HINIC 硬件上运行验证。",
+    "t": [
+      "驱动",
+      "虚拟化"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-02"
+  },
+  "15138998": {
+    "s": "在 net/l2tp/l2tp_core.c 的 l2tp_build_l2tpv2_header() 中为 L2TPv2 头设置 L2TP_HDRFLAG_O，追加 Offset Size 为 0 的两字节字段，并将 l2tp_session_set_header_len() 的 L2TPv2 头长度由 10 调整为 12，使 PPPoL2TP 外层 IPv4 头保持 4 字节对齐，修复 MIPS 上 __ip_queue_xmit() 写源地址时触发未对齐访问异常的问题。",
+    "t": [
+      "Linux内核网络",
+      "TCP/IP",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-02"
+  },
+  "15138951": {
+    "s": "改动位于 io_uring 的 bpf_ops 与 loop 执行路径：为 struct_ops 的 loop_step 取消返回设置 -ECANCELED，并让 __io_run_loop() 将该错误传回 io_uring_enter()，避免无限重试。虽涉及 BPF struct_ops，但用于 io_uring 程序取消语义，不涉及 TCP/IP、套接字、XDP、Netfilter、路由或网络驱动。",
+    "t": [
+      "eBPF",
+      "Linux内核网络"
+    ],
+    "r": "low",
+    "m": 3,
+    "d": "2027-01-02"
+  },
+  "15138835": {
+    "s": "在 net/ipv4/tcp_output.c 的 __tcp_retransmit_skb() 中，先记录 tcp_skb_pcount(skb)，调用 tcp_trim_head() 裁剪已确认数据后计算被移除段数，并通过 tcp_adjust_pcount() 扣减 packets_out。该修正避免重传裁剪后包计数偏大，引发 invalid inflight、窗口关闭时套接字无法释放、约 2^32 个泄漏段后计数回绕及 igb 路径释放页的 UAF 读取。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-02"
+  },
+  "15138751": {
+    "s": "net/rxrpc/input.c 的 rxrpc_input_soft_ack_tq() 调整较短 SACK 表处理：以 min(tq->nr_reported_acks, nr_reported) 生成 prev_sack_mask，仅检查已有 ACK 范围内的状态翻转，并只更新当前 SACK 涉及的 tq->segment_acked 项，避免 new_acks 负计数及已确认包状态回退。该修正维护 RXRPC 软 ACK 状态，降低 RACK-TLP、拥塞控制误判和不必要重传风险。",
+    "t": [
+      "包处理",
+      "性能",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-02"
+  },
+  "15138750": {
+    "s": "在 net/rxrpc/call_event.c 的 rxrpc_transmit_fresh_data() 中，参数 limit 被计算 PMTU/jumbo 上限的同名局部变量遮蔽，发送循环因而未采用调用方设定的包数上限。修复将动态上限改名为 jlimit，并用 umin() 同时约束 space、PMTU/jumbo 与参数 limit，使 TLP 探测按 RFC8985 每次仅发送一个包，避免批量灌入造成协议违规及潜在拥塞。",
+    "t": [
+      "TCP/IP",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-02"
+  },
+  "15138562": {
+    "s": "为带 qdisc 的发送路径引入 dev_xmit_nest_inc()/dev_xmit_nest_dec()，并在 softnet_data.xmit 中累计递归与嵌套层数，新增 XMIT_NEST_LIMIT（普通构建16、KASAN 12）限制跨设备重定向形成的发送栈。ovpn_tcp_send_skb() 同样纳入计数，防止命名空间与隧道组合导致16K内核栈溢出及内核崩溃。",
+    "t": [
+      "包处理",
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2027-01-02"
+  },
+  "15138553": {
+    "s": "selftests 的 tls_hw_offload.py 在 run_tls_test() 中新增 num_iterations 参数并向 TLS 客户端传递 -n，将 small_buf 场景回显次数提高到 1000。原因在于 mlx5 上 512 字节回显可能早于 NIC 启用 RX 规则并完成 resync，导致解密计数仍为 0 的误报。CX9 双机测试中解密包由 0～13 增至 944，耗时由 31ms 升至 59ms；连续十轮 13 个用例均通过。",
+    "t": [
+      "驱动",
+      "TCP/IP",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-02"
+  },
+  "15138509": {
+    "s": "在 ice 网卡的 ice_eswitch_br_set_pvid() 中，把端口 VLAN 写入 VF 的 vf->port_vlan_info，并在 ice_eswitch_br_clear_pvid() 中清零；仅对 ICE_VSI_VF 获取 vf->cfg_lock，规避 vsi->vf 与 vsi->sf 共用 union 的误用。VF 复位后重建配置因而能保留端口 VLAN，避免硬件 PVID 被清除并回退 VLAN 0，防止流量以无标签形式逃出配置 VLAN，并保证清除路径使用匹配的 VLAN ops。",
+    "t": [
+      "驱动",
+      "网桥",
+      "虚拟化"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-02"
+  },
+  "15138393": {
+    "s": "net/vmw_vsock 的 vsock_listen() 新增 vsock_deassign_transport(vsk)，清除 connect() 失败后残留的 vsk->transport 与 vsk->trans。未连接套接字无需调用 transport->release()，可避免监听态被 virtio 接收路径误作 struct hvsock 使用，导致 vm_srv_id 自锁、CPU 卡死，使本地用户能够挂起 Hyper-V 客户机。改动已通过 KASAN、lockdep 及伪造 G2H 传输场景验证。",
+    "t": [
+      "Socket",
+      "虚拟化",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-02"
+  },
+  "15134761": {
+    "s": "mv88e6xxx_mdios_unregister() 在 mdiobus_free() 前新增 list_del(&mdio_bus->list)，同步清除 chip->mdios 中的节点，避免释放后残留悬空条目。v6.18 的双 88E6190X 同一 DSA 树在解绑、重绑、再解绑时会遍历已释放内存；移除列表项可避免 NULL 指针解引用，提升多交换机驱动生命周期管理的正确性。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-02"
+  },
+  "15134130": {
+    "s": "net/ipv6/icmp.c 的 icmp6_send() 在查询首选源地址前，先向 flowi6 写入路由 mark、输出接口、ICMP 类型与代码、UID 及 multipath hash，使探测路由使用完整选择条件；icmpv6_rt_has_prefsrc() 还会拒绝来自不同 VRF master 设备的 prefsrc，回退到入站接口选源，修复 ICMPv6 错误报文误用源地址的问题，同时保持 socket 输出接口和 flowlabel 的原处理时序。",
+    "t": [
+      "TCP/IP",
+      "路由",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-02"
+  },
+  "15138134": {
+    "s": "修改 scripts/Makefile.modfinal 的模块 BTF 生成条件，将 newer-prereqs 判断替换为 if-changed-cond,ld_ko_o，使链接命令变化并触发模块重链时同步重建 .BTF 与 .BTF.base，避免模块缺失调试类型信息。改动属于通用 kbuild/BTF 构建流程，不涉及 TCP/IP、eBPF/XDP、Netfilter 或网络驱动。",
+    "t": [],
+    "r": "low",
+    "m": 1,
+    "d": "2027-01-02"
+  },
+  "15138112": {
+    "s": "drivers/net/tun.c 的 tun_get_user() 在处理零拷贝 skb 时调用 skb_zcopy_init()，随后强制将 more=false，避免携带 MSG_MORE 的报文滞留 sk_write_queue。该队列会阻塞 vhost_net_flush() 等待未完成的零拷贝缓冲区，导致后端停止时陷入不可中断睡眠。QEMU 配置 vhost_net.experimental_zcopytx=1，并覆盖 rx-frames 与 IFF_NAPI，VHOST_NET_SET_BACKEND 由挂起恢复为正常返回。",
+    "t": [
+      "驱动",
+      "虚拟化",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-02"
+  },
+  "15138019": {
+    "s": "fprobe框架的并发访问一致性得到修复：include/linux/fprobe.h中对struct fprobe的flags和nmissed字段增加READ_ONCE()/WRITE_ONCE()保护，kernel/trace/bpf_trace.c、kernel/trace/fprobe.c和kernel/trace/trace_fprobe.c同步修改；__register_trace_fprobe()改用enable_fprobe()完成启用流程，kprobe_multi链接读取路径也纳入一致访问。该改动消除KCSAN报告的数据竞争，避免并发禁用、启用及探针回调期间读取到不一致状态，提升fprobe与BPF链接在多CPU环境下的正确性和稳定性。",
+    "t": [
+      "eBPF",
+      "Linux内核网络",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2027-01-02"
+  },
+  "15137653": {
+    "s": "net_dim_init_irq_moder() 在 -ENOMEM 路径及 net_dim_free_irq_moder() 释放后均将 dev->irq_moder 置 NULL，避免悬挂指针；virtnet_remove() 把 virtnet_free_irq_moder() 移至 unregister_netdev() 之后，使 RX DIM 工作线程和 ethtool 访问先停止，修复 virtio-net 并发读取 moder 或 NULL rx_profile 导致的 use-after-free，并补充 RTNL 调用约束。QEMU 的 virtio-net-pci 并发测试在 KASAN、PROVE_LOCKING 下为 0 warnings，物理硬件未测。",
+    "t": [
+      "驱动",
+      "虚拟化",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-02"
+  },
+  "15137440": {
+    "s": "在 net/ipv6/rpl_iptunnel.c 中，struct rpl_lwt 由单一 dst_cache 拆为 cache_input 与 cache_output，并新增携带 saddr、flowlabel、mark、iif 的 per-CPU rpl_flow_key；rpl_build_state() 和 rpl_destroy_state() 分别初始化、销毁两组 rpl_dst_cache。rpl_cache_get() 仅在方向及流上下文一致时复用 dst_entry，自定义 IPv6 规则时绕过缓存，避免错误路由、策略隔离失效及转发异常。",
+    "t": [
+      "TCP/IP",
+      "路由",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-02"
   }
 }

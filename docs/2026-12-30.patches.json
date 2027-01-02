@@ -1,12 +1,12 @@
 {
   "date": "2026-12-30",
-  "fetchedAt": "2027-01-02T10:25:14+0800",
+  "fetchedAt": "2027-01-02T19:05:15+0800",
   "totals": {
     "inReview": 176,
     "merged": 56,
     "rfc": 2,
-    "aiSummaries": 202,
-    "excerpts": 30
+    "aiSummaries": 204,
+    "excerpts": 28
   },
   "inReview": [
     {
@@ -4292,11 +4292,14 @@
       "state": "accepted",
       "submitter": "Jingyi Li",
       "date": "2026-12-30T00:14:34",
-      "summary": "",
-      "tags": [],
-      "relevance": "low",
+      "summary": "mv88e6xxx_mdios_unregister() 在 mdiobus_free() 前新增 list_del(&mdio_bus->list)，同步清除 chip->mdios 中的节点，避免释放后残留悬空条目。v6.18 的双 88E6190X 同一 DSA 树在解绑、重绑、再解绑时会遍历已释放内存；移除列表项可避免 NULL 指针解引用，提升多交换机驱动生命周期管理的正确性。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15134743,
@@ -4574,13 +4577,15 @@
       "state": "accepted",
       "submitter": "Ren Wei",
       "date": "2026-12-29T16:59:22",
-      "summary": "",
+      "summary": "net/ipv6/icmp.c 的 icmp6_send() 在查询首选源地址前，先向 flowi6 写入路由 mark、输出接口、ICMP 类型与代码、UID 及 multipath hash，使探测路由使用完整选择条件；icmpv6_rt_has_prefsrc() 还会拒绝来自不同 VRF master 设备的 prefsrc，回退到入站接口选源，修复 ICMPv6 错误报文误用源地址的问题，同时保持 socket 输出接口和 flowlabel 的原处理时序。",
       "tags": [
-        "TCP/IP"
+        "TCP/IP",
+        "路由",
+        "Socket"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15132527,
@@ -5039,7 +5044,7 @@
       "isRfc": false,
       "isSeries": false,
       "state": "accepted",
-      "submitter": "丁泰棋",
+      "submitter": "Taiqi Ding",
       "date": "2026-12-27T09:35:50",
       "summary": "net/atm/resources.c 的 __alloc_atm_dev() 改为用 kstrdup(type, GFP_KERNEL) 复制设备类型名并处理分配失败；net/atm/atm_sysfs.c 的 atm_release() 及 atm_dev_register() 的 inuse/注册失败路径新增 kfree(dev->type)，使 dev->type 生命周期与 struct atm_dev 绑定。修复 usbatm_atm_init() 启动失败后 atm_dev_deregister() 仅释放注册引用、usbatm_usb_probe() 释放 instance 造成的 KASAN slab-use-after-free（ATM_GETTYPE ioctl 中 strlen 读取已释放缓冲区）。",
       "tags": [
