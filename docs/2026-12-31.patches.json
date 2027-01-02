@@ -1,12 +1,12 @@
 {
   "date": "2026-12-31",
-  "fetchedAt": "2027-01-02T05:09:53+0800",
+  "fetchedAt": "2027-01-02T10:25:14+0800",
   "totals": {
-    "inReview": 176,
+    "inReview": 178,
     "merged": 48,
     "rfc": 9,
-    "aiSummaries": 174,
-    "excerpts": 50
+    "aiSummaries": 181,
+    "excerpts": 45
   },
   "inReview": [
     {
@@ -127,6 +127,48 @@
       "relevance": "high",
       "readingTime": 3,
       "summarySource": "ai"
+    },
+    {
+      "id": 15138135,
+      "title": "[v2,2/2] kbuild: Relink modules when scripts/gen-btf.sh changes",
+      "url": "https://lore.kernel.org/r/20261231143605.2207987-2-sashal@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261231143605.2207987-2-sashal@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261231143605.2207987-2-sashal@kernel.org/mbox/",
+      "hash": "d53c5b0184da6749acf43e6ec3222cdeec2c0d57",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Sasha Levin",
+      "date": "2026-12-31T14:36:05",
+      "summary": "改动位于通用 kbuild 的 scripts/Makefile.modfinal，在 %.ko 规则中把 scripts/gen-btf.sh 作为条件前置依赖，仅当模块 BTF 启用且脚本存在时生效。脚本时间戳变化会触发模块重新链接并重新生成 BTF，同时避免缺少该脚本的外部模块树构建失败；不涉及网络栈、网络驱动或协议处理。",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 1,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15138134,
+      "title": "[v2,1/2] kbuild: Regenerate module BTF when the link command changes",
+      "url": "https://lore.kernel.org/r/20261231143605.2207987-1-sashal@kernel.org",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261231143605.2207987-1-sashal@kernel.org/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261231143605.2207987-1-sashal@kernel.org/mbox/",
+      "hash": "b2ddded5ff37939cff3a65abb1d29d9ec1c9dcc1",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Sasha Levin",
+      "date": "2026-12-31T14:36:04",
+      "summary": "A module is relinked when one of its prerequisites is newer or when the link command has changed. BTF generation follows the link, but it only looks for newer prerequisites. A relink that happens just because the command changed leaves the module without its .BTF section: $ make V=2 modules $ make V=2 modules LDFLAGS_MODULE=--no-warn-rwx-segments LD [M]  lib/tests/lineinfo_kunit_test.ko - due to c…",
+      "tags": [],
+      "relevance": "low",
+      "readingTime": 3,
+      "summarySource": "excerpt"
     },
     {
       "id": 15138130,
@@ -286,11 +328,15 @@
       "state": "new",
       "submitter": "Murali Krishna",
       "date": "2026-12-31T14:21:57",
-      "summary": "When any QRTR node goes away, the name server sends a BYE carrying that node's id to every local server (ctrl_cmd_bye()), and the QMI helpers pass the id to the handle's bye callback. ipa_server_bye() ignores the id and treats every BYE as the modem going away: it clears modem_sq and the modem_ready, indication_requested and indication_sent handshake flags, whichever node the BYE was for. A BYE fo…",
-      "tags": [],
+      "summary": "drivers/net/ipa/ipa_qmi.c 的 ipa_server_bye() 现在会检查已发现的 modem_sq.sq_node；当 BYE 对应的 QRTR 节点不是调制解调器时，跳过清零 modem_sq 及 indication_requested、indication_sent 等握手状态，避免其他 QRTR 端点注销或崩溃误触发 IPA 调制解调器重连。仅在 modem_sq 已保存节点后执行该判断，因此早期 BYE 窗口仍按原逻辑处理。改动已完成 arm64 W=1 构建测试，但尚无 IPA 硬件验证。",
+      "tags": [
+        "Linux内核网络",
+        "驱动",
+        "包处理"
+      ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15138123,
@@ -526,11 +572,11 @@
       "state": "new",
       "submitter": "Masami Hiramatsu (Google)",
       "date": "2026-12-31T12:41:10",
-      "summary": "Shadow stack slots returned by fgraph_reserve_data() are aligned to unsigned long, so 64-bit fprobe headers on 32-bit architectures may sit on a 4-byte boundary. Direct *(u64 *) casts trigger CONFIG_UBSAN_ALIGNMENT warnings on 32-bit kernels. Access the header through nokprobe_inline word-aligned unsigned long helpers: read and write *stack directly on CONFIG_64BIT (preserving single 64-bit word a…",
+      "summary": "改动位于 kernel/trace/fprobe.c：为 fprobe 影子栈新增...，64 位...，32 位按本机字节序拆分...，消除 CONFIG_UBSAN_ALIGNMENT 告警并保持 FPROBE_HEADER_FLAG 与时间戳位布局；属于内核追踪设施，不涉及网络子系统。",
       "tags": [],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15138020,
@@ -1621,13 +1667,14 @@
       "state": "new",
       "submitter": "Saket Kumar Bhaskar",
       "date": "2026-12-31T08:43:46",
-      "summary": "On PPC64 ELFv2, st_value is a function's global entry point, which sets up the TOC pointer (r2) before falling through to the local entry point. st_other bits [7:5] encode the offset to the local entry. Calls within the same binary branch directly to the local entry, so a uprobe placed at st_value is never hit by them. elf_sym_offset() returns st_value, so name-based uprobes land on the global ent…",
+      "summary": "tools/lib/bpf/elf.c 的 elf_sym_offset() 在 PPC64 ELFv2 下读取符号 st_other[7:5]，通过 PPC64_LOCAL_ENTRY_OFFSET() 将 st_value 从全局入口修正为本地入口，再换算 ELF 文件偏移，使同名 uprobe 能拦截同二进制内直接调用本地入口的递归路径，避免 uprobe_multi_test/session_cookie_recursive 漏触发；无独立本地入口的函数保持原行为。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15137587,
@@ -1907,14 +1954,15 @@
       "state": "new",
       "submitter": "Jaeyeong Lee",
       "date": "2026-12-31T05:07:25",
-      "summary": "RDS congestion maps are stored in a global tree keyed only by address. RDS-TCP connections in different network namespaces can therefore share the same map. A full receive queue at an address in one namespace can set a congestion bit that makes an unrelated send in another namespace fail with -ENOBUFS. Closing a socket can similarly clear another namespace's congestion state. Give each namespace i…",
+      "summary": "RDS 拥塞图原由全局 rds_cong_tree 按地址保存，跨 network namespace 可能共享状态，导致一个命名空间接收队列满时误置拥塞位，使另一命名空间发送返回 -ENOBUFS，关闭套接字也会清除对方状态。改动新增按命名空间隔离的 rds_cong_net/tree，按连接与套接字所属命名空间获取、清理映射并限制监控通知，补充 pernet 退出回收、引用计数及失败路径释放，阻止退出期间新获取，避免释放仍被连接使用的页面并修正状态隔离。",
       "tags": [
         "TCP/IP",
-        "Socket"
+        "Socket",
+        "容器网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15137433,
@@ -3088,15 +3136,15 @@
       "state": "new",
       "submitter": "Nicholas Dudar",
       "date": "2026-12-30T22:48:52",
-      "summary": "With VXLAN_F_REMCSUM_NOPARTIAL set, vxlan_remcsum() stores the completed inner checksum in the packet, at an offset taken from the vxlan header. Before the store it only calls pskb_may_pull_reason(), which leaves bytes that are already linear shared if the skb is a clone. A packet socket on the underlay device or a second bridge port then sees the changed bytes instead of the packet that was recei…",
+      "summary": "drivers/net/vxlan/vxlan_core.c 中的 vxlan_remcsum() 在 VXLAN_F_REMCSUM_NOPARTIAL 模式下写回远端校验和前，新增 skb_ensure_writable()，确保目标校验和区域可独占写入；短包仍先由 pskb_may_pull_reason() 判定并丢弃，且普通模式不触发复制，避免克隆 sk_buff 共享数据被底层 packet socket 或其他桥端口观察到篡改。该修改保证 VXLAN 接收端校验和正确性，KVM 测试显示隧道内 TCP 传输保持正常。",
       "tags": [
-        "Socket",
-        "网桥",
+        "TCP/IP",
+        "驱动",
         "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15137001,
@@ -3868,13 +3916,15 @@
       "state": "superseded",
       "submitter": "Robert Kolchmeyer",
       "date": "2026-12-30T18:25:02",
-      "summary": "From: Pavan Kumar Linga <pavan.kumar.linga@intel.com> commit 822cd0923344f03bb568f8a675fd1b955f9e858c upstream. RX ptypes received from device control plane doesn't depend on vport info, but might vary based on the queue model. When the driver requests for ptypes, control plane fills both ptype_id_10 (used for splitq) and ptype_id_8 (used for singleq) fields of the virtchnl2_ptype response structu…",
+      "summary": "将 RX ptype 查找表从 idpf_vport 移至适配器级，按队列模型新增 singleq_pt_lkup 和 splitq_pt_lkup，并将协议解析拆为独立函数；get_rx_ptypes 仅需调用一次，避免逐 vport 重复请求控制面。同时修正软复位与 idpf_decfg_netdev 竞态下的资源生命周期，规避 vport->rx_ptype_lkup 的 double-free。",
       "tags": [
-        "驱动"
+        "驱动",
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15136441,

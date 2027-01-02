@@ -1,12 +1,12 @@
 {
   "date": "2026-12-30",
-  "fetchedAt": "2027-01-02T05:09:53+0800",
+  "fetchedAt": "2027-01-02T10:25:14+0800",
   "totals": {
     "inReview": 176,
     "merged": 56,
     "rfc": 2,
-    "aiSummaries": 195,
-    "excerpts": 37
+    "aiSummaries": 202,
+    "excerpts": 30
   },
   "inReview": [
     {
@@ -1185,11 +1185,15 @@
       "state": "new",
       "submitter": "Junlin Li",
       "date": "2026-12-30T13:57:43",
-      "summary": "ncsi_aen_handler_cr() drops nc->lock after checking list_empty(&nc->link) and nc->state, then stops the channel monitor. Later it takes only ndp->lock and calls list_add_tail_rcu(&nc->link, &ndp->channel_queue) unconditionally. Another CR AEN or state transition in that gap can double-queue nc or call ncsi_process_next_channel() mid-transition, corrupting channel_queue or active_channel state. Kee…",
-      "tags": [],
-      "relevance": "low",
+      "summary": "ncsi_aen_handler_cr() 不再在释放 nc->lock 后无条件把 ncsi_channel 加入 ndp->channel_queue；改为按 ncsi_choose_active_channel() 的顺序同时获取 nc->lock 与 ndp->lock，并复查 nc->link、nc->state 及 monitor.enabled 后，才设置 NCSI_CHANNEL_INACTIVE、通过 list_add_tail_rcu() 入队并清除 NCSI_MODE_TX_ENABLE。该机制避免 CR AEN 与状态切换并发时重复入队、错误触发 ncsi_process_next_channel() 及破坏 active_channel 状态；停止监视期间保留 NCSI_CHANNEL_ACTIVE，并移除冗余的 NCSI_CHANNEL_INVISIBLE 写入。正文未提供测试数据或 benchmark，仅说明通过 x86_64 编译测试，未在真实硬件验证。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "性能"
+      ],
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15136030,
@@ -2154,13 +2158,15 @@
       "state": "new",
       "submitter": "Suyuan Wang",
       "date": "2026-12-30T07:44:03",
-      "summary": "From: Suyuan Wang <stevewong@hust.edu.cn> Several drivers, such as at86rf230, adf7242 and mcr20a, disable their interrupt in stop() and enable it in start(), so the two calls must be balanced. During a scan they are not: - When no channel is left, mac802154_scan_worker() has already called drv_stop(), and mac802154_scan_cleanup_locked() calls it again before its single drv_start(). With these driv…",
+      "summary": "针对 IEEE 802.15.4 WPAN 扫描流程，修改 mac802154_scan_worker() 与 mac802154_scan_cleanup_locked()，在获取 RTNL 后重新检查扫描请求、挂起状态及接口运行状态，并在清理后再次确认扫描是否已中止，以协调驱动 stop/start 调用。drv_stop() 新增 RTNL 断言，依据 local->started 防止重复停机，避免 at86rf230、adf7242、mcr20a 等驱动中断状态失衡及竞态导致扫描后设备无法正常恢复。",
       "tags": [
-        "驱动"
+        "Linux内核网络",
+        "驱动",
+        "包处理"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15135181,
@@ -2990,13 +2996,14 @@
       "state": "new",
       "submitter": "Pei Wang",
       "date": "2026-12-29T21:33:05",
-      "summary": "When an MCDI command times out in sfc (EF10) or sfc/siena, efx_reset_work() acquires rtnl_lock() and invokes efx_reset() / efx_siena_reset() -> efx_mcdi_reset() / efx_siena_mcdi_reset() with RESET_TYPE_MCDI_TIMEOUT, which calls blocking pci_reset_function(efx->pci_dev) and waits on device_lock(&efx->pci_dev->dev). Concurrently, PCI driver unbind/removal (efx_pci_remove()), system shutdown (efx_pci…",
+      "summary": "sfc/ef100 驱动将 efx->reset_work 从 work 改为 delayed_work，MCDI 超时复位路径以 device_trylock() 探测 device_lock 与上游桥锁，按正确顺序获取 rtnl_lock，并用 pci_reset_function_locked() 在 pci_cfg_access_lock 保护下执行 FLR；锁争用时延迟 10ms 重试。移除及关机路径同步刷新复位工作，消除锁顺序反转导致的死锁，并避免 NIC 持续处于 STATE_DISABLED。",
       "tags": [
-        "驱动"
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15134595,
@@ -3130,13 +3137,14 @@
       "state": "new",
       "submitter": "Pei Wang",
       "date": "2026-12-29T20:32:29",
-      "summary": "bnxt_ulp_stop() and bnxt_ulp_start() hold edev->en_dev_lock across the auxiliary driver's .suspend() and .resume() callbacks (bnxt_re_suspend() and bnxt_re_resume()), which acquire bnxt_re_mutex and rtnl_lock. However, bnxt_re_probe() and bnxt_re_remove() run under device_lock(&adev->dev), acquire bnxt_re_mutex, and call bnxt_register_dev() / bnxt_unregister_dev(), which acquire netdev_lock(dev) a…",
+      "summary": "bnxt_ulp_stop()/start()重构 Broadcom bnxt 以太网驱动与 RoCE ULP 的锁序：在 auxdev_lock 下取得辅助设备 device_lock，仅持 en_dev_lock 更新 flags/en_state，并在调用 bnxt_re_suspend()/resume() 前释放该锁，resume 完成后再清除 ULP_STOPPED。这样避免 en_dev_lock 与 bnxt_re_mutex、rtnl_lock、netdev_lock 形成 AB-BA 死锁，也修复读取辅助设备 driver 与解绑的竞态，提升固件重置、PM 和 devlink reload 的并发正确性。",
       "tags": [
-        "驱动"
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15134528,
@@ -3228,13 +3236,15 @@
       "state": "rfc",
       "submitter": "Christopher Griffin",
       "date": "2026-12-29T18:04:15",
-      "summary": "From: Christopher Griffin <christophergriffin05@gmail.com> When the modem stops or crashes, the driver resets the tables and the memory of the modem, but leaves its GSI channels as they are. Only on IPA v4.2, where the AP allocates the channels for the modem, are they halted, and only when the driver is torn down. The vendor driver halts all channels of the modem at each stop, from IPA v4.0 on. On…",
+      "summary": "drivers/net/ipa/gsi.c 将 gsi_modem_channel_halt() 从 static 改为可跨文件调用，并在 gsi.h 导出声明，供 IPA 停止/关闭调制解调器流程统一终止仍运行的 GSI 通道，避免通道残留导致资源状态异常。测试基于 SDX72/IPA v6.0 单一设备，未覆盖其他版本；该方案仍属未充分验证的 RFC。",
       "tags": [
-        "驱动"
+        "Linux内核网络",
+        "驱动",
+        "性能"
       ],
-      "relevance": "low",
+      "relevance": "high",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15134244,
@@ -3299,13 +3309,14 @@
       "state": "new",
       "submitter": "Vineet Gupta",
       "date": "2026-12-29T17:59:02",
-      "summary": "In BPF CI, sign-file is built on the host and runs in the test VM. If the two ship different libcrypto sonames, sign-file fails to start. This happened [1] when the BPF CI build image moved to OpenSSL 4 and the VM rootfs stayed at OpenSSL 3, and signed_loader and verify_pkcs7_sig failed: ./sign-file: error while loading shared libraries: libcrypto.so.4: cannot open shared object file: No such file…",
+      "summary": "selftests/bpf 的 Makefile 以 CRYPTO_LIBS 统一 sign-file 与 bpftool 的 libcrypto 链接参数，并通过 BPFTOOL_CRYPTO 显式传递给子构建；SKIP_CRYPTO=1 时跳过，避免 bootstrap 误加 sign.o。此举解决构建机 OpenSSL 4 与测试 VM OpenSSL 3 的 soname 不一致，导致 sign-file 无法启动及 signed_loader、verify_pkcs7_sig 失败的问题。CI 传入“-l:libcrypto.a -lz -lzstd”后可静态链接 libcrypto，VM 无需宿主加密库。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15134253,
@@ -3343,11 +3354,14 @@
       "state": "superseded",
       "submitter": "Ömer Mete Kaya",
       "date": "2026-12-29T17:58:25",
-      "summary": "The queue bitmaps in VIRTCHNL_OP_ENABLE_QUEUES and VIRTCHNL_OP_DISABLE_QUEUES may have any of the first I40E_MAX_VF_QUEUES (16) bits set, but a VF gets 4 queues by default. The queue number is added to vsi->base_queue without a limit, so a VF can start or stop queues that belong to other VSIs, for example to its neighbour VFs. Limit the walk to the queues allocated to the VSI. With ADq enabled the…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "i40e_virtchnl_pf.c 在 i40e_ctrl_vf_tx_rings() 和 i40e_ctrl_vf_rx_rings() 中以 min(vsi->alloc_queue_pairs, I40E_MAX_VF_QUEUES) 限制 for_each_set_bit() 的遍历范围，并在 ADq 模式下显式停止其他 channel VSI 的环，避免 VF 越界控制相邻 VSI 队列。测试要求一个 VF 发送 0xffff 位图时，另一 VF 的流量不被停止；改动仅完成编译测试。",
+      "tags": [
+        "驱动",
+        "虚拟化"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15134242,

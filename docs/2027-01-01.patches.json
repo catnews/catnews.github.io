@@ -1,12 +1,12 @@
 {
   "date": "2027-01-01",
-  "fetchedAt": "2027-01-02T05:09:53+0800",
+  "fetchedAt": "2027-01-02T10:25:14+0800",
   "totals": {
-    "inReview": 125,
+    "inReview": 127,
     "merged": 41,
     "rfc": 2,
-    "aiSummaries": 76,
-    "excerpts": 90
+    "aiSummaries": 94,
+    "excerpts": 74
   },
   "inReview": [
     {
@@ -279,11 +279,14 @@
       "state": "new",
       "submitter": "Cong Nguyen",
       "date": "2027-01-01T14:18:25",
-      "summary": "nfc_genl_llc_send_sdres() owns the SDRES TLV list it is given: on success it unlinks and frees each entry, and on the nla_put_failure and free_msg paths it calls nfc_llcp_free_sdp_tlv_list(). The nlmsg_new() failure path returns -ENOMEM without freeing the list. Both callers, nfc_llcp_sdreq_timeout_work() and nfc_llcp_recv_snl(), ignore the return value and pass an on-stack list of entries they ha…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 net/nfc/netlink.c 的 nfc_genl_llc_send_sdres() 中，nlmsg_new() 分配 netlink 消息失败时不再直接返回 -ENOMEM，而是设置 rc 后跳转 free_list，调用 nfc_llcp_free_sdp_tlv_list() 释放传入的 hlist_head sdres_list。该修正覆盖 nfc_llcp_sdreq_timeout_work() 和 nfc_llcp_recv_snl() 的栈上链表所有权路径，避免 SDRES 条目及其 ->tlv 缓冲泄漏，改善 ENOMEM 下的内存正确性。",
+      "tags": [
+        "Linux内核网络",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15139164,
@@ -465,13 +468,15 @@
       "state": "new",
       "submitter": "Ziheng Wei",
       "date": "2027-01-01T13:20:06",
-      "summary": "In pneigh_create(), a newly allocated struct pneigh_entry is inserted into tbl->phash_buckets[hash_val] via rcu_assign_pointer() before its flags, permanent, and protocol fields are assigned.  Because tbl->phash_buckets is traversed locklessly under RCU, concurrent readers such as pneigh_fill_info() and pndisc_is_router() can observe the newly published entry with zeroed flags and protocol values…",
+      "summary": "在 neigh_table 的 pneigh_create() 中，将新分配 pneigh_entry 的 flags、permanent、protocol 字段提前写入，再通过 rcu_assign_pointer() 发布到 phash_buckets，避免无锁 RCU 读取者看到零值而漏报 NDA_PROTOCOL/NDA_FLAGS_EXT 或误判 NTF_ROUTER；已存在条目的原地更新及 protocol != 0 检查保持不变。该改动仅在 x86_64 完成编译测试，未做真实硬件验证。",
       "tags": [
-        "TCP/IP"
+        "Linux内核网络",
+        "路由",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15139120,
@@ -610,13 +615,15 @@
       "state": "new",
       "submitter": "Liangchuan Mi",
       "date": "2027-01-01T12:40:18",
-      "summary": "From: Liangchuan Mi <dev@miliangchuan.cn> Unlike the regular transmit path, mtk_xdp_submit_frame() checks for free TX descriptors before it takes page_lock. Suppose CPU A and CPU B both pass the check when there is only room for one complete frame. CPU A takes the lock first and uses up most of the free descriptors. CPU B is waiting for the lock and does not check again once it gets it, so it star…",
+      "summary": "在 MediaTek MT7988 以太网驱动的 mtk_xdp_submit_frame() 中，映射 XDP 多分片帧时若 txd 到达 ring->last_free，新增 err=-ENOMEM 并跳转 unmap，避免描述符耗尽仍返回成功。该并发竞态会导致调用方不释放未入队帧，造成页面泄漏；修复后失败帧可被正确回收。补丁在 arm64 QEMU 模拟 MT7988 上以 2/3 个 CPU、每帧 2/3 个分片复现。",
       "tags": [
-        "XDP"
+        "XDP",
+        "驱动",
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15139074,
@@ -990,13 +997,15 @@
       "state": "new",
       "submitter": "Seke Kazuru",
       "date": "2027-01-01T08:29:57",
-      "summary": "From: Song Liu <song@kernel.org> commit 56b3c85e153b84f27e6cff39623ba40a1ad299d3 upstream. When livepatch is attached to the same function as bpf trampoline with a fexit program, bpf trampoline code calls register_ftrace_direct() twice. The first time will fail with -EAGAIN, and the second time it will succeed. This requires register_ftrace_direct() to unregister the address on the first attempt.…",
+      "summary": "修改 kernel/bpf/trampoline.c 与 kernel/trace/ftrace.c：BPF fexit 跳板与 livepatch 同函数时，register_ftrace_direct() 二次注册会使首次调用返回 -EAGAIN 并残留 direct_function 哈希。新增 reset_direct()，在注册失败及注销时移除 direct_functions_hash 条目并清空 ftrace_ops 的 func/trampoline；BPF 跳板把字段重置移入错误路径，避免重复注册污染状态，使 fexit:cmdline_proc_show 等探针能成功挂载。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "包处理",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15138951,
@@ -1273,13 +1282,14 @@
       "state": "new",
       "submitter": "JT Wang",
       "date": "2027-01-01T05:15:40",
-      "summary": "From: JT Wang <skyman-wftw@hotmail.com> Reach the same callsite through two call chains, so that the callee is at frame 3 in both but has static depth 3 in one and 2 in the other. Without the previous patch the verifier uses the depth 3 instance for both and rejects a valid stack read: reading from stack off -8+0 size 8, slot poisoned by dead code elimination This patch and its commit message were…",
+      "summary": "在 verifier_live_stack.c 中新增 lookup_depth_b、lookup_depth_a、lookup_depth_x2、lookup_depth_x 等 BPF 测试函数，以两条调用链使同一调用点分别处于静态深度 3 和 2，并读取 r10-8 处 8 字节。测试验证 verifier 不再错误复用深度 3 的栈活跃性状态，避免有效栈读取被死代码消除 poisoning 误判。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15138837,
@@ -1296,13 +1306,14 @@
       "state": "new",
       "submitter": "JT Wang",
       "date": "2027-01-01T05:15:39",
-      "summary": "From: JT Wang <skyman-wftw@hotmail.com> lookup_instance() searches for a func_instance by callsite, starting at the frame number and working down to depth 0. Static depth can be lower than the frame number, so it can pick an instance that was created for another call chain: main -> X2 -> A -> B    X2 gets a pointer to main's stack, B has depth 3 main -> X  -> A -> B    X gets a nullable map value…",
+      "summary": "修改 kernel/bpf/liveness.c 的 lookup_instance()，按父 func_instance 的 depth+1 查找调用点实例，失败时回退至子程序深度 0 实例，仍无结果则将栈槽视为存活，避免跨调用链误选实例而拒绝有效 BPF 程序。v7.4 与当前树均可复现；修复后配套 selftest 通过，854 个 selftest 程序的验证结论和指令数不变。",
       "tags": [
-        "eBPF"
+        "eBPF",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15138836,
@@ -1491,14 +1502,15 @@
       "state": "new",
       "submitter": "Minjun Choi",
       "date": "2027-01-01T01:20:23",
-      "summary": "An unprivileged user can raise needed_headroom of a network device to about 64 KiB in a user and network namespace: - VLAN, macsec and batman-adv devices add their own header to the needed_headroom of the device below. - A bridge takes the largest needed_headroom of its ports for itself, and passes it to netdev_set_rx_headroom() for all ports. - veth copies this value to needed_headroom of the pee…",
+      "summary": "netdev_get_fwd_headroom() 将 dev->needed_headroom 按 NETDEV_MAX_FWD_HEADROOM=1024 截断，限制网桥跨端口及 veth 传播的预留头空间，阻止 VLAN、macsec、batman-adv 叠加放大。避免其增至 65520 后 sk_buff 的16位头偏移回绕、__skb_pull() 使用负 skb_network_offset() 而越写约4GiB并触发内核故障；batman-adv 场景原需1260轮构造。",
       "tags": [
         "网桥",
-        "容器网络"
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15138763,
@@ -1539,14 +1551,15 @@
       "state": "new",
       "submitter": "James Sawyer",
       "date": "2027-01-01T01:04:21",
-      "summary": "From: James Sawyer <james@jamessawyer.co.uk> If a packet has no hardware accelerated VLAN tag, meta(vlan) calls __vlan_get_tag(). That helper is for the transmit path: it reads skb->data as a VLAN Ethernet header. On ingress, and on egress of a device without an Ethernet header, skb->data is the network header. Address bytes of an untagged packet can then be used as the VLAN tag, and the packet ma…",
+      "summary": "新增 tcf_vlan_get_tag()，供 em_meta 的 meta(vlan) 从 sk_buff 安全读取标签：优先使用硬件加速标签，仅对以太网或回环设备，在 MAC 头有效时通过 skb_header_pointer() 校验长度并解析 vlan_ethhdr，替代直接读取 skb->data 的 __vlan_get_tag()。这可避免网络头地址字节被误判为 VLAN ID及短帧越界读。测试覆盖 VLAN 卸载开关、VLAN 100 和 14～17 字节截断帧；修复后未标记帧不再误匹配。",
       "tags": [
-        "网桥",
-        "包处理"
+        "包处理",
+        "性能",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15138756,
@@ -1613,13 +1626,15 @@
       "state": "new",
       "submitter": "David Howells",
       "date": "2027-01-01T00:46:15",
-      "summary": "If a packet that was ACK'd becomes NAK'd (ie. the peer discarded it), the now-missing packet shouldn't immediately contribute to RACK-TLP's packet reordering detection and loss detection by timestamp.  The packet wasn't lost due to network issues such as reordering - it was received by the peer (and we were informed of such) and then the peer discarded it, requiring a resend. Fix this by marking r…",
+      "summary": "RxRPC 在 input.c 的软 ACK 处理中识别 ACK→NAK 的 reneged ACK，并调用新增的 rxrpc_input_reneged_acks()，结合 ar-internal.h 中的新声明及 input_rack.c 的实现，将相应数据包立即标记为丢失，避免其因接收端主动丢弃而被 RACK-TLP 误判为网络重排或时延造成的丢包，从而触发不必要的重传。",
       "tags": [
-        "包处理"
+        "Linux内核网络",
+        "TCP/IP",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 4,
+      "summarySource": "ai"
     },
     {
       "id": 15138753,
@@ -2089,11 +2104,63 @@
       "state": "new",
       "submitter": "Linus Walleij",
       "date": "2026-12-31T21:17:20",
-      "summary": "DSA uses the highest set bit of dcb_ieee_getapp_mask() to choose the port default priority. That helper only returns a bit for the newest matching entry. Adding default priority 2 after priority 7 therefore programs 2 even though 7 is still configured. Deleting an entry can likewise select the wrong remaining priority. Use dcb_ieee_getapp_default_prio_mask() on both paths to consider all default p…",
-      "tags": [],
+      "summary": "net/dsa/user.c 的 dsa_user_dcbnl_set_default_prio() 与 dsa_user_dcbnl_del_default_prio() 改用 dcb_ieee_getapp_default_prio_mask() 汇总所有默认优先级，再通过 __fls() 选择最高有效值，删除最后一项时回退至优先级 0；同时在插入前校验 app->priority 小于 IEEE_8021QAZ_MAX_TCS，避免非法值及零掩码问题，确保 DSA 端口正确更新默认流量优先级。",
+      "tags": [
+        "驱动",
+        "包处理",
+        "Linux内核网络"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
+    },
+    {
+      "id": 15138509,
+      "title": "[iwl-net,2/2] ice: persist bridge port VLAN across VF resets",
+      "url": "https://lore.kernel.org/r/20261231210928.37289-3-ellie@t4t.net",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261231210928.37289-3-ellie@t4t.net/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261231210928.37289-3-ellie@t4t.net/mbox/",
+      "hash": "ca78f7903dfdbfe7d834cc3962b2b63bf7e6d66f",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Ellie Ford",
+      "date": "2026-12-31T21:09:28",
+      "summary": "ice_eswitch_br_set_pvid() programs the VF VSI's port VLAN directly in hardware and sets port->pvid, but never records the VLAN in vf->port_vlan_info. When the VF is subsequently reset (for example via a guest iavf driver reload, FLR, or host MAC update), ice_vf_vsi_init_vlan_ops() and ice_vf_rebuild_host_vlan_cfg() consult ice_vf_is_port_vlan_ena(vf). Because vf->port_vlan_info is still zeroed, th…",
+      "tags": [
+        "网桥",
+        "驱动"
+      ],
       "relevance": "low",
       "readingTime": 3,
       "summarySource": "excerpt"
+    },
+    {
+      "id": 15138508,
+      "title": "[iwl-net,1/2] ice: set clear_port_vlan in ops_unsupported",
+      "url": "https://lore.kernel.org/r/20261231210928.37289-2-ellie@t4t.net",
+      "patchworkUrl": "https://patchwork.kernel.org/project/netdevbpf/patch/20261231210928.37289-2-ellie@t4t.net/",
+      "mbox": "https://patchwork.kernel.org/project/netdevbpf/patch/20261231210928.37289-2-ellie@t4t.net/mbox/",
+      "hash": "07af846ab89ebeacaaac4e55af3529aa948f8309",
+      "commitRef": null,
+      "version": "",
+      "prefixes": [],
+      "isRfc": false,
+      "isSeries": false,
+      "state": "superseded",
+      "submitter": "Ellie Ford",
+      "date": "2026-12-31T21:09:27",
+      "summary": "在 ice 驱动的静态 ops_unsupported 中补齐 .clear_port_vlan=op_unsupported，确保 ice_vsi_vlan_ops 各操作均有有效回退。VF 关闭 offload 桥接 PVID 且 port_vlan_info 未设置时，ice_vf_vsi_init_vlan_ops() 选用该表，随后 ice_eswitch_br_clear_pvid() 调用可返回 -EOPNOTSUPP，避免解引用空 clear_port_vlan 指针造成内核崩溃。",
+      "tags": [
+        "驱动",
+        "网桥"
+      ],
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15138488,
@@ -2110,15 +2177,15 @@
       "state": "new",
       "submitter": "Florian Fainelli",
       "date": "2026-12-31T20:55:19",
-      "summary": "au1000_tx() copies skb->len bytes into a MAX_BUF_SIZE coherent buffer without checking the length. The copy can corrupt neighboring DMA buffers or run beyond the coherent allocation. AF_PACKET with PACKET_VNET_HDR can deliver oversized frames through both plain sendmsg() and PACKET_TX_RING. In packet_snd(), a nonzero virtio GSO type bypasses the MTU checks, even when the supplied gso_size is large…",
+      "summary": "au1000_tx() 在复制 skb 数据前新增 skb->len > MAX_BUF_SIZE 检查，过长帧直接计入 dev->stats.tx_dropped，并通过 dev_kfree_skb_any() 释放后返回 NETDEV_TX_OK，避免越界访问相干 DMA 缓冲区。该校验覆盖 AF_PACKET、virtio GSO 转换及软件分段产生的大帧；测试中 2049/4096 字节帧被丢弃、2048 字节帧可接受，ASan/UBSan 和 TX ring 回归用例通过。",
       "tags": [
+        "Linux内核网络",
         "驱动",
-        "包处理",
-        "虚拟化"
+        "包处理"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15138487,
@@ -2581,7 +2648,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Gleb Pesin",
       "date": "2026-12-31T19:04:16",
       "summary": "From: Gleb Pesin <dormancygrace@gmail.com> mtk_flow_entry_update() refreshes the driver's copy of ib1 from the hardware entry whenever the tuple still matches. When the PPE ages a flow out it clears the bind state but leaves the tuple in place, so the driver's copy gets a state other than BIND while entry->hash still points at the slot. If the same flow shows up again while netfilter still has it,…",
@@ -2606,7 +2673,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Gleb Pesin",
       "date": "2026-12-31T19:04:15",
       "summary": "From: Gleb Pesin <dormancygrace@gmail.com> mtk_flow_offload_update_stats() derives lastused from the timestamp in the driver's copy of the FOE entry. That copy only gets a timestamp when the entry is written to the hardware. For a flow direction that the PPE never bound, such as the reply direction of a one-way UDP stream, the timestamp is zero and the idle time is the whole PPE uptime. lastused t…",
@@ -2630,7 +2697,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "changes-requested",
       "submitter": "Gleb Pesin",
       "date": "2026-12-31T19:04:14",
       "summary": "From: Gleb Pesin <dormancygrace@gmail.com> When a netfilter flowtable with hardware offload is deleted, or the ruleset is flushed, the flow block is unbound from the device before the flows are torn down. Once the callback is gone the driver is never asked to destroy them, so the PPE keeps forwarding the flows from its own table and the entries stay in the driver's cookie table. The cookie is the…",
@@ -2756,13 +2823,15 @@
       "state": "new",
       "submitter": "Ömer Mete Kaya",
       "date": "2026-12-31T17:50:59",
-      "summary": "ipvlan_get_L3_hdr() uses pskb_may_pull() with L3 sizes. All transmit modes call it with skb->data at the Ethernet header, so the last 14 bytes of the L3 header may still sit in the frags and stale data past skb->tail is parsed instead. The address lookup then fails, and in private mode the packet bypasses the isolation check and reaches the other slave through the lower device. Use pskb_network_ma…",
+      "summary": "将 ipvlan_get_L3_hdr() 中 ARP、IPv4、IPv6 的 skb 线性数据检查由 pskb_may_pull() 替换为 pskb_network_may_pull()，按网络头位置拉取 L3 头部，避免线性区仅含以太网头时解析 tail 之后的陈旧数据。修复地址查询失败及 private 模式绕过隔离检查、使报文经下层设备到达其他 slave 的问题。QEMU 使用 5000 字节包测试，修改前 10/10 可交付，修改后 0/10。",
       "tags": [
-        "包处理"
+        "驱动",
+        "包处理",
+        "性能"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15138292,
@@ -2779,13 +2848,14 @@
       "state": "new",
       "submitter": "Ahmad Byagowi",
       "date": "2026-12-31T17:05:46",
-      "summary": "A DPLL request for the SMA connector's existing direction writes selector zero. On FB and ADVA this can replace the active route or enable a disabled input; on ART it fails because zero is not a valid mux selector. Return success without programming the connector if its configurable direction already matches. Keep the fixed-direction error and the existing handling of a real direction change. The…",
+      "summary": "在 drivers/ptp/ptp_ocp.c 的 ptp_ocp_dpll_direction_set() 中增加方向幂等检查：把请求方向转换为 SMA_MODE_IN/SMA_MODE_OUT 后，若 mode 与 sma->mode 相同则直接返回成功，不再调用 ptp_ocp_sma_store_val() 写选择器 0。该机制避免 FB/ADVA 上重复请求误替换活动路由或启用禁用输入，也避免 ART 写入非法选择器；真实方向切换和固定方向错误处理保持不变。",
       "tags": [
-        "路由"
+        "驱动",
+        "性能"
       ],
       "relevance": "low",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15138291,
@@ -2802,13 +2872,14 @@
       "state": "new",
       "submitter": "Ahmad Byagowi",
       "date": "2026-12-31T17:05:45",
-      "summary": "ART uses a single mux register per connector, and its setter rejects a zero selector or a selector not supported by that connector. The shared store path tries to clear the old direction with selector zero, then changes the cached mode before programming the requested route. A rejected write leaves the cache describing a different route than the hardware, as noted in the v9 review and again at v10…",
+      "summary": "在drivers/ptp/ptp_ocp.c的ocp_sma_op中新增set_mux回调，并将ART SMA的set_inputs/set_output统一改为ptp_ocp_art_sma_set；ptp_ocp_sma_store_val仅在复用单次ART mux写成功后提交缓存状态，拒绝零值或不支持选择器时不再改变模式。DPLL方向切换缺少可用选择器时返回不支持，修复硬件路由与缓存不一致；双映射FB和ADVA路径保持不变。",
       "tags": [
-        "路由"
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
+      "relevance": "medium",
       "readingTime": 3,
-      "summarySource": "excerpt"
+      "summarySource": "ai"
     },
     {
       "id": 15138290,
@@ -2825,13 +2896,14 @@
       "state": "new",
       "submitter": "Ahmad Byagowi",
       "date": "2026-12-31T17:05:44",
-      "summary": "The ART input selector named 10Mhz is recorded as 1000000 Hz, while the ART output table and DPLL capability list use 10000000 Hz. Consequently the driver frequency callbacks associate the input selector with 1 MHz and cannot match a 10 MHz request to it. Correct the input table value. This does not change how ART reports pin state to DPLL or fix the separate selector programming issues. Fixes: 09…",
+      "summary": "修改 drivers/ptp/ptp_ocp.c 中 ocp_selector 数组 ptp_ocp_art_sma_in，将10Mhz输入项的 frequency 从1000000修正为10000000，使驱动频率回调能正确匹配10 MHz请求，并与ART输出表及DPLL能力列表保持一致。该改动仅修正输入频率元数据，不改变ART引脚状态上报，也不处理独立的selector编程问题。",
       "tags": [
-        "驱动"
+        "驱动",
+        "Linux内核网络"
       ],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "relevance": "high",
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15138289,
@@ -2848,11 +2920,14 @@
       "state": "new",
       "submitter": "Ahmad Byagowi",
       "date": "2026-12-31T17:05:43",
-      "summary": "The FB DCF output selector records 77000 Hz, but the advertised DCF77 frequency and the matching input selector use 77500 Hz. A frequency lookup for a DCF output can therefore report 77000 Hz, and a DPLL request for 77500 Hz cannot match the DCF selector. Use 77500 Hz in the output table. Leave the selector value and generator enable logic unchanged. Fixes: 09eeb3aecc6c (\"ptp_ocp: implement DPLL o…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "在 drivers/ptp/ptp_ocp.c 的 ocp_selector 静态表 ptp_ocp_sma_out 中，将 DCF 输出的 frequency 字段由 77000 修正为 77500 Hz，同时保持 value=0x0020、选择器匹配及 generator enable 逻辑不变。这样 DCF 输出频率查询可返回正确值，并使 77500 Hz 的 DPLL 请求成功匹配 DCF selector，避免频率配置不一致导致的同步失败。",
+      "tags": [
+        "驱动",
+        "Linux内核网络"
+      ],
+      "relevance": "medium",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15138288,
@@ -2869,13 +2944,14 @@
       "state": "new",
       "submitter": "Ahmad Byagowi",
       "date": "2026-12-31T17:05:42",
-      "summary": "On firmware with a missing SMA2 GPIO output map, the driver marks all four connectors fixed-direction but advertises direction changes over DPLL. Requests are then rejected with -EOPNOTSUPP. Clear the direction-change capability in that branch, as on boards that have no SMA map at all. Leave fixed functions, frequency lists and configurable connectors unchanged. This mismatch was flagged by the v1…",
+      "summary": "drivers/ptp/ptp_ocp.c 的 ptp_ocp_sma_fb_init() 在 gpio2 寄存器值为 0xffffffff 时，将四个 bp->sma[] 连接器标记为固定方向，同时清除 dpll_prop.capabilities 中的 DIRECTION_CAN_CHANGE 位，避免能力声明与 fixed_dir 状态冲突导致方向切换请求返回 -EOPNOTSUPP；固定功能、频率列表及可配置连接器不受影响。该改动属于 PTP 硬件时钟驱动，不涉及网络协议栈。",
       "tags": [
-        "驱动"
+        "驱动",
+        "Linux内核网络"
       ],
       "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "readingTime": 1,
+      "summarySource": "ai"
     },
     {
       "id": 15138287,

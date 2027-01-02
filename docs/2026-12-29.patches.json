@@ -1,12 +1,12 @@
 {
   "date": "2026-12-29",
-  "fetchedAt": "2027-01-02T05:09:53+0800",
+  "fetchedAt": "2027-01-02T10:25:14+0800",
   "totals": {
     "inReview": 119,
     "merged": 82,
     "rfc": 5,
-    "aiSummaries": 174,
-    "excerpts": 27
+    "aiSummaries": 175,
+    "excerpts": 26
   },
   "inReview": [
     {
@@ -782,11 +782,14 @@
       "state": "new",
       "submitter": "Pavan Chebbi",
       "date": "2026-12-29T09:53:12",
-      "summary": "bnxt_queue_start() has two bugs in its error handling. If a VNIC update fails at the end of bnxt_queue_start(), the function returns with the new RX ring allocated, NAPI enabled and the doorbell armed. The core then calls ndo_queue_start() again with the old queue memory, without a ndo_queue_stop() in between. The ring is allocated a second time, and napi_enable_locked() hits its BUG_ON() because…",
-      "tags": [],
-      "relevance": "low",
-      "readingTime": 3,
-      "summarySource": "excerpt"
+      "summary": "bnxt_queue_start() 的错误路径改为调用 bnxt_queue_stop() 释放已启动队列并返回错误，避免 netif_close() 在仅持有 netdev 实例锁时触发 RTNL 断言，也避免 RX ring 重复分配及 NAPI 二次启用触发 BUG_ON。新增 bnxt_clear_one_rx_ring()，释放旧 SKB 并复位 rx_prod、rx_next_cons 等索引，使硬件新 ring 从 0 开始并与完成序号匹配；保存队列启动失败时保留驱动侧 ring 内存并清除核心副本。",
+      "tags": [
+        "驱动",
+        "包处理"
+      ],
+      "relevance": "high",
+      "readingTime": 2,
+      "summarySource": "ai"
     },
     {
       "id": 15132359,
@@ -1247,7 +1250,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Minjun Choi",
       "date": "2026-12-29T07:20:13",
       "summary": "在 drivers/net/loopback.c 新增 loopback_drop_unconfirmed_ct(skb)，由 loopback_xmit() 调用；通过 nf_ct_get()、nf_ct_is_confirmed() 检查 sk_buff 的 conntrack 项，对未确认项执行 nf_reset_ct() 移除。qdisc 复制或拆分 GSO 包后共享未确认 conntrack，跨 CPU 接收时 nf_ct_ext_add() 扩容可能导致双重释放；POSTROUTING 已确认的本机自环流量仍会保留。已在 QEMU x86-64 的主线版和 6.18.71 验证。",
@@ -1272,7 +1275,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Minjun Choi",
       "date": "2026-12-29T07:20:12",
       "summary": "If a packet from a bridge is too big for the tunnel, the ICMP error is built in the packet itself, and the conntrack entry of the packet stays attached to it. This has two effects: If the bridge floods the packet to several tunnels, their errors share one entry, which is unconfirmed if tc act_ct attached it. netfilter treats an unconfirmed entry as owned by a single packet: nf_ct_ext_add() moves c…",
@@ -1297,7 +1300,7 @@
       "prefixes": [],
       "isRfc": false,
       "isSeries": false,
-      "state": "new",
+      "state": "superseded",
       "submitter": "Minjun Choi",
       "date": "2026-12-29T07:20:11",
       "summary": "If the remote of a VXLAN device is a local address, encap_bypass_if_local() hands the packet straight to the receiving VXLAN device. Unlike a packet that goes through the tunnel, it keeps its conntrack entry, route, extensions and mark. This has two effects: If several remotes are local, each of them gets a clone with the same conntrack entry, which is unconfirmed if tc act_ct attached it on egres…",
