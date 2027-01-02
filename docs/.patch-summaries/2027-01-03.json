@@ -1,0 +1,180 @@
+{
+  "15140763": {
+    "s": "将 DT 的 broken-turn-around 属性解析从 fwnode_mdiobus_phy_device_register() 前移至 __of_mdiobus_parse_phys()，在 PHY 与非 PHY 设备分流前统一写入 mii_bus 的 phy_ignore_ta_mask。这样 DSA 交换机等非 PHY MDIO 设备也能设置该位，使依赖 phy_ignore_ta_mask 的总线驱动忽略无效的 turn-around/read 失败，避免误报错误，并保持现有 PHY 注册路径行为。",
+    "t": [
+      "驱动",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-03"
+  },
+  "15140268": {
+    "s": "在 Chelsio cxgb4 驱动的 clip_tbl.c 中，将 cxgb4_clip_get() 对 ce->refcnt 的 refcount_inc/refcount_set 操作移入 ctbl->lock 临界区，确保查找 CLIP 条目、取得引用与并发释放互斥。这样可防止 cxgb4_clip_release() 在解锁后将其移入空闲链表并递减引用后，get 路径再把已释放对象的引用从 0 增至 1，避免 refcount 警告、竞态及潜在的释放后使用。",
+    "t": [
+      "驱动",
+      "TCP/IP",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-03"
+  },
+  "15140247": {
+    "s": "net/caif/cfctrl.c 的 cfctrl_link_setup() 处理 CFCTRL_SRV_RFM 时，会将远端 modem 的可变长 volume 字符串写入 struct cfctrl_link_param 的20字节 u.rfm.volume；原循环缺少目标容量检查，可能越界覆盖栈帧。修改新增 cp_end 指针，以 cp < cp_end 限制复制并保留末字节写入“\\0”，最多存储19字节，防止恶意或异常 modem 通过未终止超长字段触发栈缓冲区溢出，同时保持19字符以内输入的行为不变。",
+    "t": [
+      "包处理",
+      "Linux内核网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-03"
+  },
+  "15139915": {
+    "s": "新增 Netfilter 自测程序 socket_match.c、socket_match.sh，并接入 Makefile 与 config，启用 IP_NF_MANGLE、IP6_NF_MANGLE 配置；用例覆盖 nft_socket、xt_socket 在 IPv4/IPv6 下对 UDP/TCP 透明监听套接字的查找，以及 nft_socket 的 LOCAL_OUT 标记匹配，防止相关规则回归。",
+    "t": [
+      "Netfilter",
+      "TCP/IP",
+      "Socket"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2027-01-03"
+  },
+  "15139916": {
+    "s": "删除 include/net/udp.h 中 udp4_lib_lookup()、udp6_lib_lookup() 的声明与导出，并移除 net/ipv4/udp.c、net/ipv6/udp.c 中共40行包装实现；树内调用已统一使用 __udp4_lib_lookup()、__udp6_lib_lookup()，保留显式 sdif/skb 参数接口，收敛API且不改变套接字查找语义。",
+    "t": [
+      "TCP/IP",
+      "Socket",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-03"
+  },
+  "15139914": {
+    "s": "nf_tproxy_get_sock_v4/v6 改用 RCU 安全的 __udp4_lib_lookup()、__udp6_lib_lookup()，先按已建立、通配地址或监听状态过滤候选套接字，仅对返回给调用者或挂到 skb->sk 的对象执行 refcount_inc_not_zero()；被过滤对象不再产生引用计数增减，减少原子操作并保持 TPROXY 接管后的生命周期正确。",
+    "t": [
+      "Netfilter",
+      "TCP/IP",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-03"
+  },
+  "15139917": {
+    "s": "nft_socket_eval() 改为优先读取 nft_sk(pkt) 提供的钩子套接字，仅在其为空时回退到 skb->sk，并继续执行 sock_net() 与 nft_net() 的网络命名空间一致性检查；LOCAL_OUT 因而可直接使用实际发送套接字，省去一次套接字查找，同时避免跨命名空间误匹配。",
+    "t": [
+      "Netfilter",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-03"
+  },
+  "15139913": {
+    "s": "nf_sk_lookup_slow_v4/v6 新增 bool *refcounted 输出，TCP 改用 __inet_lookup()、__inet6_lookup()，UDP 改用 __udp4_lib_lookup()、__udp6_lib_lookup()；nft_socket 与 xt_socket 仅在结果已取引用时调用 sock_gen_put()。监听套接字和 UDP 结果依赖 RCU 保护，已建立 TCP 仍保留引用，从而减少原子引用操作并明确所有权。",
+    "t": [
+      "Netfilter",
+      "TCP/IP",
+      "性能"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2027-01-03"
+  },
+  "15139922": {
+    "s": "扩充 BPF verifier 自测：构造两个偏移量同步变化并由 join 扩大 context 的循环，验证失败重试移除已抬升边界后不得保留 may_goto，而无边界循环仍可获得 may_goto；另用 bpf_prog_test_run_opts() 检查 syscall 程序接受64字节上下文，并以 -EINVAL 拒绝56字节，覆盖边界重试与 ctx_size 校验。",
+    "t": [
+      "eBPF",
+      "性能"
+    ],
+    "r": "high",
+    "m": 3,
+    "d": "2027-01-03"
+  },
+  "15139902": {
+    "s": "gre_fb_xmit() 处理 collect_md 模式的 sk_buff 时，改为从隧道元数据 key->tun_flags 检测 IP_TUNNEL_CSUM_BIT，并调用 gre_handle_offloads() 配置校验和，不再使用 tunnel->parms.o_flags。设备 flags 为空会导致 GSO 校验和字段残留并被对端丢弃；虚拟机测试中，1.5 秒 TCP 传输量由修复前最多 1 MB 提升至 4.5 GB。",
+    "t": [
+      "驱动",
+      "包处理",
+      "性能"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-03"
+  },
+  "15139856": {
+    "s": "在 drivers/net/vxlan/vxlan_core.c 的 vxlan_encap_bypass() 中调用 nf_reset_ct(skb)，清除绕过 VXLAN 封装直达接收设备的 sk_buff 所携带的 conntrack 引用，避免多个克隆共享未确认条目及跨网络命名空间沿用发送端状态，修复并发释放、覆盖导致的崩溃并纠正连接状态判断。",
+    "t": [
+      "Netfilter",
+      "驱动",
+      "容器网络"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-03"
+  },
+  "15139841": {
+    "s": "scripts/Makefile.modfinal 在启用模块 BTF 时把 scripts/gen-btf.sh 加入 ko-deps，使脚本变化触发模块重新链接并重新生成 BTF，解决单目标构建沿用旧脚本生成 BTF 的问题。改动属于通用 kbuild 构建基础设施，不涉及 TCP/IP、eBPF 程序、XDP、Netfilter 或网络驱动对象。",
+    "t": [],
+    "r": "low",
+    "m": 2,
+    "d": "2027-01-03"
+  },
+  "15139840": {
+    "s": "scripts/Makefile.modfinal 新增 ko-deps 变量，将 BTF、lineinfo 等可选模块构建依赖从链接命令拆出并按需收集；正文明确说明无功能变化。该改动属于通用 kbuild 构建逻辑，未涉及 TCP/IP、eBPF、XDP、Netfilter、网络驱动或路由等网络对象。",
+    "t": [
+      "Linux内核网络",
+      "驱动"
+    ],
+    "r": "low",
+    "m": 1,
+    "d": "2027-01-03"
+  },
+  "15139612": {
+    "s": "在 drivers/net/tun.c 的 tun_net_initialize() 中，为 TAP 的 dev->xdp_features 新增 NETDEV_XDP_ACT_XSK_ZEROCOPY，使 AF_XDP socket 可按零拷贝模式绑定并报告 XDP_OPTIONS_ZEROCOPY。该能力目前仅覆盖 TX，接收路径经 XSKMAP 仍会将报文复制到 UMEM，因此仅 RX 或双向 socket 的零拷贝语义并不完整。",
+    "t": [
+      "XDP",
+      "驱动",
+      "性能"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2027-01-03"
+  },
+  "15139607": {
+    "s": "在 drivers/net/tun.c、drivers/vhost/net.c 和 if_tun.h 中为 TUN ptr_ring 引入 XDP 描述符：新增 TUN_XDP_DESC_FLAG、描述符辅助函数及保存 xdp_desc 与所属 tfile 的结构体，为后续 tun_ptr_free() 归还描述符提供依据。tun_put_user_xdp() 改接收 data 和 size，以复用于 xdp_frame 与 xdp_desc，并扩展 tun、vhost 的 peek 逻辑支持新指针类型。",
+    "t": [
+      "XDP",
+      "驱动",
+      "虚拟化"
+    ],
+    "r": "high",
+    "m": 4,
+    "d": "2027-01-03"
+  },
+  "15139606": {
+    "s": "在 enum netdev_cmd 中新增 NETDEV_XSK_POOL_DISABLE，并更新 netdev_cmd_to_name() 及 net/core/lock_debug.c 的事件处理。XSK pool 拆除时通过该通知要求 vhost、tun 等消费者释放池外持有的 XSK descriptor，避免描述符在池移除后仍被引用，确保对象生命周期及解绑正确性。补丁正文未提供测试数据或 benchmark。",
+    "t": [
+      "XDP",
+      "驱动",
+      "包处理"
+    ],
+    "r": "high",
+    "m": 1,
+    "d": "2027-01-03"
+  },
+  "15139605": {
+    "s": "在 net/xdp/xsk_buff_pool.c 的 xp_assign_dev() 中移除对 pool->dma_pages 的强制校验，并删除相应失败路径上的 xp_disable_drv_zc() 回滚。AF_XDP 零拷贝模式此前因缺少 DMA 映射而拒绝绑定设备；调整后 DMA 建立交由驱动负责，使 tun 等无 DMA 映射的软件设备也能支持零拷贝，扩展了零拷贝模式的设备兼容性。",
+    "t": [
+      "XDP",
+      "驱动"
+    ],
+    "r": "high",
+    "m": 2,
+    "d": "2027-01-03"
+  }
+}
